@@ -1,6 +1,6 @@
 # PostgreSQL design for Workflow Engine
 
-TypeORM maps nine application tables. The [connection options](../../apps/api/src/database/options.ts) register the [workspace entities](../../apps/api/src/database/workspace.entity.ts), [workflow graph](../../apps/api/src/workflows/workflow.entity.ts) and [execution history](../../apps/api/src/workflows/run.entity.ts). The [graph migration](../../apps/api/src/database/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
+TypeORM maps ten application tables. The [connection options](../../apps/api/src/database/options.ts) register the [workspace entities](../../apps/api/src/database/workspace.entity.ts), [workflow graph](../../apps/api/src/workflows/workflow.entity.ts) and [execution history](../../apps/api/src/workflows/run.entity.ts). The [graph migration](../../apps/api/src/database/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
 
 ## Relationships
 
@@ -14,21 +14,34 @@ erDiagram
     workflow_nodes ||--o{ workflow_edges : sends
     workflow_nodes ||--o{ workflow_edges : receives
     workflow_versions ||--o{ workflow_runs : executes
+    workflow_runs ||--o{ workflow_run_transitions : tracks
     workflow_runs ||--o{ node_attempts : records
     workflow_nodes ||--o{ node_attempts : identifies
 ```
 
-| Table             | Purpose                                                 | Key decision                                                                     |
-| ----------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| users             | Identity from an external sign-in provider              | Issuer and subject together identify a user.                                     |
-| workspaces        | Personal or shared library                              | Personal libraries have one member.                                              |
-| workspace_members | Membership and role                                     | One role per user per workspace.                                                 |
-| workflows         | Stable identity, title, description and archive time    | Keep existing text IDs and API timestamps.                                       |
-| workflow_versions | Draft or published definition                           | Unique version number per workflow and at most one draft.                        |
-| workflow_nodes    | Prompt, condition or tool and canvas position           | A node key is local to a version. Store type-specific settings in JSONB.         |
-| workflow_edges    | Connections between named ports                         | Both endpoints must belong to the same version.                                  |
-| workflow_runs     | One invocation, its input, result and timing            | Only published versions can run.                                                 |
-| node_attempts     | One attempt at a node, including model usage and errors | Retries increment the attempt number. The node must belong to the run's version. |
+| Table                    | Purpose                                                 | Key decision                                                                     |
+| ------------------------ | ------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| users                    | Identity from an external sign-in provider              | Issuer and subject together identify a user.                                     |
+| workspaces               | Personal or shared library                              | Personal libraries have one member.                                              |
+| workspace_members        | Membership and role                                     | One role per user per workspace.                                                 |
+| workflows                | Stable identity, title, description and archive time    | Keep existing text IDs and API timestamps.                                       |
+| workflow_versions        | Draft or published definition                           | Unique version number per workflow and at most one draft.                        |
+| workflow_nodes           | Prompt, condition or tool and canvas position           | A node key is local to a version. Store type-specific settings in JSONB.         |
+| workflow_edges           | Connections between named ports                         | Both endpoints must belong to the same version.                                  |
+| workflow_runs            | One invocation, its input, result and timing            | Only published versions can run.                                                 |
+| workflow_run_transitions | Status changes for a run                                | Read in sequence order. Deleting a run deletes its history.                      |
+| node_attempts            | One attempt at a node, including model usage and errors | Retries increment the attempt number. The node must belong to the run's version. |
+
+## Run history
+
+The [migration](../../apps/api/src/database/migrations/1797456000000-run-transitions.ts) adds [workflow_run_transitions](../../apps/api/src/workflows/run-transition.entity.ts). Each row stores the previous and next `run_status`, event name, JSONB metadata and event time. The database assigns a sequence to order events even when timestamps match. Initial queuing and changes made before migration have no history rows.
+
+Use [RunTransitionsService](../../apps/api/src/workflows/run-transitions.service.ts) to change a run. The service locks the run, validates the event with `@workflow/fsm`, and commits both writes in one transaction. Direct SQL or repository updates bypass history.
+
+```ts
+await transitions.transition(runId, "start", { worker: "worker-1" });
+const history = await transitions.history(runId);
+```
 
 ## Intended lifecycle for a future graph editor and worker
 
