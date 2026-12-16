@@ -71,9 +71,13 @@ Run `bun install --frozen-lockfile` at the repository root to activate Husky. Be
 | `bun run build`     | Compile the API and build the web app                 |
 | `bun run start`     | Start both apps after a successful build              |
 
-## Workflow library
+## React Flow editor
 
-Open the homepage and select **New workflow**. Each workflow can hold an ordered list of prompts. **View & edit** opens the saved definition. Deleting requires confirmation in the UI.
+The homepage opens an unsaved example. Select **New workflow** for a blank canvas or **Workflows** to open and delete saved definitions. Click the title to change the name or description.
+
+Click or drag a template from the step library onto the canvas. Click a node to edit or remove it. Select an edge to disconnect two prompts, then drag from an output to an input to reconnect them. **Auto layout** arranges the steps in connection order.
+
+**Save workflow** sends a single chain of up to 50 prompts to the API. The editor prevents cycles and branching, and blocks saving disconnected steps. Card positions are saved in browser storage separately for desktop and mobile. Templates are editable text prompts.
 
 This scaffold has no authentication or AI execution. Keep both services private. Anyone who can access the web app or API can modify all workflows.
 

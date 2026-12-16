@@ -16,11 +16,13 @@ export async function listWorkflows(): Promise<Workflow[] | null> {
   return null;
 }
 
-export async function changeWorkflow(form: FormData) {
+export async function changeWorkflow(
+  form: FormData,
+): Promise<{ error: string } | { workflow: Workflow | null }> {
   const id = form.get("id");
   const deleting = form.get("action") === "delete";
   if ((deleting || id) && !/^[a-f0-9-]{36}$/.test(String(id)))
-    return "Invalid workflow ID.";
+    return { error: "Invalid workflow ID." };
   try {
     const url = endpoint();
     if (id) url.pathname += `/${id}`;
@@ -37,15 +39,18 @@ export async function changeWorkflow(form: FormData) {
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) {
-      if (response.status === 400 || response.status === 404) {
+      if ([400, 404, 409].includes(response.status)) {
         const error = await response.json();
-        return String(error.message);
+        return { error: String(error.message) };
       }
-      return "Could not save changes. Please try again.";
+      return { error: "Could not save changes. Please try again." };
     }
+    const workflow = deleting ? null : await response.json();
+    revalidatePath("/");
+    return { workflow };
   } catch {
-    return "Could not reach the API. Check your connection and try again.";
+    return {
+      error: "Could not reach the API. Check the connection and try again.",
+    };
   }
-  revalidatePath("/");
-  return null;
 }
