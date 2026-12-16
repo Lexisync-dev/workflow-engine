@@ -7,6 +7,7 @@ COPY package.json bun.lock ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/contracts/package.json packages/contracts/
+COPY packages/fsm/package.json packages/fsm/
 COPY packages/graph/package.json packages/graph/
 
 FROM workspace AS build
@@ -16,6 +17,7 @@ COPY packages/contracts packages/contracts
 COPY packages/graph/src packages/graph/src
 
 FROM build AS api-build
+COPY packages/fsm/src packages/fsm/src
 COPY apps/api apps/api
 RUN cd apps/api && bun run build
 
@@ -30,6 +32,7 @@ FROM bun AS api
 WORKDIR /app
 ENV NODE_ENV=production API_HOST=0.0.0.0
 COPY --from=api-deps /app/ ./
+COPY --from=api-build /app/packages/fsm/src packages/fsm/src
 COPY --from=api-build /app/packages/graph/src packages/graph/src
 COPY --from=api-build /app/apps/api/dist apps/api/dist
 USER bun

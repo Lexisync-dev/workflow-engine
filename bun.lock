@@ -19,6 +19,7 @@
         "@nestjs/platform-express": "^11",
         "@nestjs/typeorm": "^12.0.3",
         "@workflow/contracts": "workspace:*",
+        "@workflow/fsm": "workspace:*",
         "@workflow/graph": "workspace:*",
         "pg": "^8.23.1",
         "reflect-metadata": "^0.2.2",
@@ -49,6 +50,9 @@
     },
     "packages/contracts": {
       "name": "@workflow/contracts",
+    },
+    "packages/fsm": {
+      "name": "@workflow/fsm",
     },
     "packages/graph": {
       "name": "@workflow/graph",
@@ -230,6 +234,8 @@
     "@workflow/api": ["@workflow/api@workspace:apps/api"],
 
     "@workflow/contracts": ["@workflow/contracts@workspace:packages/contracts"],
+
+    "@workflow/fsm": ["@workflow/fsm@workspace:packages/fsm"],
 
     "@workflow/graph": ["@workflow/graph@workspace:packages/graph"],
 

@@ -1,4 +1,15 @@
 import {
+  type AttemptEvent,
+  type AttemptStatus,
+  attemptMachine,
+  type RunEvent,
+  type RunStatus,
+  runMachine,
+  runStatuses,
+  transitionAttempt,
+  transitionRun,
+} from "@workflow/fsm";
+import {
   Check,
   Column,
   CreateDateColumn,
@@ -13,15 +24,6 @@ import {
 } from "typeorm";
 import { UserEntity } from "../database/workspace.entity";
 import { WorkflowNodeEntity, WorkflowVersionEntity } from "./workflow.entity";
-
-const statuses = [
-  "queued",
-  "running",
-  "succeeded",
-  "failed",
-  "cancelled",
-] as const;
-type Status = (typeof statuses)[number];
 
 @Entity("workflow_runs")
 @Unique(["id", "versionId"])
@@ -52,11 +54,11 @@ export class WorkflowRunEntity {
   @JoinColumn({ name: "requested_by" })
   requester!: Relation<UserEntity> | null;
   @Column("enum", {
-    enum: [...statuses],
+    enum: [...runStatuses],
     enumName: "run_status",
-    default: "queued",
+    default: runMachine.initial,
   })
-  status!: Status;
+  status!: RunStatus;
   @Column("jsonb", { nullable: true }) input!: unknown;
   @Column("jsonb", { nullable: true }) output!: unknown;
   @Column("text", { nullable: true, name: "error_message" }) errorMessage!:
@@ -67,6 +69,13 @@ export class WorkflowRunEntity {
   startedAt!: Date | null;
   @Column("timestamptz", { nullable: true, name: "finished_at" })
   finishedAt!: Date | null;
+
+  applyEvent(event: RunEvent, at: Date) {
+    const next = transitionRun(this, event, at);
+    this.status = next.status;
+    this.startedAt = next.startedAt;
+    this.finishedAt = next.finishedAt;
+  }
 }
 
 @Entity("node_attempts")
@@ -95,11 +104,11 @@ export class NodeAttemptEntity {
   ])
   node!: Relation<WorkflowNodeEntity>;
   @Column("enum", {
-    enum: [...statuses],
+    enum: [...runStatuses],
     enumName: "run_status",
-    default: "running",
+    default: attemptMachine.initial,
   })
-  status!: Exclude<Status, "queued">;
+  status!: AttemptStatus;
   @Column("text", { nullable: true }) model!: string | null;
   @Column("integer", { name: "input_tokens", nullable: true }) inputTokens!:
     | number
@@ -115,4 +124,10 @@ export class NodeAttemptEntity {
   startedAt!: Date;
   @Column("timestamptz", { nullable: true, name: "finished_at" })
   finishedAt!: Date | null;
+
+  applyEvent(event: AttemptEvent, at: Date) {
+    const next = transitionAttempt(this, event, at);
+    this.status = next.status;
+    this.finishedAt = next.finishedAt;
+  }
 }
