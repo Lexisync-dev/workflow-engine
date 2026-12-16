@@ -56,7 +56,7 @@ The API serves active workflows from one local workspace. No account is automati
 
 The prompt editor reads the draft or the latest published version. It maps a chain of prompt nodes named `step-1`, `step-2` and so on to the existing `steps` response. It checks connections and configuration before writing. Other graphs are omitted from the linear library and return HTTP 409 when accessed directly. Draft writes lock the parent workflow and update the graph in a transaction. Workflows with published versions cannot be deleted through this API.
 
-PostgreSQL enforces one draft per workflow, same-version connections, published-only runs and attempt ownership. Triggers prevent changes to published graph definitions. Authentication, publication endpoints, cycle detection, execution workers and data retention policies remain future work.
+PostgreSQL enforces one draft per workflow, same-version connections, published-only runs and attempt ownership. Triggers prevent changes to published graph definitions. The execution engine checks for cycles before calling a node handler. Authentication, publication endpoints, background workers and data retention policies remain future work.
 
 ## Upgrade
 

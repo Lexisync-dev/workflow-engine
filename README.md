@@ -12,6 +12,36 @@ A TypeScript monorepo for an AI workflow platform. Bun manages the workspaces an
 
 **Upgrading from the prompt-list schema?** Stop the old API and back up PostgreSQL before starting the new API or importer. The [graph migration](docs/database/README.md#upgrade) verifies the conversion and removes the old `steps` column. The HTTP contract stays the same.
 
+## Test the workflow engine
+
+Open the [playground](http://localhost:3000/playground). Try **Load example** for a branching workflow or **New** to start with a blank canvas. The browser saves one local draft, including positions and input data. Avoid entering secrets.
+
+1. Add **Manual trigger** and enter a JSON object such as `{"total":12}`.
+2. Add **Math**, leave the field as `total`, and set the multiplier to `4`. Add **Output**.
+3. Drag between ports to connect Manual trigger → Math → Output, or select each source node and use its connection picker.
+4. Choose **Test workflow**. Inspect Output to verify that `total` is 48. Select another node to inspect its output. Select a connection and press Delete or use the disconnect control in node settings.
+
+**Set field** adds or replaces a top-level property. **Condition** routes an object through one of two ports. **Merge** combines objects from active branches, with later inputs overwriting earlier fields. All nodes must be reachable from a single manual trigger.
+
+The [preview endpoint](apps/api/src/workflows/playground.controller.ts) accepts up to 40 nodes and 80 edges at `POST /playground/execute`. It validates the graph and runs only the built-in local handlers. Preview records are rolled back in PostgreSQL after execution. The playground is separate from the saved prompt library.
+
+## Execute a published workflow
+
+The [NestJS engine](apps/api/src/workflows/execution-engine.service.ts) accepts a registry of handlers keyed by node kind. For example, a graph with a manual trigger and a transform can use the following handlers.
+
+```ts
+const engine = app.get(ExecutionEngineService);
+const queued = await engine.enqueue(versionId, { order: 123 });
+const run = await engine.execute(queued.id, {
+  manual: ({ input }) => ({ out: input }),
+  transform: ({ inputs }) => ({ out: { original: inputs[0].value } }),
+});
+```
+
+Each handler receives the run input, node configuration and incoming values with their source IDs and target ports. Return a JSON object keyed by output port. Only emitted ports activate their connections. The engine processes each active node once in topological order, so joins receive all active inputs. The final output contains executed leaf nodes. A handler failure stops the run. Cancellation through `RunTransitionsService` discards late results.
+
+The engine executes sequentially. Background polling, automatic retries, crash recovery and publishing playground drafts remain future work. The existing draft editor still stores prompt chains. Run the [integration tests](apps/api/src/app.test.ts) with `bun run --cwd apps/api test` against local PostgreSQL.
+
 ## Run with rootless Podman on Linux
 
 Use Podman, a systemd user session and the Docker Compose v2 or newer CLI plugin. The project script starts the user Podman socket when needed and selects it only for its own commands. Docker Desktop can stay stopped.

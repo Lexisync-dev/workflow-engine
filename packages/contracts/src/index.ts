@@ -13,3 +13,29 @@ export interface Workflow extends Required<WorkflowInput> {
   createdAt: string;
   updatedAt: string;
 }
+
+export type PlaygroundKind =
+  "manual" | "set" | "math" | "condition" | "merge" | "output";
+
+export interface PlaygroundNode {
+  id: string;
+  kind: PlaygroundKind;
+  config: Record<string, string>;
+}
+export interface PlaygroundEdge {
+  source: string;
+  target: string;
+  sourcePort: string;
+}
+export interface PlaygroundGraph {
+  nodes: PlaygroundNode[];
+  edges: PlaygroundEdge[];
+}
+export interface PlaygroundResult {
+  status: string;
+  durationMs: number;
+  events: string[];
+  attempts: { nodeKey: string; status: string; output: unknown }[];
+  output: unknown;
+  errorMessage: string | null;
+}
