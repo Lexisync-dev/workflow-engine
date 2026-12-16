@@ -1,0 +1,325 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.bar a {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+}
+.bar small {
+  color: var(--sub);
+  font-weight: 550;
+}
+.bar h1 {
+  font-size: 19px;
+  letter-spacing: -0.5px;
+  margin: 0;
+}
+.bar button {
+  margin-left: auto;
+}
+.layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+}
+.canvas {
+  position: relative;
+  background: #f8f9fc;
+  min-height: 0;
+}
+.tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 208px;
+  padding: 19px 13px;
+  background: white;
+  box-shadow: 0 4px 12px #26375b0c;
+  border: 1.5px solid #d6dbe9;
+  border-radius: 14px;
+  font-size: 14px;
+  cursor: grab;
+}
+.tile[data-active="true"] {
+  outline: 3px solid #8063ff44;
+  border-color: var(--accent);
+}
+.tile[data-status="succeeded"] {
+  border-color: #11a67e;
+}
+.tile[data-status="skipped"] {
+  opacity: 0.55;
+}
+.tile small {
+  display: block;
+  color: var(--sub);
+  margin-top: 4px;
+  font-size: 12px;
+}
+.tile :global(.react-flow__handle) {
+  background: white;
+  border: 2px solid #806ad9;
+  width: 15px;
+  height: 15px;
+}
+.glyph {
+  background: #f0ebff;
+  color: #6a4ee5;
+  padding: 9px;
+  display: grid;
+  border-radius: 10px;
+}
+.check {
+  position: absolute;
+  right: -6px;
+  top: -7px;
+  color: #008460;
+  background: white;
+  border-radius: 50%;
+}
+.panel {
+  border-left: 1px solid var(--line);
+  overflow: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.panel h2 {
+  font-size: 16px;
+}
+.panel p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--sub);
+  margin: 6px 0 14px;
+}
+.panel section {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.panel :where(section) button {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.panel button[aria-pressed="true"] {
+  color: #5742b5;
+  background: #f2efff;
+}
+.panel small {
+  color: var(--sub);
+  text-transform: capitalize;
+}
+.panel small[data-state="succeeded"],
+.panel .summary {
+  color: #037453;
+  font-weight: 600;
+}
+.panel small[data-state="failed"],
+.panel p[role="alert"] {
+  color: #ba244c;
+}
+.panel pre {
+  background: #f5f6fa;
+  border-radius: 10px;
+  padding: 14px;
+  font-size: 13px;
+  overflow: auto;
+  max-height: 220px;
+}
+.panel .note {
+  margin: auto 0 0;
+  font-size: 12px;
+}
+@media (max-width: 850px) {
+  .layout {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+  .canvas {
+    flex: none;
+    height: clamp(240px, 38vh, 360px);
+  }
+  .panel {
+    overflow: visible;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 18px;
+  }
+  .bar {
+    padding: 12px;
+    gap: 9px;
+  }
+  .bar button {
+    font-size: 13px;
+    padding: 9px;
+  }
+  .bar h1 {
+    font-size: 16px;
+  }
+}
+@media (max-width: 640px) {
+  .canvas {
+    height: 440px;
+  }
+}
+.toolbar,
+.error,
+.empty {
+  position: absolute;
+  z-index: 5;
+  left: 16px;
+  top: 16px;
+  display: flex;
+  gap: 4px;
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  border-radius: 12px;
+  padding: 4px;
+  font-size: 13px;
+}
+.toolbar button {
+  padding: 7px 10px;
+}
+.error {
+  top: auto;
+  bottom: 16px;
+  left: 84px;
+  right: 16px;
+  padding: 12px;
+  border-color: #edb5c1;
+}
+.empty {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+.content {
+  min-width: 0;
+  flex: 1;
+}
+.content strong,
+.content small,
+.panel section button span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tile[data-status="failed"] {
+  border-color: #cd3757;
+}
+.side,
+.below {
+  position: absolute;
+  text-transform: capitalize;
+  color: #56429d;
+  font-size: 11px;
+  font-weight: 650;
+  pointer-events: none;
+  background: #f8f9fc;
+  padding: 1px 3px;
+  border-radius: 4px;
+}
+.side {
+  left: 13px;
+  bottom: 8px;
+}
+.below {
+  top: 13px;
+  left: 9px;
+}
+.tile :global(.react-flow__handle:hover) {
+  background: #735ae5;
+}
+.palette {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.palette button {
+  font-size: 13px;
+  padding: 10px 8px;
+  justify-content: flex-start;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.heading button[type="button"] {
+  width: auto;
+  padding: 6px;
+}
+.panel .settings {
+  padding-top: 10px;
+}
+.settings label {
+  font-size: 12px;
+  font-weight: 600;
+  display: block;
+  margin: 10px 0;
+}
+.settings input,
+.settings select,
+.settings textarea {
+  width: 100%;
+  display: block;
+  padding: 9px;
+  border: 1px solid #cdd3e2;
+  border-radius: 8px;
+  margin-top: 4px;
+  font: 400 14px system-ui;
+  color: var(--ink);
+  background: white;
+}
+.settings textarea {
+  font: 13px / 1.5 monospace;
+  resize: vertical;
+}
+.panel .summary[data-state="failed"] {
+  color: #be2f48;
+}
+.panel strong {
+  overflow-wrap: anywhere;
+}
+.panel section button span {
+  text-align: left;
+}
+@media (max-width: 640px) {
+  .bar h1 {
+    font-size: 14px;
+  }
+  .bar small {
+    font-size: 10px;
+  }
+  .bar button {
+    font-size: 12px;
+    padding: 8px;
+    white-space: nowrap;
+  }
+  .toolbar {
+    left: 8px;
+    top: 8px;
+  }
+  .toolbar button {
+    padding: 4px 9px;
+  }
+}

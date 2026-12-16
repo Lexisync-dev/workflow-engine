@@ -37,7 +37,7 @@ Use `runMachine` or `attemptMachine` to inspect allowed events. The `transition(
 
 For workflow runs, use [RunTransitionsService](../../apps/api/src/workflows/run-transitions.service.ts) in NestJS. Its `transition(runId, event, metadata?, at?)` method locks the run and saves the change and history entry together. Saving a run directly bypasses history. For node attempts, load the `NodeAttemptEntity` with a write lock, call `applyEvent(event, at)` and save it in the same transaction.
 
-The graph package determines which steps are ready. The FSM validates the lifecycle of each record. A worker still needs to claim work, run prompts, coordinate retries and decide when the entire run has finished.
+The graph package determines which steps are ready. The FSM validates the lifecycle of each record. The [NestJS execution engine](../../apps/api/src/workflows/execution-engine.service.ts) claims queued runs, invokes a supplied node handler and commits the final attempt and run outcome together.
 
 ## Custom machines
 

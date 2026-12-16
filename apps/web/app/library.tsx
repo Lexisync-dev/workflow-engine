@@ -19,6 +19,7 @@ import {
   Check,
   ChevronDown,
   CircleHelp,
+  FlaskConical,
   FolderOpen,
   GripVertical,
   ListRestart,
@@ -283,6 +284,16 @@ function Canvas({ workflows }: { workflows: Workflow[] | null }) {
           <ChevronDown size={15} />
         </button>
         <div className="spacer" />
+        <a
+          className="lab-link"
+          target="_blank"
+          rel="noreferrer"
+          href="/playground"
+          aria-label="Open engine playground in a new tab"
+        >
+          <FlaskConical size={17} />
+          <span>Playground</span>
+        </a>
         <span className="status" data-online={!!workflows}>
           {workflows ? "API connected" : "API offline"}
         </span>

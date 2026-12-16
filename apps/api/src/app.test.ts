@@ -9,10 +9,15 @@ import { WorkflowGraph1797438000000 } from "./database/migrations/1797438000000-
 import { RunTransitions1797456000000 } from "./database/migrations/1797456000000-run-transitions";
 import { databaseOptions } from "./database/options";
 import { WorkspaceEntity } from "./database/workspace.entity";
+import {
+  ExecutionEngineService,
+  type NodeContext,
+} from "./workflows/execution-engine.service";
 import { insertWorkflow } from "./workflows/prompt-graph";
 import { NodeAttemptEntity, WorkflowRunEntity } from "./workflows/run.entity";
 import { RunTransitionsService } from "./workflows/run-transitions.service";
 import {
+  WorkflowEdgeEntity,
   WorkflowEntity,
   WorkflowVersionEntity,
 } from "./workflows/workflow.entity";
@@ -330,5 +335,319 @@ test("concurrent workers can start a queued run only once", async () => {
     expect(await service.history(runId)).toEqual([]);
   } finally {
     await ds.destroy();
+  }
+});
+
+async function engineFixture(cyclic = false) {
+  const app = await NestFactory.createApplicationContext(AppModule, {
+    logger: false,
+    abortOnError: false,
+  });
+  const ds = app.get(DataSource);
+  try {
+    const versionId = await ds.transaction(async (manager) => {
+      const id = crypto.randomUUID();
+      const now = new Date().toISOString();
+      await insertWorkflow(manager, {
+        id,
+        name: "Engine",
+        description: "",
+        steps: ["read", "tag", "summarize", "join"],
+        createdAt: now,
+        updatedAt: now,
+      });
+      const version = await manager.findOneByOrFail(WorkflowVersionEntity, {
+        workflowId: id,
+      });
+      const versionId = version.id;
+      await manager.delete(WorkflowEdgeEntity, {
+        versionId,
+        sourceKey: "step-2",
+      });
+      const edges = [
+        [1, 3],
+        [2, 4],
+      ];
+      if (cyclic) edges.push([4, 1]);
+      for (const [source, target] of edges) {
+        await manager.insert(WorkflowEdgeEntity, {
+          versionId,
+          sourceKey: `step-${source}`,
+          targetKey: `step-${target}`,
+        });
+      }
+      await manager.update(WorkflowVersionEntity, versionId, {
+        publishedAt: new Date(now),
+      });
+      return versionId;
+    });
+    const engine = app.get(ExecutionEngineService);
+    const { id } = await engine.enqueue(versionId, { document: "hello" });
+    const transitions = app.get(RunTransitionsService);
+    return {
+      app,
+      id,
+      engine,
+      transitions,
+      attempts: () =>
+        ds.manager.find(NodeAttemptEntity, {
+          where: { runId: id },
+          order: { nodeKey: "ASC" },
+        }),
+    };
+  } catch (error) {
+    await app.close();
+    throw error;
+  }
+}
+
+function promptHandlers(
+  handler: (context: {
+    prompt: string;
+    input: unknown;
+    upstream: Record<string, unknown>;
+  }) => Promise<string>,
+) {
+  return {
+    prompt: async ({ config, input, inputs }: NodeContext) => ({
+      out: await handler({
+        prompt: String(config.prompt),
+        input,
+        upstream: Object.fromEntries(
+          inputs.map((item) => [item.source, item.value]),
+        ),
+      }),
+    }),
+  };
+}
+
+test("engine passes direct dependencies to joins and persists leaf results", async () => {
+  const { app, id, engine, transitions, attempts } = await engineFixture();
+  try {
+    const calls: unknown[] = [];
+    const run = await engine.execute(
+      id,
+      promptHandlers(async ({ prompt, input, upstream }) => {
+        calls.push([prompt, input, upstream]);
+        return prompt.toUpperCase();
+      }),
+    );
+    const input = { document: "hello" };
+    expect(calls).toEqual([
+      ["read", input, {}],
+      ["tag", input, { "step-1": "READ" }],
+      ["summarize", input, { "step-1": "READ" }],
+      ["join", input, { "step-2": "TAG", "step-3": "SUMMARIZE" }],
+    ]);
+    expect(run.status).toBe("succeeded");
+    expect(
+      await app
+        .get(DataSource)
+        .manager.findOneByOrFail(WorkflowRunEntity, { id }),
+    ).toMatchObject({
+      status: "succeeded",
+      output: { "step-4": { out: "JOIN" } },
+    });
+    expect((await attempts()).map((row) => [row.status, row.output])).toEqual(
+      ["READ", "TAG", "SUMMARIZE", "JOIN"].map((value) => [
+        "succeeded",
+        { out: value },
+      ]),
+    );
+    await expect(engine.execute(id, {})).rejects.toThrow("Cannot apply");
+    expect((await transitions.history(id)).map((row) => row.event)).toEqual([
+      "start",
+      "succeed",
+    ]);
+  } finally {
+    await app.close();
+  }
+});
+
+test("a prompt failure stops scheduling and records a safe failure", async () => {
+  const { app, id, engine, transitions, attempts } = await engineFixture();
+  try {
+    const run = await engine.execute(
+      id,
+      promptHandlers(async ({ prompt }) => {
+        if (prompt === "tag") throw new Error("private provider data");
+        return "ok";
+      }),
+    );
+    expect(run).toMatchObject({
+      status: "failed",
+      errorMessage: "Node execution failed at step-2.",
+    });
+    expect((await attempts()).map((row) => row.status)).toEqual([
+      "succeeded",
+      "failed",
+    ]);
+    expect((await transitions.history(id))[1]).toMatchObject({
+      event: "fail",
+      metadata: { nodeKey: "step-2" },
+    });
+  } finally {
+    await app.close();
+  }
+});
+
+test("the engine rejects cycles before executing any prompt", async () => {
+  const { app, id, engine, attempts } = await engineFixture(true);
+  try {
+    const run = await engine.execute(id, {});
+    expect(run.status).toBe("failed");
+    expect(run.errorMessage).toContain("CYCLE");
+    expect(await attempts()).toEqual([]);
+  } finally {
+    await app.close();
+  }
+});
+
+test("cancellation during a prompt discards its result and stops downstream work", async () => {
+  const { app, id, engine, transitions, attempts } = await engineFixture();
+  try {
+    const run = await engine.execute(
+      id,
+      promptHandlers(async () => {
+        await transitions.transition(id, "cancel");
+        return "late result";
+      }),
+    );
+    expect(run.status).toBe("cancelled");
+    const rows = await attempts();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ status: "cancelled", output: null });
+    expect((await transitions.history(id)).map((row) => row.event)).toEqual([
+      "start",
+      "cancel",
+    ]);
+  } finally {
+    await app.close();
+  }
+});
+
+test("playground routes only the selected port and rolls back the preview", async () => {
+  const app = await NestFactory.create(AppModule, {
+    logger: false,
+    abortOnError: false,
+  });
+  try {
+    await app.listen(0, "127.0.0.1");
+    const url = await app.getUrl();
+    const db = app.get(DataSource);
+    const counts = () =>
+      Promise.all([
+        db.manager.count(WorkflowEntity),
+        db.manager.count(WorkflowRunEntity),
+        db.manager.count(NodeAttemptEntity),
+      ]);
+    const before = await counts();
+    const request = (body: unknown) =>
+      fetch(`${url}/playground/execute`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const node = (
+      id: string,
+      kind: string,
+      config: Record<string, string> = {},
+    ) => ({ id, kind, config });
+    const edge = (source: string, target: string, sourcePort = "out") => ({
+      source,
+      target,
+      sourcePort,
+    });
+    const trigger = node("order", "manual", { json: '{"total":50}' });
+    const math = node("times", "math", {
+      operator: "multiply",
+      field: "total",
+      value: "2",
+    });
+    const condition = node("check", "condition", {
+      field: "total",
+      operator: "gte",
+      value: "100",
+    });
+    const assign = (queue: string) =>
+      node(queue, "set", { field: "queue", value: queue });
+    for (const body of [
+      null,
+      {},
+      { nodes: [trigger, node("shell", "unknown")], edges: [] },
+      { nodes: [trigger, math], edges: [] },
+      { nodes: [trigger, math], edges: [edge("order", "times", "bad")] },
+      {
+        nodes: [trigger, math],
+        edges: [edge("order", "times"), edge("order", "times")],
+      },
+      {
+        nodes: [trigger, math, node("join", "merge")],
+        edges: [
+          edge("order", "join"),
+          edge("join", "times"),
+          edge("times", "join"),
+        ],
+      },
+      { nodes: [node("bad", "manual", { json: "broken" })], edges: [] },
+    ])
+      expect((await request(body)).status).toBe(400);
+    for (const total of [0, 100, 150]) {
+      const response = await request({
+        nodes: [
+          node("order", "manual", { json: JSON.stringify({ total }) }),
+          condition,
+          assign("priority"),
+          assign("standard"),
+        ],
+        edges: [
+          edge("order", "check"),
+          edge("check", "priority", "yes"),
+          edge("check", "standard", "no"),
+        ],
+      });
+      expect(response.status).toBe(201);
+      const result =
+        (await response.json()) as import("@workflow/contracts").PlaygroundResult;
+      const queue = total >= 100 ? "priority" : "standard";
+      expect(result.events).toEqual(["running", "succeeded"]);
+      expect(result.attempts.map((a) => a.nodeKey).sort()).toEqual(
+        ["order", "check", queue].sort(),
+      );
+      expect(result.output).toEqual({ [queue]: { out: { total, queue } } });
+    }
+    const response = await request({
+      nodes: [
+        trigger,
+        math,
+        node("a", "set", { field: "paid", value: "true" }),
+        node("b", "set", { field: "source", value: "shop" }),
+        node("join", "merge"),
+        node("result", "output"),
+      ],
+      edges: [
+        edge("order", "times"),
+        edge("times", "a"),
+        edge("times", "b"),
+        edge("a", "join"),
+        edge("b", "join"),
+        edge("join", "result"),
+      ],
+    });
+    expect(await response.json()).toMatchObject({
+      status: "succeeded",
+      output: { result: { out: { total: 100, paid: true, source: "shop" } } },
+    });
+    const failed = await request({
+      nodes: [node("order", "manual", { json: "{}" }), math],
+      edges: [edge("order", "times")],
+    });
+    expect(await failed.json()).toMatchObject({
+      status: "failed",
+      errorMessage: "Node execution failed at times.",
+    });
+    expect(await counts()).toEqual(before);
+  } finally {
+    await app.close();
   }
 });

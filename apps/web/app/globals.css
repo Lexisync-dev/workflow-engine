@@ -610,3 +610,27 @@ footer {
     display: none;
   }
 }
+
+.lab-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  color: var(--accent);
+  font-weight: 600;
+  padding: 8px;
+}
+.lab-link:hover {
+  background: #f3f1ff;
+  border-radius: 8px;
+}
+@media (max-width: 1080px) {
+  .lab-link span {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  header .brand {
+    display: none;
+  }
+}
