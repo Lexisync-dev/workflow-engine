@@ -1,0 +1,48 @@
+FROM docker.io/oven/bun:1.4.2 AS bun
+FROM docker.io/library/node:24-bookworm-slim AS workspace
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY package.json bun.lock ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+COPY packages/contracts/package.json packages/contracts/
+
+FROM workspace AS build
+RUN bun install --frozen-lockfile
+COPY tsconfig.base.json ./
+COPY packages/contracts packages/contracts
+
+FROM build AS api-build
+COPY apps/api apps/api
+RUN cd apps/api && bun run build
+
+FROM build AS web-build
+COPY apps/web apps/web
+RUN cd apps/web && bun run build
+
+FROM workspace AS api-deps
+RUN bun install --frozen-lockfile --production --filter @workflow/api
+
+FROM bun AS api
+WORKDIR /app
+ENV NODE_ENV=production API_HOST=0.0.0.0
+COPY --from=api-deps /app/ ./
+COPY --from=api-build /app/apps/api/dist apps/api/dist
+USER bun
+WORKDIR /app/apps/api
+EXPOSE 3001
+CMD ["bun", "dist/main.js"]
+
+FROM workspace AS web-deps
+RUN bun install --frozen-lockfile --production --filter @workflow/web
+
+FROM docker.io/library/node:24-bookworm-slim AS web
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+COPY --from=web-deps /app/ ./
+COPY --from=web-build --chown=node:node /app/apps/web/.next apps/web/.next
+WORKDIR /app/apps/web
+USER node
+EXPOSE 3000
+CMD ["node", "node_modules/next/dist/bin/next", "start", "-H", "0.0.0.0"]

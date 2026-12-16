@@ -1,0 +1,24 @@
+{
+  "name": "workflow-engine",
+  "private": true,
+  "packageManager": "bun@1.4.2",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "start": "turbo run start",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "db:import": "cd apps/api && bun src/database/import-sqlite.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2",
+    "turbo": "^2",
+    "typescript": "^5.9.3"
+  }
+}

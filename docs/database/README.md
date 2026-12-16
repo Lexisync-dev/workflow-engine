@@ -1,0 +1,56 @@
+# PostgreSQL design for Workflow Engine
+
+TypeORM maps nine application tables. The [connection options](../../apps/api/src/database/options.ts) register the [workspace entities](../../apps/api/src/database/workspace.entity.ts), [workflow graph](../../apps/api/src/workflows/workflow.entity.ts) and [execution history](../../apps/api/src/workflows/run.entity.ts). The [graph migration](../../apps/api/src/database/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
+
+## Relationships
+
+```mermaid
+erDiagram
+    users ||--o{ workspace_members : joins
+    workspaces ||--o{ workspace_members : grants
+    workspaces ||--o{ workflows : owns
+    workflows ||--|{ workflow_versions : has
+    workflow_versions ||--o{ workflow_nodes : contains
+    workflow_nodes ||--o{ workflow_edges : sends
+    workflow_nodes ||--o{ workflow_edges : receives
+    workflow_versions ||--o{ workflow_runs : executes
+    workflow_runs ||--o{ node_attempts : records
+    workflow_nodes ||--o{ node_attempts : identifies
+```
+
+| Table             | Purpose                                                 | Key decision                                                                     |
+| ----------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| users             | Identity from an external sign-in provider              | Issuer and subject together identify a user.                                     |
+| workspaces        | Personal or shared library                              | Personal libraries have one member.                                              |
+| workspace_members | Membership and role                                     | One role per user per workspace.                                                 |
+| workflows         | Stable identity, title, description and archive time    | Keep existing text IDs and API timestamps.                                       |
+| workflow_versions | Draft or published definition                           | Unique version number per workflow and at most one draft.                        |
+| workflow_nodes    | Prompt, condition or tool and canvas position           | A node key is local to a version. Store type-specific settings in JSONB.         |
+| workflow_edges    | Connections between named ports                         | Both endpoints must belong to the same version.                                  |
+| workflow_runs     | One invocation, its input, result and timing            | Only published versions can run.                                                 |
+| node_attempts     | One attempt at a node, including model usage and errors | Retries increment the attempt number. The node must belong to the run's version. |
+
+## Intended lifecycle for a future graph editor and worker
+
+1. An editor saves a two-prompt draft. Its nodes are `step-1` and `step-2`, connected from `out` to `in`. Coordinates control presentation. Edges control execution.
+2. Publishing locks the workflow row, validates the graph and sets `published_at` in one transaction. A new edit copies the published nodes and edges into the next draft. Earlier runs continue to reference the original version.
+3. A worker claims a queued run and records a new attempt for every retry. For example, two attempts at the second prompt produce two rows with the same run ID and node key.
+4. Archive workflows with history. A foreign key prevents removal of a version with runs. Define a retention policy before allowing permanent deletion.
+
+## Current API
+
+The API serves active workflows from one local workspace. No account is automatically granted ownership. Membership records provide the data model for future authorization. Anyone with network access can still change local drafts.
+
+The prompt editor reads the draft or the latest published version. It maps a chain of prompt nodes named `step-1`, `step-2` and so on to the existing `steps` response. It checks connections and configuration before writing. Other graphs are omitted from the linear library and return HTTP 409 when accessed directly. Draft writes lock the parent workflow and update the graph in a transaction. Workflows with published versions cannot be deleted through this API.
+
+PostgreSQL enforces one draft per workflow, same-version connections, published-only runs and attempt ownership. Triggers prevent changes to published graph definitions. Authentication, publication endpoints, cycle detection, execution workers and data retention policies remain future work.
+
+## Upgrade
+
+1. Stop the old API and back up PostgreSQL before running the updated API or SQLite importer. Both run migrations on initialization. The previous API requires the old `steps` column.
+2. Start the rebuilt API. The migration places existing workflows in the local workspace, adds a version-one draft for each, converts prompts by position, and checks the reconstructed lists before dropping `steps`. Empty workflows and duplicate prompts are preserved.
+3. Check the library with the updated API. To revert, stop the updated app and restore the backup with the previous app version. The migration refuses a lossy downgrade because linear prompt lists cannot store graph history.
+
+## Verification
+
+Run `sh docs/database/verify.sh` from the repository root with PostgreSQL running. The test role needs permission to create a database. Tests use a randomly named database, load [synthetic workflows](fixture.sql) into the old schema, run the actual TypeORM migration and [check constraints](check.sql), then remove the test database.

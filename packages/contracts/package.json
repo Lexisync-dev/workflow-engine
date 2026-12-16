@@ -1,0 +1,8 @@
+{
+  "name": "@workflow/contracts",
+  "private": true,
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}
