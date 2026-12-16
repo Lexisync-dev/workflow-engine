@@ -9,8 +9,11 @@ import { WorkflowGraph1797438000000 } from "./database/migrations/1797438000000-
 import { databaseOptions } from "./database/options";
 import { WorkspaceEntity } from "./database/workspace.entity";
 import { insertWorkflow } from "./workflows/prompt-graph";
-import { NodeAttemptEntity } from "./workflows/run.entity";
-import { WorkflowEntity } from "./workflows/workflow.entity";
+import { NodeAttemptEntity, WorkflowRunEntity } from "./workflows/run.entity";
+import {
+  WorkflowEntity,
+  WorkflowVersionEntity,
+} from "./workflows/workflow.entity";
 import { WorkflowsService } from "./workflows/workflows.service";
 
 const original = process.env.POSTGRES_DB;
@@ -184,6 +187,66 @@ test("import is idempotent and the local library excludes other workspaces", asy
     await expect(service.get(input.id)).rejects.toThrow("not found");
     await expect(service.remove(input.id)).rejects.toThrow("not found");
     expect(await service.list()).toEqual([]);
+  } finally {
+    if (runner.isTransactionActive) await runner.rollbackTransaction();
+    await runner.release();
+    await ds.destroy();
+  }
+});
+
+test("workflow and attempt events persist against PostgreSQL lifecycle constraints", async () => {
+  const ds = await new DataSource(databaseOptions()).initialize();
+  const runner = ds.createQueryRunner();
+  try {
+    await runner.startTransaction();
+    const manager = runner.manager;
+    const now = new Date().toISOString();
+    const id = crypto.randomUUID();
+    await insertWorkflow(manager, {
+      id,
+      name: "Lifecycle",
+      description: "",
+      steps: ["Prompt"],
+      createdAt: now,
+      updatedAt: now,
+    });
+    const version = await manager.findOneByOrFail(WorkflowVersionEntity, {
+      workflowId: id,
+    });
+    await manager.update(WorkflowVersionEntity, version.id, {
+      publishedAt: new Date(now),
+    });
+    const runs = manager.getRepository(WorkflowRunEntity);
+    const attempts = manager.getRepository(NodeAttemptEntity);
+    const { id: runId } = await runs.save({ versionId: version.id });
+    const run = await runs.findOneByOrFail({ id: runId });
+    expect(run.status).toBe("queued");
+    const start = new Date(run.queuedAt.getTime() + 1000);
+    run.applyEvent("start", start);
+    await runs.save(run);
+    const key = { runId, versionId: version.id, nodeKey: "step-1" };
+    for (const attempt of [1, 2]) {
+      await attempts.insert({ ...key, attempt, startedAt: start });
+      const record = await attempts.findOneByOrFail({ ...key, attempt });
+      expect(record.status).toBe("running");
+      record.applyEvent(attempt === 1 ? "fail" : "succeed", start);
+      await attempts.save(record);
+    }
+    run.applyEvent("succeed", start);
+    await runs.save(run);
+    const saved = await runs.findOneByOrFail({ id: runId });
+    expect(saved).toMatchObject({
+      status: "succeeded",
+      startedAt: start,
+      finishedAt: start,
+    });
+    expect(() => saved.applyEvent("cancel", start)).toThrow();
+    expect(saved.status).toBe("succeeded");
+    const history = await attempts.find({
+      where: key,
+      order: { attempt: "ASC" },
+    });
+    expect(history.map((row) => row.status)).toEqual(["failed", "succeeded"]);
   } finally {
     if (runner.isTransactionActive) await runner.rollbackTransaction();
     await runner.release();

@@ -19,6 +19,8 @@
         "@nestjs/platform-express": "^11",
         "@nestjs/typeorm": "^12.0.3",
         "@workflow/contracts": "workspace:*",
+        "@workflow/fsm": "workspace:*",
+        "@workflow/graph": "workspace:*",
         "pg": "^8.23.1",
         "reflect-metadata": "^0.2.2",
         "rxjs": "^7.8.2",
@@ -33,6 +35,7 @@
       "name": "@workflow/web",
       "dependencies": {
         "@workflow/contracts": "workspace:*",
+        "@workflow/graph": "workspace:*",
         "@xyflow/react": "^13.1.0",
         "lucide-react": "^1.93.0",
         "next": "^16",
@@ -47,6 +50,12 @@
     },
     "packages/contracts": {
       "name": "@workflow/contracts",
+    },
+    "packages/fsm": {
+      "name": "@workflow/fsm",
+    },
+    "packages/graph": {
+      "name": "@workflow/graph",
     },
   },
   "packages": {
@@ -225,6 +234,10 @@
     "@workflow/api": ["@workflow/api@workspace:apps/api"],
 
     "@workflow/contracts": ["@workflow/contracts@workspace:packages/contracts"],
+
+    "@workflow/fsm": ["@workflow/fsm@workspace:packages/fsm"],
+
+    "@workflow/graph": ["@workflow/graph@workspace:packages/graph"],
 
     "@workflow/web": ["@workflow/web@workspace:apps/web"],
 

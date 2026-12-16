@@ -67,7 +67,7 @@ jobs:
       - name: Type-check workspaces
         run: bun run typecheck
 
-      - name: Test API and migrations against PostgreSQL
+      - name: Test FSM, graph, editor, API and PostgreSQL migrations
         run: bun run test
 
       - name: Build API and web app

@@ -2,11 +2,13 @@
 
 A TypeScript monorepo for an AI workflow platform. Bun manages the workspaces and runs NestJS. Turborepo coordinates development, builds, tests, and type checks. Next.js runs on Node.js.
 
-| Workspace            | Purpose                                  |
-| -------------------- | ---------------------------------------- |
-| `apps/web`           | Next.js App Router frontend on port 3000 |
-| `apps/api`           | NestJS HTTP API on port 3001             |
-| `packages/contracts` | TypeScript types shared by both apps     |
+| Workspace                                    | Purpose                                            |
+| -------------------------------------------- | -------------------------------------------------- |
+| `apps/web`                                   | Next.js App Router frontend on port 3000           |
+| `apps/api`                                   | NestJS HTTP API on port 3001                       |
+| `packages/contracts`                         | TypeScript types shared by both apps               |
+| [`packages/graph`](packages/graph/README.md) | Graph validation, traversal and execution planning |
+| [`packages/fsm`](packages/fsm/README.md)     | Workflow run and node attempt state transitions    |
 
 **Upgrading from the prompt-list schema?** Stop the old API and back up PostgreSQL before starting the new API or importer. The [graph migration](docs/database/README.md#upgrade) verifies the conversion and removes the old `steps` column. The HTTP contract stays the same.
 
@@ -62,14 +64,14 @@ Run `bun install --frozen-lockfile` at the repository root to activate Husky. Be
 
 ## Checks and production builds
 
-| Command             | Action                                                |
-| ------------------- | ----------------------------------------------------- |
-| `bun run lint`      | Check formatting, imports, and lint rules with Biome  |
-| `bun run format`    | Format source files                                   |
-| `bun run typecheck` | Check all three workspaces                            |
-| `bun run test`      | Exercise workflow CRUD and health endpoints over HTTP |
-| `bun run build`     | Compile the API and build the web app                 |
-| `bun run start`     | Start both apps after a successful build              |
+| Command             | Action                                               |
+| ------------------- | ---------------------------------------------------- |
+| `bun run lint`      | Check formatting, imports, and lint rules with Biome |
+| `bun run format`    | Format source files                                  |
+| `bun run typecheck` | Check all five workspaces                            |
+| `bun run test`      | Test the FSM, graph, editor, API and migrations      |
+| `bun run build`     | Compile the API and build the web app                |
+| `bun run start`     | Start both apps after a successful build             |
 
 ## React Flow editor
 
