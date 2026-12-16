@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { NodeAttemptEntity, WorkflowRunEntity } from "../workflows/run.entity";
+import { WorkflowRunTransitionEntity } from "../workflows/run-transition.entity";
 import {
   WorkflowEdgeEntity,
   WorkflowEntity,
@@ -9,6 +10,7 @@ import {
 } from "../workflows/workflow.entity";
 import { InitialWorkflows1797434000000 } from "./migrations/1797434000000-initial-workflows";
 import { WorkflowGraph1797438000000 } from "./migrations/1797438000000-workflow-graph";
+import { RunTransitions1797456000000 } from "./migrations/1797456000000-run-transitions";
 import {
   UserEntity,
   WorkspaceEntity,
@@ -41,10 +43,15 @@ export function databaseOptions() {
       WorkflowNodeEntity,
       WorkflowEdgeEntity,
       WorkflowRunEntity,
+      WorkflowRunTransitionEntity,
       NodeAttemptEntity,
     ],
     synchronize: false,
-    migrations: [InitialWorkflows1797434000000, WorkflowGraph1797438000000],
+    migrations: [
+      InitialWorkflows1797434000000,
+      WorkflowGraph1797438000000,
+      RunTransitions1797456000000,
+    ],
     migrationsRun: true,
   };
 }

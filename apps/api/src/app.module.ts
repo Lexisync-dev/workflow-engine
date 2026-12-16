@@ -2,6 +2,8 @@ import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { databaseOptions } from "./database/options";
 import { HealthController } from "./health.controller";
+import { WorkflowRunEntity } from "./workflows/run.entity";
+import { RunTransitionsService } from "./workflows/run-transitions.service";
 import { WorkflowEntity } from "./workflows/workflow.entity";
 import { WorkflowsController } from "./workflows/workflows.controller";
 import { WorkflowsService } from "./workflows/workflows.service";
@@ -14,9 +16,9 @@ import { WorkflowsService } from "./workflows/workflows.service";
         retryAttempts: 1,
       }),
     }),
-    TypeOrmModule.forFeature([WorkflowEntity]),
+    TypeOrmModule.forFeature([WorkflowEntity, WorkflowRunEntity]),
   ],
   controllers: [HealthController, WorkflowsController],
-  providers: [WorkflowsService],
+  providers: [WorkflowsService, RunTransitionsService],
 })
 export class AppModule {}

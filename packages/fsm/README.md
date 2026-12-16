@@ -35,7 +35,7 @@ Use `runMachine` or `attemptMachine` to inspect allowed events. The `transition(
 
 ## Persistence
 
-In NestJS, load a `WorkflowRunEntity` or `NodeAttemptEntity`, call `applyEvent(event, at)` and save the entity. The method updates the in-memory record only after validation succeeds. For concurrent workers, load the record with a write lock inside the same transaction as the save. Direct SQL and repository updates bypass the entity method.
+For workflow runs, use [RunTransitionsService](../../apps/api/src/workflows/run-transitions.service.ts) in NestJS. Its `transition(runId, event, metadata?, at?)` method locks the run and saves the change and history entry together. Saving a run directly bypasses history. For node attempts, load the `NodeAttemptEntity` with a write lock, call `applyEvent(event, at)` and save it in the same transaction.
 
 The graph package determines which steps are ready. The FSM validates the lifecycle of each record. A worker still needs to claim work, run prompts, coordinate retries and decide when the entire run has finished.
 
