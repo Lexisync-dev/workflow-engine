@@ -7,6 +7,7 @@
     "packages/*"
   ],
   "scripts": {
+    "prepare": "if [ -e .git ] && [ -x node_modules/.bin/husky ]; then husky; fi",
     "dev": "turbo run dev",
     "build": "turbo run build",
     "start": "turbo run start",
@@ -14,10 +15,15 @@
     "test": "turbo run test",
     "lint": "biome check .",
     "format": "biome format --write .",
+    "podman:up": "./scripts/podman.sh",
+    "podman:ps": "./scripts/podman.sh ps",
+    "podman:logs": "./scripts/podman.sh logs -f",
+    "podman:down": "./scripts/podman.sh down",
     "db:import": "cd apps/api && bun src/database/import-sqlite.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2",
+    "husky": "9",
     "turbo": "^2",
     "typescript": "^5.9.3"
   }

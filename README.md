@@ -17,17 +17,17 @@ Use Podman, a systemd user session and the Docker Compose v2 or newer CLI plugin
 On a fresh checkout, copy `.env.example` to `.env` and set a random `POSTGRES_PASSWORD`. Keep the original password when reusing a volume. Run from the repository root.
 
 ```sh
-./scripts/podman.sh
+bun run podman:up
 ```
 
-This builds both targets from the Dockerfile, starts the services in the background and waits for health checks. Open [the workflow library](http://localhost:3000) or [API health](http://localhost:3001/health). PostgreSQL listens on localhost port 5433. Set `WEB_PORT`, `API_PORT` or `POSTGRES_PORT` in `.env` to override host ports.
+Without Bun, run `./scripts/podman.sh` directly. This builds both targets from the Dockerfile, starts the services in the background and waits for health checks. Open [the workflow library](http://localhost:3000) or [API health](http://localhost:3001/health). PostgreSQL listens on localhost port 5433. Set `WEB_PORT`, `API_PORT` or `POSTGRES_PORT` in `.env` to override host ports.
 
 | Command                                       | Action                                                                    |
 | --------------------------------------------- | ------------------------------------------------------------------------- |
-| `./scripts/podman.sh ps`                      | Show service status                                                       |
-| `./scripts/podman.sh logs -f api`             | Follow the API logs                                                       |
+| `bun run podman:ps`                           | Show service status                                                       |
+| `bun run podman:logs`                         | Follow logs for all services                                              |
 | `./scripts/podman.sh backup`                  | Save a PostgreSQL archive under `backups/` and verify the archive listing |
-| `./scripts/podman.sh down`                    | Remove project containers and keep the named database volume              |
+| `bun run podman:down`                         | Remove project containers and keep the named database volume              |
 | `./scripts/podman.sh up -d --no-build --wait` | Start the last built images without rebuilding                            |
 
 Before upgrading an existing prompt-list database, run `./scripts/podman.sh stop api web`, ensure PostgreSQL is running, then run `./scripts/podman.sh backup`. Keep the backup private. Avoid `down -v` unless you intend to delete the database.
@@ -51,6 +51,14 @@ To run one app at a time, use `bun run dev --filter=@workflow/api` or `bun run d
 ## Import existing SQLite workflows
 
 With PostgreSQL running and dependencies installed, run `bun run db:import` at the repository root. The importer reads `apps/api/workflows.sqlite` in read-only mode. To use another file, run `bun run db:import /absolute/path/to/workflows.sqlite`. It preserves workflow IDs, prompts and timestamps, skips IDs already present, and leaves the source file unchanged. SQLite files are excluded from Docker builds.
+
+## Continuous integration
+
+[GitHub Actions](https://github.com/Lexisync-dev/workflow-engine/actions/workflows/ci.yml) runs on pull requests, pushes to `main` and manual dispatch. The [CI workflow](.github/workflows/ci.yml) installs the frozen Bun lockfile, runs Biome, validates Compose, type-checks all workspaces, tests against a fresh PostgreSQL 17 service and builds both apps. No repository secrets are required.
+
+## Git hooks
+
+Run `bun install --frozen-lockfile` at the repository root to activate Husky. Before a commit, Biome checks files selected by Git staging without rewriting them. Before a push, Turborepo runs the workspace type checks. Neither hook needs PostgreSQL. Run `bun run prepare` to reinstall the hooks after changing your Git configuration.
 
 ## Checks and production builds
 
