@@ -19,32 +19,4 @@ export function layout(index: number, vertical = false) {
   return { x: index * 350, y: (index % 2) * 145 };
 }
 
-// The current API stores only a chain. Follow the wires, never screen coordinates.
-export function chain(nodes: Step[], edges: Edge[]): Step[] | null {
-  if (!nodes.length) return edges.length ? null : [];
-  if (edges.length !== nodes.length - 1) return null;
-  const incoming = new Set(edges.map((e) => e.target));
-  const next = new Map(edges.map((e) => [e.source, e.target]));
-  const byId = new Map(nodes.map((n) => [n.id, n]));
-  const ordered: Step[] = [];
-  let node = nodes.find((n) => !incoming.has(n.id));
-  while (node && byId.delete(node.id)) {
-    ordered.push(node);
-    node = byId.get(next.get(node.id) ?? "");
-  }
-  return ordered.length === nodes.length ? ordered : null;
-}
-
-export function canLink(edges: Edge[], source: string, target: string) {
-  if (edges.some((e) => e.source === source || e.target === target))
-    return false;
-  const next = new Map(edges.map((e) => [e.source, e.target]));
-  let id: string | undefined = target;
-  while (id) {
-    if (id === source) return false;
-    const previous = id;
-    id = next.get(id);
-    next.delete(previous);
-  }
-  return true;
-}
+export { canLinkChain as canLink, orderChain as chain } from "@workflow/graph";

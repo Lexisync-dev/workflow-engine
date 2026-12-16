@@ -7,11 +7,13 @@ COPY package.json bun.lock ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/contracts/package.json packages/contracts/
+COPY packages/graph/package.json packages/graph/
 
 FROM workspace AS build
 RUN bun install --frozen-lockfile
 COPY tsconfig.base.json ./
 COPY packages/contracts packages/contracts
+COPY packages/graph/src packages/graph/src
 
 FROM build AS api-build
 COPY apps/api apps/api
@@ -28,6 +30,7 @@ FROM bun AS api
 WORKDIR /app
 ENV NODE_ENV=production API_HOST=0.0.0.0
 COPY --from=api-deps /app/ ./
+COPY --from=api-build /app/packages/graph/src packages/graph/src
 COPY --from=api-build /app/apps/api/dist apps/api/dist
 USER bun
 WORKDIR /app/apps/api
@@ -41,6 +44,7 @@ FROM docker.io/library/node:24-bookworm-slim AS web
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 COPY --from=web-deps /app/ ./
+COPY --from=web-build /app/packages/graph/src packages/graph/src
 COPY --from=web-build --chown=node:node /app/apps/web/.next apps/web/.next
 WORKDIR /app/apps/web
 USER node

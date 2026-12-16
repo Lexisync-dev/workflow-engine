@@ -1,5 +1,6 @@
 import { ConflictException } from "@nestjs/common";
 import type { Workflow } from "@workflow/contracts";
+import { chainEdges, orderChain } from "@workflow/graph";
 import type { EntityManager } from "typeorm";
 import { LOCAL_WORKSPACE_ID } from "../database/workspace.entity";
 import {
@@ -10,26 +11,33 @@ import {
 } from "./workflow.entity";
 
 export function readPrompts(version: WorkflowVersionEntity): string[] {
-  const nodes = new Map(version.nodes.map((node) => [node.nodeKey, node]));
-  const prompts: string[] = [];
-  for (let i = 1; i <= nodes.size; i++) {
-    const node = nodes.get(`step-${i}`);
-    const edge = node?.outgoing[0];
+  const nodes = version.nodes.map((node) => ({ id: node.nodeKey, node }));
+  const edges = version.nodes.flatMap((node) =>
+    node.outgoing.map((edge) => ({
+      source: node.nodeKey,
+      target: edge.targetKey,
+      sourcePort: edge.sourcePort,
+      targetPort: edge.targetPort,
+    })),
+  );
+  const ordered = orderChain(nodes, edges);
+  if (
+    !ordered ||
+    edges.some((e) => e.sourcePort !== "out" || e.targetPort !== "in")
+  ) {
+    throw new ConflictException("This workflow requires a graph editor.");
+  }
+  return ordered.map(({ id, node }, index) => {
     if (
-      node?.kind !== "prompt" ||
+      id !== `step-${index + 1}` ||
+      node.kind !== "prompt" ||
       typeof node.config.prompt !== "string" ||
-      Object.keys(node.config).length !== 1 ||
-      node.outgoing.length !== (i < nodes.size ? 1 : 0) ||
-      (edge &&
-        (edge.targetKey !== `step-${i + 1}` ||
-          edge.sourcePort !== "out" ||
-          edge.targetPort !== "in"))
+      Object.keys(node.config).length !== 1
     ) {
       throw new ConflictException("This workflow requires a graph editor.");
     }
-    prompts.push(node.config.prompt);
-  }
-  return prompts;
+    return node.config.prompt;
+  });
 }
 
 export async function insertPrompts(
@@ -50,10 +58,10 @@ export async function insertPrompts(
   if (nodes.length > 1)
     await manager.insert(
       WorkflowEdgeEntity,
-      nodes.slice(1).map((node, index) => ({
+      chainEdges(nodes.map((n) => n.nodeKey)).map(({ source, target }) => ({
         versionId,
-        sourceKey: nodes[index].nodeKey,
-        targetKey: node.nodeKey,
+        sourceKey: source,
+        targetKey: target,
         sourcePort: "out",
         targetPort: "in",
       })),

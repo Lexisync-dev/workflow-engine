@@ -1,6 +1,7 @@
 "use client";
 
 import type { Workflow } from "@workflow/contracts";
+import { chainEdges } from "@workflow/graph";
 import {
   Background,
   Controls,
@@ -61,7 +62,9 @@ function initialGraph(draft: Draft, vertical: boolean) {
   );
   return {
     nodes,
-    edges: nodes.slice(1).map((node, i) => wire(nodes[i].id, node.id)),
+    edges: chainEdges(nodes.map((n) => n.id)).map(({ source, target }) =>
+      wire(source, target),
+    ),
   };
 }
 
