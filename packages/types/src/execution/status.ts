@@ -8,3 +8,4 @@ export const runStatuses = Object.freeze([
 
 export type RunStatus = (typeof runStatuses)[number];
 export type AttemptStatus = Exclude<RunStatus, "queued">;
+export const RUN_STATUSES = runStatuses;

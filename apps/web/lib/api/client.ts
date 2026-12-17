@@ -1,8 +1,9 @@
+import type { ApiError } from "@workflow/contracts";
 export async function request<T>(
   path: string,
   method = "GET",
   body?: unknown,
-): Promise<T | { error: string }> {
+): Promise<T | ApiError> {
   try {
     const response = await fetch(
       new URL(

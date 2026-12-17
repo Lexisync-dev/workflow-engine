@@ -6,20 +6,7 @@ import type {
   PlaygroundKind,
   RunStatus,
 } from "@workflow/types";
-import { z } from "zod";
-export const RerunSchema = z.strictObject({
-  input: z
-    .custom<JsonObject>(
-      (value) => !!value && typeof value === "object" && !Array.isArray(value),
-      "Enter a JSON object.",
-    )
-    .optional(),
-});
-export type RerunRequest = z.infer<typeof RerunSchema>;
-export interface DispatchResponse {
-  runId: string;
-  dispatched: boolean;
-}
+import type { CursorPage } from "../common/pagination";
 export interface PlaygroundResult {
   status: RunStatus;
   durationMs: number;
@@ -44,9 +31,8 @@ export interface RunSummary {
   startedAt: string | null;
   finishedAt: string | null;
 }
-export interface RunPage {
+export interface RunPage extends CursorPage {
   runs: RunSummary[];
-  next: string | null;
 }
 export interface NodeHistory {
   reusedFrom: string | null;

@@ -13,8 +13,20 @@ export {
   type RunStatus,
   runStatuses,
 } from "@workflow/types";
-export type AttemptEvent = "succeed" | "fail" | "cancel";
-export type RunEvent = "start" | AttemptEvent;
+
+import type {
+  AttemptEvent,
+  AttemptState,
+  RunEvent,
+  RunState,
+} from "@workflow/types";
+
+export type {
+  AttemptEvent,
+  AttemptState,
+  RunEvent,
+  RunState,
+} from "@workflow/types";
 
 const attemptRules = {
   running: { succeed: "succeeded", fail: "failed", cancel: "cancelled" },
@@ -32,21 +44,6 @@ export const attemptMachine = createMachine<AttemptStatus, AttemptEvent>(
   "running",
   attemptRules,
 );
-
-interface Timing {
-  startedAt: Date | null;
-  finishedAt: Date | null;
-}
-
-export interface RunState extends Timing {
-  status: RunStatus;
-  queuedAt: Date;
-}
-
-export interface AttemptState extends Timing {
-  status: AttemptStatus;
-  startedAt: Date;
-}
 
 function timestamp(at: Date, earliest?: Date) {
   if (!Number.isFinite(at.getTime()) || (earliest && at < earliest)) {
