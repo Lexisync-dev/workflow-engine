@@ -16,6 +16,7 @@ import { freshLease, heartbeat } from "./queue/recovery";
 import { jobName, processRun, runJob } from "./queue/run-job";
 import { RunQueueService } from "./queue/run-queue.service";
 import { ExecutionEngineService } from "./workflows/execution-engine.service";
+import { handlers } from "./workflows/playground";
 import { insertWorkflow } from "./workflows/prompt-graph";
 import { NodeAttemptEntity, WorkflowRunEntity } from "./workflows/run.entity";
 import { RunTransitionsService } from "./workflows/run-transitions.service";
@@ -1077,6 +1078,156 @@ test("playground saves drafts, freezes published graphs and tracks the dispatche
     expect(result.status).toBe("succeeded");
     expect(result.attempts).toHaveLength(2);
     expect(result.output).toEqual({ end: { out: { a: 1 } } });
+
+    const history = async (suffix = "") =>
+      request(`${path}/runs${suffix}`).then((r) => r.json());
+    const detail = await history(`/${runId}`);
+    expect(detail.versionNo).toBe(1);
+    expect(detail.nodes[0].label).toBe("Start here");
+    expect(detail.nodes[0].inputs[0].value).toEqual({ a: 1 });
+    expect(detail.nodes[1].inputs).toEqual([
+      { source: "start", sourcePort: "out", value: { a: 1 } },
+    ]);
+    expect(detail.nodes[1].attempts[0].output).toEqual({ out: { a: 1 } });
+    const other = await request("workflows", "POST", draft).then((r) =>
+      r.json(),
+    );
+    expect((await request(`workflows/${other.id}/runs/${runId}`)).status).toBe(
+      404,
+    );
+    expect((await request(`${path}/runs?before=bad`)).status).toBe(400);
+    const branched = {
+      ...draft,
+      revision: next.revision,
+      nodes: [
+        ...draft.nodes,
+        {
+          id: "route",
+          label: "Route",
+          x: 1,
+          y: 2,
+          kind: "condition",
+          config: { field: "a", operator: "gte", value: "2" },
+        },
+        {
+          id: "fail",
+          label: "Missing field",
+          x: 4,
+          y: 3,
+          kind: "math",
+          config: { field: "missing", operator: "add", value: "10" },
+        },
+      ],
+      edges: [
+        { source: "start", target: "route", sourcePort: "out" },
+        { source: "route", target: "end", sourcePort: "yes" },
+        { source: "route", target: "fail", sourcePort: "no" },
+      ],
+    };
+    const v2 = await request(path, "PUT", branched).then((r) => r.json());
+    expect(
+      (await request(`${path}/publish`, "POST", { revision: v2.revision }))
+        .status,
+    ).toBe(201);
+    const createRun = () =>
+      request(`versions/${v2.versionId}/runs`, "POST").then((r) => r.json());
+    const failed = await createRun();
+    await processRun(app.get(ExecutionEngineService), {
+      id: failed.runId,
+      name: jobName,
+      data: { runId: failed.runId },
+    });
+    const failedRun = await history(`/${failed.runId}`);
+    expect(failedRun.status).toBe("failed");
+    expect(failedRun.nodes).toContainEqual(
+      expect.objectContaining({ id: "end", inputs: [], attempts: [] }),
+    );
+    expect(failedRun.nodes).toContainEqual(
+      expect.objectContaining({
+        id: "fail",
+        inputs: [{ source: "route", sourcePort: "no", value: { a: 1 } }],
+        attempts: [expect.objectContaining({ status: "failed", output: null })],
+      }),
+    );
+    for (let i = 0; i < 19; i++) await createRun();
+    const first = await history();
+    expect(first.runs).toHaveLength(20);
+    expect(first.runs[0].versionNo).toBe(2);
+    expect(first.runs[19].id).toBe(failed.runId);
+    const last = await history(`?before=${first.next}`);
+    expect(last.runs).toEqual([
+      expect.objectContaining({ id: runId, versionNo: 1 }),
+    ]);
+    expect(last.next).toBeNull();
+  } finally {
+    await app.close();
+  }
+});
+
+test("history preserves merge input order and all attempts after retry", async () => {
+  const app = await NestFactory.create(AppModule, {
+    logger: false,
+    abortOnError: false,
+  });
+  try {
+    await app.listen(0, "127.0.0.1");
+    const url = `${await app.getUrl()}/playground/workflows`;
+    const post = (path: string, body: unknown) =>
+      fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }).then((r) => r.json());
+    const node = (
+      id: string,
+      kind: string,
+      config: Record<string, string> = {},
+    ) => ({ id, kind, config, label: id, x: 0, y: 0 });
+    const draft = await post(url, {
+      name: "Parallel review",
+      nodes: [
+        node("start", "manual", { json: "{}" }),
+        node("a", "set", { field: "v", value: "1" }),
+        node("b", "set", { field: "v", value: "2" }),
+        node("join", "merge"),
+      ],
+      edges: [
+        ["start", "b"],
+        ["b", "join"],
+        ["start", "a"],
+        ["a", "join"],
+      ].map(([source, target]) => ({ source, target, sourcePort: "out" })),
+    });
+    const path = `${url}/${draft.id}`;
+    await post(`${path}/publish`, { revision: draft.revision });
+    const engine = app.get(ExecutionEngineService);
+    const run = await engine.enqueue(draft.versionId);
+    await engine.execute(
+      run.id,
+      {
+        ...handlers,
+        merge: (ctx) => {
+          if (ctx.attempt === 1) throw new Error("private handler error");
+          return handlers.merge(ctx);
+        },
+      },
+      { maxAttempts: 2, maxConcurrency: 2 },
+    );
+    const detail = await fetch(`${path}/runs/${run.id}`).then((r) => r.json());
+    const join = detail.nodes.at(-1);
+    expect(join.inputs).toEqual([
+      { source: "a", sourcePort: "out", value: { v: 1 } },
+      { source: "b", sourcePort: "out", value: { v: 2 } },
+    ]);
+    expect(join.attempts).toEqual([
+      expect.objectContaining({ status: "failed", attempt: 1, output: null }),
+      expect.objectContaining({
+        status: "succeeded",
+        attempt: 2,
+        output: { out: { v: 2 } },
+      }),
+    ]);
+    expect(JSON.stringify(detail)).not.toContain("private handler error");
   } finally {
     await app.close();
   }

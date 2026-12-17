@@ -23,6 +23,7 @@ import {
 import {
   ArrowLeft,
   CheckCircle2,
+  History,
   Play,
   Plus,
   Trash2,
@@ -55,6 +56,7 @@ import {
   usedEdge,
   wire,
 } from "./graph";
+import { RunHistory } from "./history";
 import styles from "./playground.module.css";
 import { useWorker } from "./use-worker";
 
@@ -134,6 +136,7 @@ function Editor() {
   const worker = useWorker(runId);
   const [preview, setResult] = useState<PlaygroundResult | null>(null);
   const result = runId ? worker.result : preview;
+  const [history, setHistory] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
@@ -431,6 +434,9 @@ function Editor() {
     nodes.find((n) => n.id === id)?.data.label || "Untitled";
   return (
     <main>
+      {history && version && (
+        <RunHistory workflow={version} close={() => setHistory(false)} />
+      )}
       <div className={styles.bar}>
         <Link href="/" aria-label="Back to editor">
           <ArrowLeft size={19} />
@@ -524,6 +530,19 @@ function Editor() {
             <button type="button" onClick={() => reset(true)}>
               <Workflow size={16} />
               Load example
+            </button>
+            <button
+              type="button"
+              disabled={!version}
+              title={
+                version
+                  ? "Execution history"
+                  : "Save a workflow to view its history"
+              }
+              onClick={() => setHistory(true)}
+            >
+              <History size={16} />
+              History
             </button>
           </div>
           {error && (

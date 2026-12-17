@@ -1,0 +1,244 @@
+.dialog {
+  padding: 0;
+  width: min(1120px, 95vw);
+  height: min(740px, 92dvh);
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  color: var(--ink);
+  box-shadow: 0 24px 80px #16234335;
+}
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.dialog::backdrop {
+  background: #161c354f;
+}
+.dialog header,
+.summary,
+.nodes,
+.runs,
+.payload {
+  padding: 20px;
+}
+.dialog header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.dialog header > svg {
+  color: var(--accent);
+  flex: none;
+}
+.dialog header div {
+  flex: 1;
+  min-width: 0;
+}
+.dialog :where(header) small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dialog :where(header) button {
+  padding: 8px;
+}
+.dialog h2,
+.dialog h3 {
+  font-size: 18px;
+  margin: 0;
+}
+.dialog h4 {
+  margin: 0 0 10px;
+  color: var(--sub);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.dialog small,
+.dialog p {
+  color: var(--sub);
+  font-size: 12px;
+}
+.dialog p[role="alert"] {
+  color: #af263f;
+  background: #fff2f3;
+  padding: 10px;
+  border-radius: 8px;
+}
+.body,
+.inspector {
+  display: grid;
+  min-height: 0;
+  min-width: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+.body {
+  flex: 1;
+  grid-template-columns: 252px minmax(0, 1fr);
+}
+.inspector {
+  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.runs,
+.nodes,
+.payload {
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.runs,
+.nodes {
+  border-right: 1px solid var(--line);
+  padding: 12px;
+}
+.runs {
+  background: #f8f9fc;
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.runs .line {
+  justify-content: space-between;
+}
+.runs button,
+.nodes button {
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+  justify-content: start;
+  align-items: flex-start;
+  border-radius: 10px;
+  padding: 12px;
+  gap: 10px;
+}
+.runs button {
+  display: grid;
+  grid-template-columns: 1fr;
+  border-color: var(--line);
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.nodes button svg {
+  margin-top: 2px;
+}
+.nodes button span {
+  min-width: 0;
+}
+.nodes h4 {
+  margin: 8px;
+}
+.dialog button[aria-pressed="true"] {
+  border-color: #ac9cff;
+  background: #f3f0ff;
+  color: #4530a1;
+}
+.status {
+  display: block;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--sub);
+  text-transform: capitalize;
+}
+.status::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 6px;
+}
+.status[data-state="succeeded"] {
+  color: #067454;
+}
+.status[data-state="failed"] {
+  color: #b82543;
+}
+.status[data-state="running"],
+.status[data-state="queued"] {
+  color: #9b5403;
+}
+.summary {
+  grid-column: 1 / -1;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.summary .line,
+.payload h3 {
+  margin-bottom: 8px;
+}
+.payload h4 {
+  margin-top: 22px;
+}
+.payload pre {
+  background: #f6f7fb;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 13px / 1.6 monospace;
+  margin: 6px 0 12px;
+}
+.empty {
+  margin: auto;
+  padding: 24px;
+  text-align: center;
+}
+@media (max-width: 850px) {
+  .dialog {
+    width: 98vw;
+    height: 96dvh;
+  }
+  .dialog header,
+  .summary,
+  .payload {
+    padding: 12px;
+  }
+  .body,
+  .inspector {
+    display: flex;
+    flex-direction: column;
+  }
+  .inspector {
+    flex: 1;
+  }
+  .nodes,
+  .runs {
+    display: flex;
+    gap: 6px;
+    padding: 8px;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+    flex: none;
+  }
+  .runs button,
+  .nodes button {
+    min-width: 182px;
+    width: auto;
+    margin: 0;
+    padding: 8px;
+    flex: none;
+  }
+  .nodes h4 {
+    display: none;
+  }
+  .nodes button {
+    min-width: 138px;
+    max-width: 200px;
+  }
+  .payload {
+    flex: 1;
+  }
+  .summary {
+    font-size: 12px;
+  }
+}

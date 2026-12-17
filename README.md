@@ -26,6 +26,10 @@ Open the [playground](http://localhost:3000/playground). Try **Load example** fo
 6. Choose **Publish** to validate and freeze the saved version. Saving further edits creates the next draft. If another tab has changed the workflow, reopen it before continuing.
 7. With Redis and a [worker](#distributed-execution-with-bullmq) running, choose **Run workflow**. Inspect the run status and select nodes for their outputs. Refreshing the page resumes tracking. Reopening a published version displays its latest run. If queue delivery fails, **Retry delivery** submits the same queued run ID.
 
+8. Open **History** on the canvas to browse worker runs across all published versions, newest first. Select a run, then a node to inspect its input, output, timing and errors. Use the attempt selector for retries. Closing history preserves the current canvas, including unsaved edits. Temporary tests do not appear in history.
+
+The [history inspector](apps/api/src/workflows/playground-history.ts) reconstructs inputs from the immutable trigger settings and successful upstream outputs for the recorded version. Each incoming value shows its source node and port. Only active branches contribute to merges. History never re-executes handlers.
+
 **Set field** adds or replaces a top-level property. **Condition** routes an object through one of two ports. **Merge** combines objects from active branches, with later inputs overwriting earlier fields. All nodes must be reachable from a single manual trigger.
 
 The [preview endpoint](apps/api/src/workflows/playground.controller.ts) accepts up to 40 nodes and 80 edges at `POST /playground/execute`. It validates the graph and runs only the built-in local handlers. Preview records are rolled back in PostgreSQL after execution. The playground is separate from the saved prompt library.

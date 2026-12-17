@@ -65,7 +65,10 @@ export async function readGraph(
   const rows = await m.find(WorkflowNodeEntity, {
     where: { versionId },
     relations: { outgoing: true },
-    order: { nodeKey: "ASC" },
+    order: {
+      nodeKey: "ASC",
+      outgoing: { targetKey: "ASC", sourcePort: "ASC", targetPort: "ASC" },
+    },
   });
   return {
     nodes: rows.map(({ nodeKey, kind, label, x, y, config }) => ({

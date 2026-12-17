@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
   ServiceUnavailableException,
 } from "@nestjs/common";
 import type { PlaygroundDraft, SavedPlayground } from "@workflow/contracts";
@@ -16,6 +17,7 @@ import { DataSource, type EntityManager, IsNull, Not } from "typeorm";
 import { LOCAL_WORKSPACE_ID } from "../database/workspace.entity";
 import { DispatchError, RunQueueService } from "../queue/run-queue.service";
 import { validateDraft, validateGraph } from "./playground";
+import { inspectRun, runPage } from "./playground-history";
 import {
   current,
   localPlayground,
@@ -168,6 +170,26 @@ export class SavedPlaygroundController {
         return { runId: error.runId, dispatched: false };
       throw error;
     }
+  }
+
+  @Get("workflows/:id/runs")
+  history(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Query("before", new ParseUUIDPipe({ optional: true })) before?: string,
+  ) {
+    return this.db.transaction("REPEATABLE READ", (m) =>
+      runPage(m, id, before),
+    );
+  }
+
+  @Get("workflows/:id/runs/:runId")
+  inspect(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("runId", ParseUUIDPipe) runId: string,
+  ) {
+    return this.db.transaction("REPEATABLE READ", (m) =>
+      inspectRun(m, id, runId),
+    );
   }
 
   @Get("runs/:id")

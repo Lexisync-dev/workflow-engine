@@ -5,6 +5,8 @@ import type {
   PlaygroundEntry,
   PlaygroundResult,
   PlaygroundVersion,
+  RunDetail,
+  RunPage,
   SavedPlayground,
 } from "@workflow/contracts";
 
@@ -78,4 +80,14 @@ export async function retryDelivery(id: string) {
 }
 export async function runStatus(id: string) {
   return request<PlaygroundResult>(`runs/${key(id)}`);
+}
+
+export async function listRuns(workflowId: string, before?: string) {
+  return request<RunPage>(
+    `workflows/${key(workflowId)}/runs${before ? `?before=${key(before)}` : ""}`,
+  );
+}
+
+export async function inspectRun(workflowId: string, runId: string) {
+  return request<RunDetail>(`workflows/${key(workflowId)}/runs/${key(runId)}`);
 }

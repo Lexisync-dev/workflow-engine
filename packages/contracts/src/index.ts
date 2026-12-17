@@ -56,3 +56,34 @@ export type PlaygroundEntry = Pick<PlaygroundVersion, "id" | "name">;
 export interface SavedPlayground extends PlaygroundVersion, PlaygroundDraft {
   runId: string | null;
 }
+
+export interface RunSummary {
+  id: string;
+  versionNo: number;
+  status: string;
+  queuedAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+export interface RunPage {
+  runs: RunSummary[];
+  next: string | null;
+}
+export interface NodeHistory {
+  id: string;
+  label: string;
+  kind: PlaygroundKind;
+  inputs: { source: string | null; sourcePort: string; value: unknown }[];
+  attempts: {
+    attempt: number;
+    status: string;
+    startedAt: string;
+    finishedAt: string | null;
+    output: unknown;
+    errorMessage: string | null;
+  }[];
+}
+export interface RunDetail extends RunSummary {
+  errorMessage: string | null;
+  nodes: NodeHistory[];
+}
