@@ -2,6 +2,7 @@ import "reflect-metadata";
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { join } from "node:path";
 import { NestFactory } from "@nestjs/core";
+import type { NodeContext } from "@workflow/engine";
 import { DataSource } from "typeorm";
 import { AppModule } from "./app.module";
 import { InitialWorkflows1797434000000 } from "./database/migrations/1797434000000-initial-workflows";
@@ -9,10 +10,7 @@ import { WorkflowGraph1797438000000 } from "./database/migrations/1797438000000-
 import { RunTransitions1797456000000 } from "./database/migrations/1797456000000-run-transitions";
 import { databaseOptions } from "./database/options";
 import { WorkspaceEntity } from "./database/workspace.entity";
-import {
-  ExecutionEngineService,
-  type NodeContext,
-} from "./workflows/execution-engine.service";
+import { ExecutionEngineService } from "./workflows/execution-engine.service";
 import { insertWorkflow } from "./workflows/prompt-graph";
 import { NodeAttemptEntity, WorkflowRunEntity } from "./workflows/run.entity";
 import { RunTransitionsService } from "./workflows/run-transitions.service";
@@ -208,7 +206,7 @@ test("import is idempotent and the local library excludes other workspaces", asy
   }
 });
 
-test("workflow and attempt events persist against PostgreSQL lifecycle constraints", async () => {
+test("run transitions and history commit or roll back together", async () => {
   const ds = await new DataSource(databaseOptions()).initialize();
   const runner = ds.createQueryRunner();
   try {
@@ -231,7 +229,6 @@ test("workflow and attempt events persist against PostgreSQL lifecycle constrain
       publishedAt: new Date(now),
     });
     const runs = manager.getRepository(WorkflowRunEntity);
-    const attempts = manager.getRepository(NodeAttemptEntity);
     const { id: runId } = await runs.save({ versionId: version.id });
     const run = await runs.findOneByOrFail({ id: runId });
     expect(run.status).toBe("queued");
@@ -247,14 +244,6 @@ test("workflow and attempt events persist against PostgreSQL lifecycle constrain
     });
     expect(await transitions.history(runId)).toEqual([]);
     await transitions.transition(runId, "start", { worker: "one" }, start);
-    const key = { runId, versionId: version.id, nodeKey: "step-1" };
-    for (const attempt of [1, 2]) {
-      await attempts.insert({ ...key, attempt, startedAt: start });
-      const record = await attempts.findOneByOrFail({ ...key, attempt });
-      expect(record.status).toBe("running");
-      record.applyEvent(attempt === 1 ? "fail" : "succeed", start);
-      await attempts.save(record);
-    }
     await transitions.transition(runId, "succeed", {}, start);
     await expect(transitions.transition(runId, "cancel")).rejects.toThrow(
       "Cannot apply",
@@ -283,13 +272,6 @@ test("workflow and attempt events persist against PostgreSQL lifecycle constrain
       startedAt: start,
       finishedAt: start,
     });
-    expect(() => saved.applyEvent("cancel", start)).toThrow();
-    expect(saved.status).toBe("succeeded");
-    const history = await attempts.find({
-      where: key,
-      order: { attempt: "ASC" },
-    });
-    expect(history.map((row) => row.status)).toEqual(["failed", "succeeded"]);
   } finally {
     if (runner.isTransactionActive) await runner.rollbackTransaction();
     await runner.release();
@@ -392,7 +374,7 @@ async function engineFixture(cyclic = false) {
       attempts: () =>
         ds.manager.find(NodeAttemptEntity, {
           where: { runId: id },
-          order: { nodeKey: "ASC" },
+          order: { nodeKey: "ASC", attempt: "ASC" },
         }),
     };
   } catch (error) {
@@ -503,25 +485,126 @@ test("the engine rejects cycles before executing any prompt", async () => {
   }
 });
 
-test("cancellation during a prompt discards its result and stops downstream work", async () => {
+test("a retry creates a new attempt and preserves earlier successes", async () => {
   const { app, id, engine, transitions, attempts } = await engineFixture();
   try {
     const run = await engine.execute(
       id,
-      promptHandlers(async () => {
-        await transitions.transition(id, "cancel");
-        return "late result";
-      }),
+      {
+        prompt: ({ nodeKey, attempt }) => {
+          if (nodeKey === "step-2" && attempt === 1)
+            throw new Error("temporary");
+          return { out: nodeKey };
+        },
+      },
+      { maxAttempts: 2 },
     );
-    expect(run.status).toBe("cancelled");
+    expect(run.status).toBe("succeeded");
+    expect(
+      (await attempts()).map((row) => [row.nodeKey, row.attempt, row.status]),
+    ).toEqual([
+      ["step-1", 1, "succeeded"],
+      ["step-2", 1, "failed"],
+      ["step-2", 2, "succeeded"],
+      ["step-3", 1, "succeeded"],
+      ["step-4", 1, "succeeded"],
+    ]);
+    expect((await transitions.history(id)).map((row) => row.event)).toEqual([
+      "start",
+      "succeed",
+    ]);
+  } finally {
+    await app.close();
+  }
+});
+
+test("retry exhaustion ends the run exactly once", async () => {
+  const { app, id, engine, transitions, attempts } = await engineFixture();
+  try {
+    const run = await engine.execute(
+      id,
+      {
+        prompt: () => {
+          throw new Error("private");
+        },
+      },
+      { maxAttempts: 2 },
+    );
+    expect(run.status).toBe("failed");
+    expect((await attempts()).map((row) => [row.attempt, row.status])).toEqual([
+      [1, "failed"],
+      [2, "failed"],
+    ]);
+    expect((await transitions.history(id)).map((row) => row.event)).toEqual([
+      "start",
+      "fail",
+    ]);
+  } finally {
+    await app.close();
+  }
+});
+
+test("queued cancellation prevents a worker from starting", async () => {
+  const { app, id, engine, transitions, attempts } = await engineFixture();
+  try {
+    const cancelled = await engine.cancel(id, { reason: "requested" });
+    expect(cancelled).toMatchObject({ status: "cancelled", startedAt: null });
+    await expect(engine.execute(id, {})).rejects.toThrow("Cannot apply");
+    expect(await attempts()).toEqual([]);
+    expect((await transitions.history(id))[0]).toMatchObject({
+      event: "cancel",
+      metadata: { reason: "requested" },
+    });
+  } finally {
+    await app.close();
+  }
+});
+
+test("cancellation commits before a handler returns and discards late results", async () => {
+  const { app, id, engine, transitions, attempts } = await engineFixture();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let entered!: () => void;
+  const started = new Promise<void>((resolve) => {
+    entered = resolve;
+  });
+  const executing = engine.execute(
+    id,
+    {
+      prompt: async () => {
+        entered();
+        await gate;
+        return { out: "late result" };
+      },
+    },
+    { maxAttempts: 2 },
+  );
+  try {
+    await Promise.race([started, executing]);
+    await expect(engine.execute(id, {})).rejects.toThrow("Cannot apply");
+    await expect(transitions.transition(id, "succeed")).rejects.toThrow(
+      "active attempt",
+    );
+    const cancelled = await transitions.transition(id, "cancel");
     const rows = await attempts();
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ status: "cancelled", output: null });
+    expect(rows[0]).toMatchObject({
+      status: "cancelled",
+      finishedAt: cancelled.finishedAt,
+      output: null,
+    });
+    release();
+    expect((await executing).status).toBe("cancelled");
+    expect(await attempts()).toEqual(rows);
     expect((await transitions.history(id)).map((row) => row.event)).toEqual([
       "start",
       "cancel",
     ]);
   } finally {
+    release();
+    await executing.catch(() => {});
     await app.close();
   }
 });

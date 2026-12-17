@@ -2,13 +2,14 @@
 
 A TypeScript monorepo for an AI workflow platform. Bun manages the workspaces and runs NestJS. Turborepo coordinates development, builds, tests, and type checks. Next.js runs on Node.js.
 
-| Workspace                                    | Purpose                                            |
-| -------------------------------------------- | -------------------------------------------------- |
-| `apps/web`                                   | Next.js App Router frontend on port 3000           |
-| `apps/api`                                   | NestJS HTTP API on port 3001                       |
-| `packages/contracts`                         | TypeScript types shared by both apps               |
-| [`packages/graph`](packages/graph/README.md) | Graph validation, traversal and execution planning |
-| [`packages/fsm`](packages/fsm/README.md)     | Workflow run and node attempt state transitions    |
+| Workspace                                      | Purpose                                              |
+| ---------------------------------------------- | ---------------------------------------------------- |
+| `apps/web`                                     | Next.js App Router frontend on port 3000             |
+| `apps/api`                                     | NestJS HTTP API on port 3001                         |
+| `packages/contracts`                           | TypeScript types shared by both apps                 |
+| [`packages/graph`](packages/graph/README.md)   | Graph validation, traversal and execution planning   |
+| [`packages/engine`](packages/engine/README.md) | Workflow scheduling, node execution and port routing |
+| [`packages/fsm`](packages/fsm/README.md)       | Workflow run and node attempt state transitions      |
 
 **Upgrading from the prompt-list schema?** Stop the old API and back up PostgreSQL before starting the new API or importer. The [graph migration](docs/database/README.md#upgrade) verifies the conversion and removes the old `steps` column. The HTTP contract stays the same.
 
@@ -27,7 +28,7 @@ The [preview endpoint](apps/api/src/workflows/playground.controller.ts) accepts 
 
 ## Execute a published workflow
 
-The [NestJS engine](apps/api/src/workflows/execution-engine.service.ts) accepts a registry of handlers keyed by node kind. For example, a graph with a manual trigger and a transform can use the following handlers.
+The [NestJS engine adapter](apps/api/src/workflows/execution-engine.service.ts) accepts a registry of handlers keyed by node kind. For example, a graph with a manual trigger and a transform can use the following handlers.
 
 ```ts
 const engine = app.get(ExecutionEngineService);
@@ -38,9 +39,9 @@ const run = await engine.execute(queued.id, {
 });
 ```
 
-Each handler receives the run input, node configuration and incoming values with their source IDs and target ports. Return a JSON object keyed by output port. Only emitted ports activate their connections. The engine processes each active node once in topological order, so joins receive all active inputs. The final output contains executed leaf nodes. A handler failure stops the run. Cancellation through `RunTransitionsService` discards late results.
+Each handler receives the run input, node configuration and incoming values with their source IDs and target ports. Return a JSON object keyed by output port. Only emitted ports activate their connections. The engine processes each active node once in topological order, so joins receive all active inputs. The final output contains executed leaf nodes. The [runtime](packages/engine/README.md#persistent-execution) owns run and attempt transitions. By default a handler failure stops the run. For idempotent handlers, pass `{ maxAttempts: 2 }` as the third argument to retry a failed node once. Calling `engine.cancel(runId)` closes active attempts and discards late results.
 
-The engine executes sequentially. Background polling, automatic retries, crash recovery and publishing playground drafts remain future work. The existing draft editor still stores prompt chains. Run the [integration tests](apps/api/src/app.test.ts) with `bun run --cwd apps/api test` against local PostgreSQL.
+Execution defaults to one handler at a time. Pass `{ maxConcurrency: 4 }` as the third argument to enable [parallel execution](packages/engine/README.md#parallel-execution) of up to four ready nodes per run. Background polling, delayed retries, crash recovery and publishing playground drafts remain future work. The existing draft editor still stores prompt chains. Run the [integration tests](apps/api/src/app.test.ts) with `bun run --cwd apps/api test` against local PostgreSQL.
 
 ## Run with rootless Podman on Linux
 

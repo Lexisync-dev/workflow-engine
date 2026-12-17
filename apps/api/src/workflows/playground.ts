@@ -4,8 +4,8 @@ import type {
   PlaygroundKind,
   PlaygroundNode,
 } from "@workflow/contracts";
+import type { Executors, Json, NodeContext } from "@workflow/engine";
 import { DirectedGraph, GraphError } from "@workflow/graph";
-import type { Executors, Json, NodeContext } from "./execution-engine.service";
 
 function invalid(message: string): never {
   throw new BadRequestException(message);

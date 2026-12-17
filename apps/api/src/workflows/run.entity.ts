@@ -1,13 +1,10 @@
+import type { Outputs } from "@workflow/engine";
 import {
-  type AttemptEvent,
   type AttemptStatus,
   attemptMachine,
-  type RunEvent,
   type RunStatus,
   runMachine,
   runStatuses,
-  transitionAttempt,
-  transitionRun,
 } from "@workflow/fsm";
 import {
   Check,
@@ -60,7 +57,7 @@ export class WorkflowRunEntity {
   })
   status!: RunStatus;
   @Column("jsonb", { nullable: true }) input!: unknown;
-  @Column("jsonb", { nullable: true }) output!: unknown;
+  @Column("jsonb", { nullable: true }) output!: Record<string, Outputs> | null;
   @Column("text", { nullable: true, name: "error_message" }) errorMessage!:
     | string
     | null;
@@ -69,13 +66,6 @@ export class WorkflowRunEntity {
   startedAt!: Date | null;
   @Column("timestamptz", { nullable: true, name: "finished_at" })
   finishedAt!: Date | null;
-
-  applyEvent(event: RunEvent, at: Date) {
-    const next = transitionRun(this, event, at);
-    this.status = next.status;
-    this.startedAt = next.startedAt;
-    this.finishedAt = next.finishedAt;
-  }
 }
 
 @Entity("node_attempts")
@@ -116,7 +106,7 @@ export class NodeAttemptEntity {
   @Column("integer", { name: "output_tokens", nullable: true }) outputTokens!:
     | number
     | null;
-  @Column("jsonb", { nullable: true }) output!: unknown;
+  @Column("jsonb", { nullable: true }) output!: Outputs | null;
   @Column("text", { nullable: true, name: "error_message" }) errorMessage!:
     | string
     | null;
@@ -124,10 +114,4 @@ export class NodeAttemptEntity {
   startedAt!: Date;
   @Column("timestamptz", { nullable: true, name: "finished_at" })
   finishedAt!: Date | null;
-
-  applyEvent(event: AttemptEvent, at: Date) {
-    const next = transitionAttempt(this, event, at);
-    this.status = next.status;
-    this.finishedAt = next.finishedAt;
-  }
 }
