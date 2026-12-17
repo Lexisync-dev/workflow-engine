@@ -1,10 +1,12 @@
 # Workflow platform architecture
 
+[Service and execution diagrams](mermaind.md)
+
 ## From editor to worker
 
 1. The Next.js routes in [web](../../apps/web) compose the workflow library, React Flow editor and execution history. React Flow owns the graph. The session reducer tracks the editor session and the autosave hook coordinates draft writes.
 2. [NestJS modules](../../apps/api/src/modules) own workflow definitions, publishing, execution requests, history and node metadata. The API applies database migrations on startup.
-3. A durable run references a published version. The API persists the run before sending its ID to BullMQ. Redis carries job IDs while PostgreSQL holds inputs, attempts, transitions and outputs.
+3. A durable run references a published version. The API persists the run before scheduling it locally or sending its ID to BullMQ. Redis carries job IDs while PostgreSQL holds inputs, attempts, transitions and outputs.
 4. The [worker](../../apps/worker/src) claims the run and manages its lease. The engine uses the graph package to plan work and the FSM to validate state transitions. The database adapter persists progress. Preview runs use the API and the same node handlers.
 5. If a worker disappears, recovery uses persisted attempts and the replay policy. Enable replay only for handlers that are safe to repeat after an interruption.
 
@@ -17,6 +19,7 @@
 | Editor defaults, configuration validation and ports | `@workflow/node-definitions`                                        |
 | Node handlers and replay policy                     | `@workflow/nodes`                                                   |
 | Graph algorithms, legal transitions and scheduling  | `@workflow/graph`, `@workflow/fsm`, `@workflow/engine` respectively |
+| Execution deadlines, ownership and heartbeat        | `@workflow/orchestrator`                                            |
 | TypeORM entities, migrations and execution store    | `@workflow/database`                                                |
 | Server environment and connection settings          | `@workflow/config`                                                  |
 | Reusable React components                           | `@workflow/ui`                                                      |

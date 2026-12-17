@@ -1,6 +1,6 @@
 # PostgreSQL design for Workflow Engine
 
-TypeORM maps ten application tables. The [connection options](../../packages/database/src/options.ts) register the [workspace entities](../../packages/database/src/entities/workspace.entity.ts), [workflow graph](../../packages/database/src/entities/workflow.entity.ts) and [execution history](../../packages/database/src/entities/workflow-run.entity.ts). The [graph migration](../../packages/database/src/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
+The seven TypeORM migrations create eleven application tables. Ten have entity mappings. The retry service queries `reused_node_outputs` directly. The [connection options](../../packages/database/src/options.ts) register the [workspace entities](../../packages/database/src/entities/workspace.entity.ts), [workflow graph](../../packages/database/src/entities/workflow.entity.ts) and [execution history](../../packages/database/src/entities/workflow-run.entity.ts). The [graph migration](../../packages/database/src/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
 
 ## Relationships
 
@@ -17,6 +17,8 @@ erDiagram
     workflow_runs ||--o{ workflow_run_transitions : tracks
     workflow_runs ||--o{ node_attempts : records
     workflow_nodes ||--o{ node_attempts : identifies
+    workflow_runs ||--o{ reused_node_outputs : reuses
+    node_attempts ||--o{ reused_node_outputs : supplies
 ```
 
 | Table                    | Purpose                                                 | Key decision                                                                     |
@@ -26,20 +28,20 @@ erDiagram
 | workspace_members        | Membership and role                                     | One role per user per workspace.                                                 |
 | workflows                | Stable identity, title, description and archive time    | Keep existing text IDs and API timestamps.                                       |
 | workflow_versions        | Draft or published definition                           | Unique version number per workflow and at most one draft.                        |
-| workflow_nodes           | Prompt, condition or tool and canvas position           | A node key is local to a version. Store type-specific settings in JSONB.         |
+| workflow_nodes           | Node configuration and canvas position                  | A node key is local to a version. Store type-specific settings in JSONB.         |
 | workflow_edges           | Connections between named ports                         | Both endpoints must belong to the same version.                                  |
 | workflow_runs            | One invocation, its input, result and timing            | Only published versions can run.                                                 |
 | workflow_run_transitions | Status changes for a run                                | Read in sequence order. Deleting a run deletes its history.                      |
 | node_attempts            | One attempt at a node, including model usage and errors | Retries increment the attempt number. The node must belong to the run's version. |
+| reused_node_outputs      | Retry provenance                                        | Each reused output references a specific source attempt.                         |
 
 ## Run history
 
 The [migration](../../packages/database/src/migrations/1797456000000-run-transitions.ts) adds [workflow_run_transitions](../../packages/database/src/entities/run-transition.entity.ts). Each row stores the previous and next `run_status`, event name, JSONB metadata and event time. The database assigns a sequence to order events even when timestamps match. Initial queuing and changes made before migration have no history rows.
 
-Use [RunTransitionsService](../../apps/api/src/modules/executions/services/run-transitions.service.ts) to change a run. The service delegates to the [engine runtime](../../packages/engine/src/core/workflow-runtime.ts), which applies `@workflow/fsm`. The [TypeORM store](../../packages/database/src/adapters/typeorm-execution-store.ts) locks the run and commits the run, attempt and history changes together. Direct SQL or repository updates bypass history.
+Use [RunTransitionsService](../../apps/api/src/modules/executions/services/run-transitions.service.ts) to change a run. The service delegates to the [orchestrator](../../packages/orchestrator/src/orchestrator.ts) and [engine runtime](../../packages/engine/src/core/workflow-runtime.ts), which applies `@workflow/fsm`. The [TypeORM store](../../packages/database/src/adapters/typeorm-execution-store.ts) locks the run and commits the run, attempt and history changes together. Direct SQL or repository updates bypass history.
 
 ```ts
-await transitions.transition(runId, "start", { worker: "worker-1" });
 const history = await transitions.history(runId);
 ```
 
@@ -58,9 +60,9 @@ ORDER BY lease_until;
 
 ## Graph publication and worker lifecycle
 
-1. An editor saves a two-prompt draft. Its nodes are `step-1` and `step-2`, connected from `out` to `in`. Coordinates control presentation. Edges control execution.
+1. An editor saves a two-node draft. Its nodes are `step-1` and `step-2`, connected from `out` to `in`. Coordinates control presentation. Edges control execution.
 2. Publishing locks the workflow row, validates the graph and sets `published_at` in one transaction. Saving edits after publication writes the submitted graph to a new draft. Earlier runs continue to reference the original version.
-3. A worker claims a queued run and records a new attempt for every retry. For example, two attempts at the second prompt produce two rows with the same run ID and node key.
+3. A worker claims a queued run and records a new attempt for every retry. For example, two attempts at the second node produce two rows with the same run ID and node key.
 4. Archive workflows with history. A foreign key prevents removal of a version with runs. Define a retention policy before allowing permanent deletion.
 
 ## Current API
@@ -78,6 +80,8 @@ PostgreSQL enforces one draft per workflow, same-version connections, published-
 3. Check the library with the updated API. To revert, stop the updated app and restore the backup with the previous app version. The migration refuses a lossy downgrade because linear prompt lists cannot store graph history.
 
 ## Verification
+
+See the [verification guide](fix.md) for the schema inspection checks.
 
 Run `sh docs/database/verify.sh` from the repository root with PostgreSQL running. The test role needs permission to create a database. Tests use a randomly named database, load [synthetic workflows](fixture.sql) into the old schema, run the actual TypeORM migration and [check constraints](check.sql), then remove the test database.
 

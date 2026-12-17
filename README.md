@@ -12,6 +12,7 @@ A TypeScript monorepo for an AI workflow platform. Bun manages the workspaces an
 | `packages/database`                            | TypeORM entities, migrations and persistence         |
 | `packages/node-definitions`                    | Browser-safe node configuration and ports            |
 | `packages/nodes`                               | Server handlers and replay policy                    |
+| `packages/orchestrator`                        | Shared execution, handler deadlines and leases       |
 | `packages/config`                              | Server environment and connection settings           |
 | `packages/ui`                                  | Reusable React components                            |
 | `packages/queue`                               | Job producer, payload and Redis configuration        |
@@ -53,24 +54,22 @@ The [history inspector](apps/api/src/modules/executions/services/history.service
 
 **Set field** adds or replaces a top-level property. **Condition** routes an object through one of two ports. **Merge** combines objects from active branches, with later inputs overwriting earlier fields. All nodes must be reachable from a single manual trigger.
 
-The [preview endpoint](apps/api/src/modules/executions/playground.controller.ts) accepts up to 40 nodes and 80 edges at `POST /playground/execute`. It validates the graph and runs only the built-in local handlers. Preview records are rolled back in PostgreSQL after execution. The playground is separate from the saved prompt library.
+The [preview endpoint](apps/api/src/modules/executions/playground.controller.ts) accepts up to 40 nodes and 80 edges at `POST /playground/execute`. It validates the graph and runs only the built-in local handlers. Preview records are rolled back in PostgreSQL after execution.
 
 ## Execute a published workflow
 
-The [NestJS engine adapter](apps/api/src/modules/executions/services/execution-engine.service.ts) accepts a registry of handlers keyed by node kind. For example, a graph with a manual trigger and a transform can use the following handlers.
+Use **Run** in the editor or send `POST /playground/versions/:id/runs` with a published version ID. Inspect `GET /playground/runs/:id` with the returned run ID. The [orchestrator](packages/orchestrator/src) coordinates execution for previews, local runs and workers.
 
-```ts
-const engine = app.get(ExecutionEngineService);
-const queued = await engine.enqueue(versionId, { order: 123 });
-const run = await engine.execute(queued.id, {
-  manual: ({ input }) => ({ out: input }),
-  transform: ({ inputs }) => ({ out: { original: inputs[0].value } }),
-});
-```
+| Root environment setting    | Behavior                                                                                                                                |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `EXECUTION_MODE=queue`      | Default. Start PostgreSQL, Redis, the API and the worker.                                                                               |
+| `EXECUTION_MODE=in-process` | Start PostgreSQL and the API. The API schedules runs asynchronously and scans for queued or expired playground runs every five seconds. |
+| `WORKER_CONCURRENCY=4`      | Maximum concurrent runs per worker or in-process API.                                                                                   |
+| `RUN_TIMEOUT_MS=300000`     | Time budget across node handlers per delivery, from 1 to 86400000 ms.                                                                   |
 
-Each handler receives the run input, node configuration and incoming values with their source IDs and target ports. Return a JSON object keyed by output port. Only emitted ports activate their connections. The engine processes each active node once in topological order, so joins receive all active inputs. The final output contains executed leaf nodes. The [runtime](packages/engine/README.md#persistent-execution) owns run and attempt transitions. By default a handler failure stops the run. For idempotent handlers, pass `{ maxAttempts: 2 }` as the third argument to retry a failed node once. Calling `engine.cancel(runId)` closes active attempts and discards late results.
+Set the same mode for API and worker. Restart after changes. In in-process mode the queue worker exits cleanly. Compose can still start Redis. For a minimal host setup, start `./scripts/podman.sh up -d --wait postgres` and run `bun run dev --filter=@workflow/api --filter=@workflow/web` with `EXECUTION_MODE=in-process`.
 
-Execution defaults to one handler at a time. Pass `{ maxConcurrency: 4 }` as the third argument to enable [parallel execution](packages/engine/README.md#parallel-execution) of up to four ready nodes per run. Delayed node retries remain future work. The separate prompt editor still stores prompt chains. Run the [integration tests](tests/integration) with `bun run --cwd tests/integration test` against local PostgreSQL.
+Handlers receive an abort signal on timeout. The engine records a failed attempt. Synchronous JavaScript can block the event loop, and external effects may continue if the handler ignores cancellation. A recovered delivery gets a fresh budget.
 
 ## Distributed execution with BullMQ
 
@@ -94,7 +93,7 @@ const run = await queue.enqueue(versionId, { order: 123 });
 // For an existing, committed queued run, use await queue.dispatch(runId).
 ```
 
-The [worker](apps/worker/src/main.ts) uses the local manual, set, math, condition, merge and output handlers. A manual trigger without configured JSON emits the stored run input. Unsupported kinds, including prompt nodes without a provider, fail plan validation. Register additional trusted handlers in [run-job.ts](apps/worker/src/processors/workflow.processor.ts) on every worker before dispatching such graphs. Saving, publication and the rollback-only preview work independently of Redis. Existing queued rows are never automatically submitted.
+The [worker](apps/worker/src/main.ts) uses the local manual, set, math, condition, merge and output handlers. A manual trigger without configured JSON emits the stored run input. Unsupported kinds, including prompt nodes without a provider, fail plan validation. Register additional trusted handlers in the [handler registry](packages/nodes/src/registry.ts) before dispatching such graphs. Saving, publication and the rollback-only preview work independently of Redis. Existing queued rows are never automatically submitted.
 
 - Set `WORKER_CONCURRENCY` to 1–1024 simultaneous runs per process (default 4). Each run retains sequential execution by default. Host processes use `REDIS_HOST` and `REDIS_PORT` (defaults 127.0.0.1 and 6379), with optional `REDIS_PASSWORD` for an external server. Use a dedicated Redis instance per environment.
 - PostgreSQL commits the run before BullMQ receives its UUID as both job ID and sole payload field. A publish failure raises `DispatchError` with the committed run ID. The producer discards the failed connection so the next dispatch can reconnect. Retry dispatch with that ID. A crash between writes can also leave a queued row without a job.
@@ -112,7 +111,7 @@ A replacement locks the run, changes the ownership token and resumes the same ru
 
 Only interrupted handlers on the [replay allowlist](packages/nodes/src/registry.ts) may be automatically repeated. Other interrupted handlers fail the run for manual review. External side effects have no exactly-once guarantee. Review idempotency before adding a handler to the list.
 
-In-process runs, existing runs without a lease and queued rows that never reached Redis are outside recovery. Inspect the [lease fields and attempt history](docs/database/README.md#worker-leases) before intervening.
+Queue mode requires manual redispatch for queued rows that never reached Redis. Neither mode reclaims running rows without a lease. Inspect the [lease fields and attempt history](docs/database/README.md#worker-leases) before intervening.
 
 ## Run with rootless Podman on Linux
 

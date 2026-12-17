@@ -1,125 +1,56 @@
-# Workflow Engine Architecture
+# Workflow platform
 
-## System Overview
+## Services and packages
 
 ```mermaid
 flowchart LR
-    Client[Client / UI] -->|Create and manage workflows| API[API Gateway]
-    API --> Auth[Authentication & Authorization]
-    Auth --> Service[Workflow Service]
-
-    Service --> Store[(Workflow & State Store)]
-    Service --> Queue[(Message Queue)]
-    Queue --> Scheduler[Workflow Scheduler]
-    Scheduler --> Dispatcher[Task Dispatcher]
-    Dispatcher --> Queue
-
-    Queue --> Workers[Workflow Workers]
-    Workers --> Actions[External Actions & Services]
-    Actions --> Workers
-
-    Workers --> Store
-    Scheduler --> Store
-
-    Service --> Events[Event Bus]
-    Workers --> Events
-    Events --> Observability[Logs, Metrics & Tracing]
+    Browser --> Web[Next.js editor]
+    Web --> API[NestJS API]
+    API --> Definitions[Drafts and publication]
+    Definitions --> DB[(PostgreSQL)]
+    API -->|preview or in-process| Coordinator[Workflow orchestrator]
+    API -->|queue mode| Redis[(Redis and BullMQ)]
+    Redis --> Worker
+    Worker --> Coordinator
+    Coordinator --> Runtime[Workflow runtime]
+    Runtime --> Graph
+    Runtime --> FSM
+    Runtime --> Handlers[Node handlers]
+    Runtime --> Store[TypeORM execution store]
+    Store --> DB
 ```
 
-## Workflow Execution Flow
+The API verifies production credentials. Drafts, published versions, run state and node attempts live in PostgreSQL. Redis carries run IDs. Preview writes use a transaction that always rolls back.
+
+## Starting a published run
 
 ```mermaid
 sequenceDiagram
-    participant C as Client
-    participant API as API Gateway
-    participant W as Workflow Service
-    participant S as State Store
-    participant Q as Message Queue
-    participant X as Worker
-
-    C->>API: Submit workflow
-    API->>W: Create workflow request
-    W->>S: Persist workflow definition
-    W->>S: Create workflow run
-    W->>Q: Publish workflow-started event
-
-    loop Each executable step
-        Q->>X: Dispatch task
-        X->>S: Read task and workflow state
-        X->>X: Execute task
-        X->>S: Save task result
-        X->>Q: Publish task-completed event
-        Q->>W: Process event
-        W->>S: Update workflow state
+    participant UI as Editor
+    participant API as API
+    participant DB as PostgreSQL
+    participant Q as BullMQ
+    participant W as Worker
+    participant O as Orchestrator
+    UI->>API: Start published version
+    API->>DB: Verify workspace and commit queued run
+    alt Queue mode
+        API->>Q: Publish run ID
+        Q->>W: Deliver job
+        W->>O: Execute with lease
+    else In-process mode
+        API->>O: Schedule local scan
     end
-
-    W->>S: Mark workflow complete
-    W-->>API: Return final status
-    API-->>C: Workflow result
+    API-->>UI: Run ID and dispatch result
+    O->>DB: Lock run and claim ownership
+    loop Each reachable node
+        O->>DB: Record attempt and inputs
+        O->>DB: Commit outcome under lease
+    end
+    O->>DB: Commit final status and transition
+    UI->>API: Fetch history and attempt details
+    API->>DB: Read scoped run
+    API-->>UI: Status, inputs and outputs
 ```
 
-## Workflow State Machine
-
-```mermaid
-stateDiagram-v2
-    [*] --> Draft
-    Draft --> Scheduled: Submit
-    Draft --> Cancelled: Cancel
-
-    Scheduled --> Running: Task ready
-    Running --> Paused: Pause
-    Paused --> Running: Resume
-
-    Running --> Waiting: Await external event
-    Waiting --> Running: Event received
-
-    Running --> Completed: All tasks succeed
-    Running --> Failed: Task fails
-    Running --> Cancelled: Cancel
-    Waiting --> Cancelled: Cancel
-
-    Failed --> Running: Retry
-    Completed --> [*]
-    Cancelled --> [*]
-```
-
-## Component Responsibilities
-
-```mermaid
-flowchart TB
-    subgraph ControlPlane[Control Plane]
-        API[API & Validation]
-        Definitions[Workflow Definitions]
-        RunManager[Run Manager]
-        State[Workflow State]
-    end
-
-    subgraph ExecutionPlane[Execution Plane]
-        Scheduler[Scheduler]
-        Queue[Task Queue]
-        Workers[Workers]
-        Integrations[External Integrations]
-    end
-
-    subgraph Platform[Platform Services]
-        Store[(Persistent Store)]
-        Events[(Event Bus)]
-        Monitoring[Monitoring & Audit]
-    end
-
-    API --> RunManager
-    Definitions --> RunManager
-    RunManager --> Scheduler
-    Scheduler --> Queue
-    Queue --> Workers
-    Workers --> Integrations
-
-    RunManager --> Store
-    Workers --> Store
-    Scheduler --> Store
-    RunManager --> Events
-    Workers --> Events
-    Events --> Monitoring
-
-<!-- remmember to add mermaid diagram  -->
-```
+See the [run state diagram](../execution-engine/mermaind.md) and [database relationships](../database/README.md#relationships).

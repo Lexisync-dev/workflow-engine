@@ -1,5 +1,7 @@
 # Developing the platform
 
+[Node development diagram](mermaind.md)
+
 Use the [root setup guide](../../README.md#local-development) to configure Bun, Node.js, PostgreSQL and Redis. Start the API first on an empty database. It applies migrations before workers process runs.
 
 ## Finding code

@@ -64,4 +64,4 @@ Run `bun run test --filter=@workflow/engine` from the repository root.
 
 A store may supply `RunTransaction.recovery` during a claim only after acquiring exclusive ownership of an expired run. It must reject writes from former owners. The engine rebuilds port routing from successful attempts, closes interrupted attempts and preserves per-node attempt numbering. Recovery gets a fresh handler retry budget. Replaying an interrupted handler requires an explicitly approved node kind. An invalid checkpoint, exhausted recovery budget or unsafe replay fails the run.
 
-The [BullMQ worker](../../apps/worker/src/recovery/lease.ts) handles lease renewal and rediscovery. The standalone engine and synchronous API do not acquire leases.
+The [orchestrator](../orchestrator/src/lease.ts) renews leases for both delivery modes. The API scans PostgreSQL in in-process mode. The [worker scanner](../../apps/worker/src/recovery/recovery-scanner.ts) schedules recovery in queue mode. Preview runs use a rollback transaction without a lease.

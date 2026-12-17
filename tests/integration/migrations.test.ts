@@ -97,3 +97,49 @@ test("workflow lookup excludes other workspaces", async () => {
     await ds.destroy();
   }
 });
+
+test("documented schema inspection matches the fully migrated database", async () => {
+  const ds = await new DataSource(databaseOptions()).initialize();
+  try {
+    expect(await ds.showMigrations()).toBe(false);
+    const sql = await Bun.file(
+      join(__dirname, "../../docs/database/schema.sql"),
+    ).text();
+    const [columns, constraints, indexes, triggers] = await Promise.all(
+      sql
+        .split(";")
+        .filter((s) => s.trim())
+        .map((statement) => ds.query(statement)),
+    );
+    const actual = new Set(
+      columns.map(
+        (c: { table_name: string; column_name: string }) =>
+          `${c.table_name}.${c.column_name}`,
+      ),
+    );
+    for (const entity of ds.entityMetadatas) {
+      for (const column of entity.columns)
+        expect(actual.has(`${entity.tableName}.${column.databaseName}`)).toBe(
+          true,
+        );
+    }
+    expect(actual.has("reused_node_outputs.source_run_id")).toBe(true);
+    expect(
+      constraints.map((c: { constraint_name: string }) => c.constraint_name),
+    ).toContain("retry_pair");
+    const names = indexes.map((i: { indexname: string }) => i.indexname);
+    for (const index of [
+      "one_draft",
+      "one_active_retry",
+      "pending_runs",
+      "expiring_worker_runs",
+      "run_transition_history",
+    ])
+      expect(names).toContain(index);
+    expect(
+      new Set(triggers.map((t: { trigger_name: string }) => t.trigger_name)),
+    ).toEqual(new Set(["guard_nodes", "guard_edges", "guard_version"]));
+  } finally {
+    await ds.destroy();
+  }
+});

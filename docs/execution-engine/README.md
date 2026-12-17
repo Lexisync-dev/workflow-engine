@@ -1,5 +1,7 @@
 # Workflow execution
 
+[Run lifecycle and recovery diagrams](mermaind.md)
+
 The [public engine API](../../packages/engine/README.md) supports in-memory execution and a persistent runtime. Both use the same graph validation and scheduling logic.
 
 1. The [execution plan](../../packages/engine/src/planning/execution-plan.ts) validates the graph and resolves each handler. The [scheduler](../../packages/engine/src/planning/scheduler.ts) releases a node once all predecessors have resolved.

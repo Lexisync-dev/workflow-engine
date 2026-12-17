@@ -1,3 +1,9 @@
+## Implementation notes
+
+See the [API access guide](docs.md), [execution settings](../../README.md#execute-a-published-workflow), [run lifecycle](../../docs/execution-engine/mermaind.md) and [integration tests](../../tests/integration). Local access is open. Production requires a bearer token. Execution uses one workspace and defaults to BullMQ.
+
+A failed handoff to Redis can require manual redispatch of the committed run ID. Handler timeouts are cooperative. Only explicitly replayable handlers can restart after an ambiguous interruption. Review external effects before enabling retries.
+
 # NestJS API Reliability
 
 - Validate and transform all incoming data with DTOs and `class-validator`/`class-transformer`.
