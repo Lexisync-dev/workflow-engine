@@ -5,8 +5,8 @@ import { NodeAttemptEntity, WorkflowRunEntity } from "@workflow/database";
 import { jobName } from "@workflow/queue";
 import { DataSource } from "typeorm";
 import { AppModule } from "../../apps/api/src/app.module";
-import { ExecutionEngineService } from "../../apps/api/src/modules/executions/execution-engine.service";
-import { RunQueueService } from "../../apps/api/src/modules/executions/run-queue.service";
+import { RunQueueService } from "../../apps/api/src/infrastructure/queue/run-queue.service";
+import { ExecutionEngineService } from "../../apps/api/src/modules/executions/services/execution-engine.service";
 import { processRun } from "../../apps/worker/src/processors/run-job";
 import { executeLeased } from "../../apps/worker/src/recovery/leases";
 

@@ -43,7 +43,7 @@ Open the [playground](http://localhost:3000/playground). Try **Load example** fo
 
 11. Select any execution in **History** and choose **Rerun**. Review the original trigger JSON and select **Run with same input**, or change the JSON object and select **Run with edited input**. **Reset input** restores the selected run’s input. Each rerun uses the selected published version, starts from the manual trigger and executes every active node again. Your draft, published settings and previous results stay unchanged.
 
-The [history inspector](apps/api/src/modules/executions/playground-history.ts) reconstructs inputs from the immutable trigger settings and successful upstream outputs for the recorded version. Each incoming value shows its source node and port. Only active branches contribute to merges. Viewing history never re-executes handlers.
+The [history inspector](apps/api/src/modules/executions/services/history.service.ts) reconstructs inputs from the immutable trigger settings and successful upstream outputs for the recorded version. Each incoming value shows its source node and port. Only active branches contribute to merges. Viewing history never re-executes handlers.
 
 **Set field** adds or replaces a top-level property. **Condition** routes an object through one of two ports. **Merge** combines objects from active branches, with later inputs overwriting earlier fields. All nodes must be reachable from a single manual trigger.
 
@@ -51,7 +51,7 @@ The [preview endpoint](apps/api/src/modules/executions/playground.controller.ts)
 
 ## Execute a published workflow
 
-The [NestJS engine adapter](apps/api/src/modules/executions/execution-engine.service.ts) accepts a registry of handlers keyed by node kind. For example, a graph with a manual trigger and a transform can use the following handlers.
+The [NestJS engine adapter](apps/api/src/modules/executions/services/execution-engine.service.ts) accepts a registry of handlers keyed by node kind. For example, a graph with a manual trigger and a transform can use the following handlers.
 
 ```ts
 const engine = app.get(ExecutionEngineService);
@@ -80,7 +80,7 @@ bun run --cwd apps/api dispatch version <published-version-id>
 bun run --cwd apps/api dispatch retry <run-id>
 ```
 
-In NestJS, use the [queue producer](apps/api/src/modules/executions/run-queue.service.ts) when you want background execution.
+In NestJS, use the [queue producer](apps/api/src/infrastructure/queue/run-queue.service.ts) when you want background execution.
 
 ```ts
 const queue = app.get(RunQueueService);

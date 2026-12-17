@@ -1,11 +1,8 @@
 import "reflect-metadata";
 import { databaseOptions, WorkflowRunEntity } from "@workflow/database";
 import { DataSource } from "typeorm";
-import { ExecutionEngineService } from "./modules/executions/execution-engine.service";
-import {
-  DispatchError,
-  RunQueueService,
-} from "./modules/executions/run-queue.service";
+import { ExecutionEngineService } from "../../modules/executions/services/execution-engine.service";
+import { DispatchError, RunQueueService } from "./run-queue.service";
 
 async function main() {
   const [mode, id] = process.argv.slice(2);

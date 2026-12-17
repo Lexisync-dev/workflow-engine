@@ -4,11 +4,11 @@ import { resolve } from "node:path";
 import type { Workflow } from "@workflow/contracts";
 import { databaseOptions } from "@workflow/database";
 import { DataSource } from "typeorm";
-import { insertWorkflow } from "../modules/legacy-prompts/prompt-graph";
+import { insertWorkflow } from "../../modules/legacy-prompts/prompt-graph";
 
 async function main() {
   const filename =
-    process.argv[2] ?? resolve(__dirname, "../../workflows.sqlite");
+    process.argv[2] ?? resolve(__dirname, "../../../workflows.sqlite");
   const sqlite = new Database(filename, { readonly: true });
   try {
     const rows = sqlite

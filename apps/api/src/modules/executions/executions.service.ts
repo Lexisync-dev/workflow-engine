@@ -1,28 +1,25 @@
 import {
-  BadRequestException,
-  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import { RerunSchema } from "@workflow/contracts";
 import {
-  WorkflowNodeEntity,
+  localPlayground,
   WorkflowRunEntity,
   WorkflowVersionEntity,
 } from "@workflow/database";
 import { DataSource, type EntityManager, IsNull, Not } from "typeorm";
-import { triggerInput, validateTriggerInput } from "../workflows/playground";
 import {
-  localPlayground,
-  lockPlaygroundRun,
-} from "../workflows/playground-store";
-import { ExecutionEngineService } from "./execution-engine.service";
-import { inspectRun, runPage } from "./playground-history";
-import { createRetry } from "./playground-retry";
-import { DispatchError, RunQueueService } from "./run-queue.service";
-import { resultFor } from "./run-result";
+  DispatchError,
+  RunQueueService,
+} from "../../infrastructure/queue/run-queue.service";
+
+import { resultFor } from "./execution.mapper";
+import { CancellationService } from "./services/cancellation.service";
+import { inspectRun, runPage } from "./services/history.service";
+import { RerunService } from "./services/rerun.service";
+import { createRetry } from "./services/retry.service";
 
 async function scopedRun(m: EntityManager, id: string) {
   const run = await m.findOneBy(WorkflowRunEntity, {
@@ -38,6 +35,9 @@ export class ExecutionsService {
   constructor(
     @Inject(DataSource) private readonly db: DataSource,
     @Inject(RunQueueService) private readonly queue: RunQueueService,
+    @Inject(CancellationService)
+    private readonly cancellation: CancellationService,
+    @Inject(RerunService) private readonly reruns: RerunService,
   ) {}
 
   async enqueue(id: string) {
@@ -70,53 +70,12 @@ export class ExecutionsService {
     );
   }
 
-  async cancel(id: string, runId: string) {
-    const waiting = await this.db.transaction(async (m) => {
-      const run = await lockPlaygroundRun(m, id, runId);
-      if (run.status === "cancelled") return false;
-      if (run.status !== "queued" && run.status !== "running")
-        throw new ConflictException("This run has already finished.");
-      const engine = new ExecutionEngineService(
-        m.getRepository(WorkflowRunEntity),
-      );
-      await engine.cancel(run.id, { source: "playground" });
-      return run.status === "queued";
-    });
-    // A job claimed during cleanup will see the terminal state under the same run lock.
-    if (waiting) await this.queue.removeWaiting(runId).catch(() => {});
-    return { runId, status: "cancelled" };
+  cancel(id: string, runId: string) {
+    return this.cancellation.cancel(id, runId);
   }
-
   async rerun(id: string, runId: string, body: unknown = {}) {
-    const request = RerunSchema.safeParse(body);
-    if (!request.success)
-      throw new BadRequestException(request.error.issues[0].message);
-    const override =
-      request.data.input === undefined
-        ? undefined
-        : validateTriggerInput(request.data.input);
-    const run = await this.db.transaction(async (m) => {
-      const source = await lockPlaygroundRun(m, id, runId);
-      const versionId = source.versionId;
-      const trigger = await m.findOneBy(WorkflowNodeEntity, {
-        versionId,
-        kind: "manual",
-      });
-      if (!trigger)
-        throw new ConflictException("This version has no manual trigger.");
-      const input = override ?? triggerInput(source, trigger.config.json);
-      return m.save(
-        m.create(WorkflowRunEntity, {
-          versionId,
-          rerunOf: source.id,
-          useRunInput: true,
-          input,
-        }),
-      );
-    });
-    return this.dispatchRun(run);
+    return this.dispatchRun(await this.reruns.rerun(id, runId, body));
   }
-
   async retryFailed(id: string, runId: string) {
     const retry = await this.db.transaction((m) => createRetry(m, id, runId));
     return this.dispatchRun(retry);

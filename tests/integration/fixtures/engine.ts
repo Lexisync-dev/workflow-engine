@@ -8,8 +8,8 @@ import {
 import type { NodeContext } from "@workflow/engine";
 import { DataSource } from "typeorm";
 import { AppModule } from "../../../apps/api/src/app.module";
-import { ExecutionEngineService } from "../../../apps/api/src/modules/executions/execution-engine.service";
-import { RunTransitionsService } from "../../../apps/api/src/modules/executions/run-transitions.service";
+import { ExecutionEngineService } from "../../../apps/api/src/modules/executions/services/execution-engine.service";
+import { RunTransitionsService } from "../../../apps/api/src/modules/executions/services/run-transitions.service";
 import { insertWorkflow } from "../../../apps/api/src/modules/legacy-prompts/prompt-graph";
 
 export async function engineFixture(cyclic = false) {

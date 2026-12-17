@@ -1,13 +1,17 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { PlaygroundGraph, PlaygroundResult } from "@workflow/contracts";
-import { WorkflowRunEntity, WorkflowVersionEntity } from "@workflow/database";
+import {
+  WorkflowRunEntity,
+  WorkflowVersionEntity,
+  writeGraph,
+} from "@workflow/database";
 import { previewHandlers } from "@workflow/nodes";
 import { DataSource } from "typeorm";
-import { insertWorkflow } from "../legacy-prompts/prompt-graph";
-import { validateGraph } from "../workflows/playground";
-import { writeGraph } from "../workflows/playground-store";
+import { insertWorkflow } from "../../legacy-prompts/prompt-graph";
+
+import { validateGraph } from "../../workflows/workflow.validation";
+import { resultFor } from "../execution.mapper";
 import { ExecutionEngineService } from "./execution-engine.service";
-import { resultFor } from "./run-result";
 
 @Injectable()
 export class PreviewService {

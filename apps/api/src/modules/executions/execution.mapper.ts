@@ -5,7 +5,7 @@ import {
   WorkflowRunEntity,
 } from "@workflow/database";
 import type { EntityManager } from "typeorm";
-import { RunTransitionsService } from "./run-transitions.service";
+import { RunTransitionsService } from "./services/run-transitions.service";
 
 export async function resultFor(
   m: EntityManager,

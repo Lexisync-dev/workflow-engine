@@ -7,7 +7,7 @@ import {
 } from "@workflow/database";
 import { retryableKinds } from "@workflow/nodes";
 import { type EntityManager, In } from "typeorm";
-import { lockPlaygroundRun } from "../workflows/playground-store";
+import { lockPlaygroundRun } from "../../workflows/services/version.service";
 
 export async function failedNode(m: EntityManager, run: WorkflowRunEntity) {
   if (run.status !== "failed") return null;

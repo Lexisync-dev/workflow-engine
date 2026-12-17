@@ -36,7 +36,7 @@ erDiagram
 
 The [migration](../../packages/database/src/migrations/1797456000000-run-transitions.ts) adds [workflow_run_transitions](../../packages/database/src/entities/run-transition.entity.ts). Each row stores the previous and next `run_status`, event name, JSONB metadata and event time. The database assigns a sequence to order events even when timestamps match. Initial queuing and changes made before migration have no history rows.
 
-Use [RunTransitionsService](../../apps/api/src/modules/executions/run-transitions.service.ts) to change a run. The service delegates to the [engine runtime](../../packages/engine/src/runtime.ts), which applies `@workflow/fsm`. The [TypeORM store](../../packages/database/src/adapters/typeorm-execution-store.ts) locks the run and commits the run, attempt and history changes together. Direct SQL or repository updates bypass history.
+Use [RunTransitionsService](../../apps/api/src/modules/executions/services/run-transitions.service.ts) to change a run. The service delegates to the [engine runtime](../../packages/engine/src/runtime.ts), which applies `@workflow/fsm`. The [TypeORM store](../../packages/database/src/adapters/typeorm-execution-store.ts) locks the run and commits the run, attempt and history changes together. Direct SQL or repository updates bypass history.
 
 ```ts
 await transitions.transition(runId, "start", { worker: "worker-1" });
@@ -67,7 +67,7 @@ ORDER BY lease_until;
 
 The API serves active workflows from one local workspace. No account is automatically granted ownership. Membership records provide the data model for future authorization. Anyone with network access can still change local drafts.
 
-The [playground migration](../../packages/database/src/migrations/1797470000000-playground.ts) marks existing workflows as `is_playground = false`. Playground graphs store labels alongside the existing node coordinates. The [playground API](../../apps/api/src/modules/workflows/definitions.controller.ts) scopes requests to active playground workflows in the local workspace. Updates and publication check `revision` under a row lock and increment it on success. A stale revision returns HTTP 409. Worker jobs reference an immutable published version through the run ID.
+The [playground migration](../../packages/database/src/migrations/1797470000000-playground.ts) marks existing workflows as `is_playground = false`. Playground graphs store labels alongside the existing node coordinates. The [playground API](../../apps/api/src/modules/workflows/workflows.controller.ts) scopes requests to active playground workflows in the local workspace. Updates and publication check `revision` under a row lock and increment it on success. A stale revision returns HTTP 409. Worker jobs reference an immutable published version through the run ID.
 
 The prompt editor excludes playground workflows and reads the draft or the latest published version. It maps a chain of prompt nodes named `step-1`, `step-2` and so on to the existing `steps` response. It checks connections and configuration before writing. Other graphs are omitted from the linear library and return HTTP 409 when accessed directly. Draft writes lock the parent workflow and update the graph in a transaction. Workflows with published versions cannot be deleted through this API.
 

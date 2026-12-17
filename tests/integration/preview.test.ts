@@ -20,6 +20,14 @@ test("playground routes only the selected port and rolls back the preview", asyn
   try {
     await app.listen(0, "127.0.0.1");
     const url = await app.getUrl();
+    const catalog = await fetch(`${url}/api/v1/nodes`).then((r) => r.json());
+    expect(catalog.map((n: { type: string }) => n.type)).toContain("math");
+    const mathMetadata = await fetch(`${url}/api/v1/nodes/math`).then((r) =>
+      r.json(),
+    );
+    expect(mathMetadata.defaults.operator).toBe("multiply");
+    expect(mathMetadata.validate).toBeUndefined();
+    expect((await fetch(`${url}/api/v1/nodes/unknown`)).status).toBe(404);
     const db = app.get(DataSource);
     const counts = () =>
       Promise.all([

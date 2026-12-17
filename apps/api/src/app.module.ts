@@ -4,6 +4,7 @@ import { databaseOptions } from "@workflow/database";
 import { ExecutionsModule } from "./modules/executions/executions.module";
 import { HealthController } from "./modules/health/health.controller";
 import { LegacyPromptsModule } from "./modules/legacy-prompts/legacy-prompts.module";
+import { NodesModule } from "./modules/nodes/nodes.module";
 import { WorkflowsModule } from "./modules/workflows/workflows.module";
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { WorkflowsModule } from "./modules/workflows/workflows.module";
         retryAttempts: 1,
       }),
     }),
+    NodesModule,
     WorkflowsModule,
     LegacyPromptsModule,
     ExecutionsModule,

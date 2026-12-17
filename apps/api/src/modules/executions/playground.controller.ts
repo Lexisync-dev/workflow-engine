@@ -1,6 +1,6 @@
 import { Body, Controller, Inject, Post } from "@nestjs/common";
 import type { PlaygroundGraph } from "@workflow/contracts";
-import { PreviewService } from "./preview.service";
+import { PreviewService } from "./services/preview.service";
 @Controller("playground")
 export class PlaygroundController {
   constructor(

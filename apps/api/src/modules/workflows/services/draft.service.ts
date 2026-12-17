@@ -1,52 +1,20 @@
-import { ConflictException, Inject, Injectable } from "@nestjs/common";
-import type {
-  PlaygroundDraft,
-  Revision,
-  SavedPlayground,
-} from "@workflow/contracts";
+import { Inject, Injectable } from "@nestjs/common";
+import type { PlaygroundDraft, Revision } from "@workflow/contracts";
 import {
   LOCAL_WORKSPACE_ID,
   WorkflowEntity,
   WorkflowNodeEntity,
-  WorkflowRunEntity,
   WorkflowVersionEntity,
+  writeGraph,
 } from "@workflow/database";
 import { DataSource } from "typeorm";
-import { validateDraft, validateGraph } from "./playground";
-import {
-  current,
-  localPlayground,
-  metadata,
-  readGraph,
-  writeGraph,
-} from "./playground-store";
+import { metadata } from "../workflow.mapper";
+import { validateDraft } from "../workflow.validation";
+import { current } from "./version.service";
+
 @Injectable()
-export class DefinitionsService {
+export class DraftService {
   constructor(@Inject(DataSource) private readonly db: DataSource) {}
-  list() {
-    return this.db.manager.find(WorkflowEntity, {
-      select: { id: true, name: true },
-      where: localPlayground,
-      order: { updatedAt: "DESC", id: "ASC" },
-    });
-  }
-
-  load(id: string): Promise<SavedPlayground> {
-    return this.db.transaction("REPEATABLE READ", async (m) => {
-      const { workflow, version } = await current(m, id);
-      const latest = await m.findOne(WorkflowRunEntity, {
-        select: { id: true },
-        where: { versionId: version.id },
-        order: { queuedAt: "DESC" },
-      });
-      return {
-        ...metadata(workflow, version),
-        ...(await readGraph(m, version.id)),
-        runId: latest?.id ?? null,
-      };
-    });
-  }
-
   create(body: PlaygroundDraft) {
     validateDraft(body);
     return this.db.transaction(async (m) => {
@@ -97,22 +65,6 @@ export class DefinitionsService {
       workflow.revision++;
       await m.save(workflow);
       return metadata(workflow, draft);
-    });
-  }
-
-  publish(id: string, revision: number) {
-    return this.db.transaction(async (m) => {
-      const { workflow, version } = await current(m, id, { revision });
-      if (version.publishedAt)
-        throw new ConflictException("Already published.");
-      validateGraph(await readGraph(m, version.id));
-      await m.update(WorkflowVersionEntity, version.id, {
-        publishedAt: () => "clock_timestamp()",
-      });
-      workflow.updatedAt = new Date();
-      workflow.revision++;
-      await m.save(workflow);
-      return { ...metadata(workflow, version), published: true };
     });
   }
 }

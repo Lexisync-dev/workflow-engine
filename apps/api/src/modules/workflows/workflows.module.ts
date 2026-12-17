@@ -1,9 +1,10 @@
 import { Module } from "@nestjs/common";
-import { DefinitionsController } from "./definitions.controller";
-import { DefinitionsService } from "./definitions.service";
+import { DraftService } from "./services/draft.service";
+import { PublicationService } from "./services/publication.service";
+import { WorkflowsController } from "./workflows.controller";
+import { WorkflowsService } from "./workflows.service";
 @Module({
-  imports: [],
-  controllers: [DefinitionsController],
-  providers: [DefinitionsService],
+  controllers: [WorkflowsController],
+  providers: [WorkflowsService, DraftService, PublicationService],
 })
 export class WorkflowsModule {}
