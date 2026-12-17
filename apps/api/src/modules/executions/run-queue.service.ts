@@ -1,7 +1,7 @@
 import { Inject, Injectable, type OnModuleDestroy } from "@nestjs/common";
 import type { Json, WorkflowRuntime } from "@workflow/engine";
 import { RunPublisher } from "@workflow/queue";
-import { ExecutionEngineService } from "../workflows/execution-engine.service";
+import { ExecutionEngineService } from "./execution-engine.service";
 @Injectable()
 export class RunQueueService implements OnModuleDestroy {
   private readonly publisher = new RunPublisher();

@@ -1,19 +1,19 @@
-import { Body, Controller, Inject, Post } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import type { PlaygroundGraph, PlaygroundResult } from "@workflow/contracts";
 import { WorkflowRunEntity, WorkflowVersionEntity } from "@workflow/database";
 import { handlers } from "@workflow/nodes";
 import { DataSource } from "typeorm";
+import { insertWorkflow } from "../legacy-prompts/prompt-graph";
+import { validateGraph } from "../workflows/playground";
+import { writeGraph } from "../workflows/playground-store";
 import { ExecutionEngineService } from "./execution-engine.service";
-import { validateGraph } from "./playground";
-import { resultFor, writeGraph } from "./playground-store";
-import { insertWorkflow } from "./prompt-graph";
+import { resultFor } from "./run-result";
 
-@Controller("playground")
-export class PlaygroundController {
+@Injectable()
+export class PreviewService {
   constructor(@Inject(DataSource) private readonly db: DataSource) {}
 
-  @Post("execute")
-  async run(@Body() body: PlaygroundGraph): Promise<PlaygroundResult> {
+  async run(body: PlaygroundGraph): Promise<PlaygroundResult> {
     validateGraph(body);
     // Only local, side-effect-free handlers may run in this rollback-only preview.
     const runner = this.db.createQueryRunner();

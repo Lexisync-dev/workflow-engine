@@ -25,11 +25,11 @@ import { handlers } from "@workflow/nodes";
 import { jobName, runJob } from "@workflow/queue";
 import { DataSource } from "typeorm";
 import { AppModule } from "../../apps/api/src/app.module";
-import { RunQueueService } from "../../apps/api/src/queue/run-queue.service";
-import { ExecutionEngineService } from "../../apps/api/src/workflows/execution-engine.service";
-import { insertWorkflow } from "../../apps/api/src/workflows/prompt-graph";
-import { RunTransitionsService } from "../../apps/api/src/workflows/run-transitions.service";
-import { WorkflowsService } from "../../apps/api/src/workflows/workflows.service";
+import { ExecutionEngineService } from "../../apps/api/src/modules/executions/execution-engine.service";
+import { RunQueueService } from "../../apps/api/src/modules/executions/run-queue.service";
+import { RunTransitionsService } from "../../apps/api/src/modules/executions/run-transitions.service";
+import { insertWorkflow } from "../../apps/api/src/modules/legacy-prompts/prompt-graph";
+import { WorkflowsService } from "../../apps/api/src/modules/legacy-prompts/workflows.service";
 import { processRun } from "../../apps/worker/src/processors/run-job";
 import {
   executeLeased,

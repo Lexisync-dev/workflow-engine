@@ -5,7 +5,7 @@ import { jobName, runJob, workerConcurrency } from "@workflow/queue";
 import {
   DispatchError,
   RunQueueService,
-} from "../../../apps/api/src/queue/run-queue.service";
+} from "../../../apps/api/src/modules/executions/run-queue.service";
 import { processRun } from "../../../apps/worker/src/processors/run-job";
 
 const id: string = crypto.randomUUID();

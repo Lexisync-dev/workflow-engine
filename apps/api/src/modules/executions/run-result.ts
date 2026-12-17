@@ -1,0 +1,36 @@
+import type { PlaygroundResult } from "@workflow/contracts";
+import {
+  NodeAttemptEntity,
+  reusedAttempts,
+  WorkflowRunEntity,
+} from "@workflow/database";
+import type { EntityManager } from "typeorm";
+import { RunTransitionsService } from "./run-transitions.service";
+
+export async function resultFor(
+  m: EntityManager,
+  run: WorkflowRunEntity,
+): Promise<PlaygroundResult> {
+  const history = await new RunTransitionsService(
+    m.getRepository(WorkflowRunEntity),
+  ).history(run.id);
+  const attempts = await m.find(NodeAttemptEntity, {
+    where: { runId: run.id },
+    order: { attempt: "ASC", startedAt: "ASC" },
+  });
+  attempts.push(...(await reusedAttempts(m, run)));
+  const latest = new Map(attempts.map((a) => [a.nodeKey, a]));
+  return {
+    status: run.status,
+    errorMessage: run.errorMessage,
+    output: run.output,
+    durationMs:
+      (run.finishedAt ?? new Date()).getTime() - run.queuedAt.getTime(),
+    events: history.map((t) => t.toStatus),
+    attempts: Array.from(latest.values(), ({ nodeKey, status, output }) => ({
+      nodeKey,
+      status,
+      output,
+    })),
+  };
+}

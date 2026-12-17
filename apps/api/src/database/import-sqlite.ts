@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import type { Workflow } from "@workflow/contracts";
 import { databaseOptions } from "@workflow/database";
 import { DataSource } from "typeorm";
-import { insertWorkflow } from "../workflows/prompt-graph";
+import { insertWorkflow } from "../modules/legacy-prompts/prompt-graph";
 
 async function main() {
   const filename =

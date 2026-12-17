@@ -13,9 +13,9 @@ import {
 } from "@workflow/database";
 import { DirectedGraph } from "@workflow/graph";
 import type { EntityManager } from "typeorm";
-import { triggerInput } from "./playground";
+import { triggerInput } from "../workflows/playground";
+import { localPlayground, readGraph } from "../workflows/playground-store";
 import { failedNode } from "./playground-retry";
-import { localPlayground, readGraph } from "./playground-store";
 
 function summary(run: WorkflowRunEntity): RunSummary {
   return {
