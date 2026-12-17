@@ -46,6 +46,8 @@ services:
       target: api
     environment:
       <<: *database
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       EXECUTION_MODE: ${EXECUTION_MODE:-queue}
       RUN_TIMEOUT_MS: ${RUN_TIMEOUT_MS:-300000}
       REDIS_HOST: redis
@@ -81,6 +83,8 @@ services:
       target: worker
     environment:
       <<: *database
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       EXECUTION_MODE: ${EXECUTION_MODE:-queue}
       RUN_TIMEOUT_MS: ${RUN_TIMEOUT_MS:-300000}
       REDIS_HOST: redis

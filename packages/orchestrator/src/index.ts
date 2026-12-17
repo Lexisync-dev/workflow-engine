@@ -1,4 +1,4 @@
 export { executors } from "./executors";
 export { heartbeat } from "./heartbeat";
 export { executeLeased, freshLease, type Runs } from "./lease";
-export { WorkflowOrchestrator } from "./orchestrator";
+export { isDuplicateDelivery, WorkflowOrchestrator } from "./orchestrator";

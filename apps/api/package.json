@@ -31,7 +31,9 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "typeorm": "^1.1.4",
-    "@workflow/orchestrator": "workspace:*"
+    "@workflow/orchestrator": "workspace:*",
+    "@workflow/logger": "workspace:*",
+    "@workflow/observability": "workspace:*"
   },
   "devDependencies": {
     "@compodoc/compodoc": "^2.0.0",

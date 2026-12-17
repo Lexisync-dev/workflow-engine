@@ -1,5 +1,6 @@
 import type { WorkerLease, WorkflowRunEntity } from "@workflow/database";
 import type { Executors } from "@workflow/engine";
+import { createLogger } from "@workflow/logger";
 import { replayableKinds } from "@workflow/nodes";
 import type { Repository } from "typeorm";
 import { heartbeat } from "./heartbeat";
@@ -28,7 +29,9 @@ export async function executeLeased(
   let renewing: Promise<void> | undefined;
   const timer = setInterval(() => {
     renewing ??= heartbeat(runs, id, lease)
-      .catch(() => console.error("Run heartbeat failed."))
+      .catch(() =>
+        createLogger("lease").error("heartbeat.failed", { runId: id }),
+      )
       .finally(() => {
         renewing = undefined;
       });

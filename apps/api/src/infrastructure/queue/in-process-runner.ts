@@ -6,6 +6,8 @@ import {
 import { InjectRepository } from "@nestjs/typeorm";
 import { executionConfig, workerConcurrency } from "@workflow/config";
 import { WorkflowRunEntity } from "@workflow/database";
+import { createLogger } from "@workflow/logger";
+import { detached } from "@workflow/observability";
 import { executeLeased, executors, type Runs } from "@workflow/orchestrator";
 
 // PostgreSQL is the pending list. Notifications only reduce polling latency.
@@ -32,8 +34,8 @@ export class InProcessRunner
   wake() {
     if (this.stopped || !this.enabled) return;
     this.pending = true;
-    this.scan ??= this.pump()
-      .catch(() => console.error("Local run scan failed."))
+    this.scan ??= detached(() => this.pump())
+      .catch(() => createLogger("local").error("local.scan_failed"))
       .finally(() => {
         this.scan = undefined;
         if (this.pending) this.wake();
@@ -64,7 +66,7 @@ export class InProcessRunner
         () => {
           this.active.delete(id);
           // Wait for the periodic scan on database failure or a lost claim.
-          console.error("Local run interrupted or already claimed.");
+          createLogger("local").warn("local.claim_interrupted", { runId: id });
         },
       );
       this.active.set(id, task);

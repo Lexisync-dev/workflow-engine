@@ -1,5 +1,6 @@
 import { executionConfig } from "@workflow/config";
 import { databaseOptions, WorkflowRunEntity } from "@workflow/database";
+import { createLogger } from "@workflow/logger";
 import { executeLeased } from "@workflow/orchestrator";
 import {
   queueName,
@@ -15,6 +16,7 @@ import { startScanner } from "./recovery/recovery-scanner";
 
 export async function bootstrap() {
   if (executionConfig().mode === "in-process") return;
+  const logger = createLogger("worker");
   const concurrency = workerConcurrency();
   const connection = { ...redisConnection(), maxRetriesPerRequest: null };
   // Only the API applies migrations, even when several workers boot together.
@@ -33,11 +35,9 @@ export async function bootstrap() {
         ),
       { connection, concurrency, autorun: false },
     );
-    worker.on("error", () => console.error("Workflow worker error."));
-    worker.on("failed", () => console.error("Workflow job delivery failed."));
-    worker.on("ready", () =>
-      console.info(`Workflow worker ready (concurrency ${concurrency}).`),
-    );
+    worker.on("error", () => logger.error("worker.error"));
+    worker.on("failed", () => logger.error("job.delivery_failed"));
+    worker.on("ready", () => logger.info("worker.ready", { concurrency }));
 
     // Start the worker and the recovery scanner, and wait for shutdown signal.
     await runUntilShutdown(worker, startScanner(runs));

@@ -4,10 +4,12 @@ import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { accessConfig } from "@workflow/config";
 import { HttpErrorFilter } from "./common/filters/http-error.filter";
 import { AccessGuard } from "./common/guards/access.guard";
+import { traceRequest } from "./telemetry";
 export function configureHttp(
   app: NestExpressApplication,
   access = accessConfig(),
 ) {
+  app.use(traceRequest);
   app.useBodyParser("json", { limit: "256kb" });
   app.useGlobalPipes(
     new ValidationPipe({

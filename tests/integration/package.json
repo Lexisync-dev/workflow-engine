@@ -25,6 +25,8 @@
     "rxjs": "^7.8.2",
     "typeorm": "^1.1.4",
     "@workflow/api": "workspace:*",
-    "@workflow/worker": "workspace:*"
+    "@workflow/worker": "workspace:*",
+    "@workflow/logger": "workspace:*",
+    "@workflow/observability": "workspace:*"
   }
 }

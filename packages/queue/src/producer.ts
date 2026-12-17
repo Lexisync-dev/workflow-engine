@@ -1,3 +1,4 @@
+import { createLogger } from "@workflow/logger";
 import { Queue } from "bullmq";
 import { redisConnection } from "./config";
 import { queueName, type RunJob } from "./job";
@@ -14,6 +15,8 @@ export function createProducer(name = queueName) {
       connectTimeout: 5000,
     },
   });
-  queue.on("error", () => console.error("Workflow queue connection error."));
+  queue.on("error", () =>
+    createLogger("queue").error("queue.connection_error"),
+  );
   return queue;
 }

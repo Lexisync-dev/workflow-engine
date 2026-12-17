@@ -1,3 +1,4 @@
+import { createLogger } from "@workflow/logger";
 import type { Runs } from "@workflow/orchestrator";
 import { createProducer, jobName, runJob } from "@workflow/queue";
 export const scanMs = 10000;
@@ -26,7 +27,7 @@ export function startScanner(runs: Runs) {
   let scan: Promise<void> | undefined;
   const sweep = () => {
     scan ??= recoverExpired(runs)
-      .catch(() => console.error("Workflow recovery scan failed."))
+      .catch(() => createLogger("recovery").error("recovery.scan_failed"))
       .finally(() => {
         scan = undefined;
       });

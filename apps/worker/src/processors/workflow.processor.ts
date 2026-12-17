@@ -1,23 +1,30 @@
 import type { WorkflowRuntime } from "@workflow/engine";
-import { InvalidTransitionError } from "@workflow/engine";
-import { executors } from "@workflow/orchestrator";
+import { observe } from "@workflow/observability";
+import { executors, isDuplicateDelivery } from "@workflow/orchestrator";
 import { type RunJob, validateJob } from "@workflow/queue";
+
 export async function processRun(
   engine: Pick<WorkflowRuntime, "execute">,
-  job: { name: string; id?: string; data: RunJob },
+  job: {
+    name: string;
+    id?: string;
+    data: RunJob;
+    opts?: { telemetry?: { metadata?: string } };
+  },
 ) {
   const runId = validateJob(job);
-  try {
-    // Only the locked PostgreSQL claim can authorize a start or a takeover.
-    await engine.execute(runId, executors);
-  } catch (error) {
-    if (
-      error instanceof InvalidTransitionError &&
-      error.event === "start" &&
-      error.state !== "queued"
-    )
-      return;
-    // BullMQ stores error text in Redis. Keep database details out of it.
-    throw new Error("Workflow execution interrupted.");
-  }
+  await observe(
+    "queue.consume",
+    { runId },
+    async () => {
+      try {
+        await engine.execute(runId, executors);
+        return "succeeded" as const;
+      } catch (error) {
+        if (isDuplicateDelivery(error)) return "duplicate" as const;
+        throw new Error("Workflow execution interrupted.");
+      }
+    },
+    { outcome: (status) => status, parent: job.opts?.telemetry?.metadata },
+  );
 }

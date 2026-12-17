@@ -2,24 +2,26 @@
 
 A TypeScript monorepo for an AI workflow platform. Bun manages the workspaces and runs NestJS. Turborepo coordinates development, builds, tests, and type checks. Next.js runs on Node.js.
 
-| Workspace                                      | Purpose                                              |
-| ---------------------------------------------- | ---------------------------------------------------- |
-| `apps/web`                                     | Next.js App Router frontend on port 3000             |
-| `apps/api`                                     | NestJS HTTP API on port 3001                         |
-| `apps/worker`                                  | BullMQ processing and interrupted run recovery       |
-| `packages/types`                               | Shared JSON, workflow and lifecycle types            |
-| `packages/contracts`                           | HTTP validation and response types                   |
-| `packages/database`                            | TypeORM entities, migrations and persistence         |
-| `packages/node-definitions`                    | Browser-safe node configuration and ports            |
-| `packages/nodes`                               | Server handlers and replay policy                    |
-| `packages/orchestrator`                        | Shared execution, handler deadlines and leases       |
-| `packages/config`                              | Server environment and connection settings           |
-| `packages/ui`                                  | Reusable React components                            |
-| `packages/queue`                               | Job producer, payload and Redis configuration        |
-| `tests/integration`                            | Cross-application tests and fixtures                 |
-| [`packages/graph`](packages/graph/README.md)   | Graph validation, traversal and execution planning   |
-| [`packages/engine`](packages/engine/README.md) | Workflow scheduling, node execution and port routing |
-| [`packages/fsm`](packages/fsm/README.md)       | Workflow run and node attempt state transitions      |
+| Workspace                                                    | Purpose                                              |
+| ------------------------------------------------------------ | ---------------------------------------------------- |
+| `apps/web`                                                   | Next.js App Router frontend on port 3000             |
+| `apps/api`                                                   | NestJS HTTP API on port 3001                         |
+| `apps/worker`                                                | BullMQ processing and interrupted run recovery       |
+| `packages/types`                                             | Shared JSON, workflow and lifecycle types            |
+| `packages/contracts`                                         | HTTP validation and response types                   |
+| `packages/database`                                          | TypeORM entities, migrations and persistence         |
+| `packages/node-definitions`                                  | Browser-safe node configuration and ports            |
+| `packages/nodes`                                             | Server handlers and replay policy                    |
+| `packages/orchestrator`                                      | Shared execution, handler deadlines and leases       |
+| [`packages/logger`](packages/logger/README.md)               | Structured application logs                          |
+| [`packages/observability`](packages/observability/README.md) | OpenTelemetry metrics and distributed tracing        |
+| `packages/config`                                            | Server environment and connection settings           |
+| `packages/ui`                                                | Reusable React components                            |
+| `packages/queue`                                             | Job producer, payload and Redis configuration        |
+| `tests/integration`                                          | Cross-application tests and fixtures                 |
+| [`packages/graph`](packages/graph/README.md)                 | Graph validation, traversal and execution planning   |
+| [`packages/engine`](packages/engine/README.md)               | Workflow scheduling, node execution and port routing |
+| [`packages/fsm`](packages/fsm/README.md)                     | Workflow run and node attempt state transitions      |
 
 See the [architecture guide](docs/architecture/README.md) for package boundaries and the execution path.
 

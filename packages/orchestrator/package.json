@@ -12,7 +12,9 @@
     "@workflow/engine": "workspace:*",
     "@workflow/database": "workspace:*",
     "@workflow/nodes": "workspace:*",
-    "typeorm": "^1.1.4"
+    "typeorm": "^1.1.4",
+    "@workflow/logger": "workspace:*",
+    "@workflow/observability": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1",

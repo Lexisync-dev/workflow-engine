@@ -28,6 +28,8 @@ function* sources(dir) {
 
 const allowed = {
   types: [],
+  logger: [],
+  observability: ["logger"],
   config: ["types"],
   graph: [],
   fsm: ["types"],
@@ -36,11 +38,27 @@ const allowed = {
   engine: ["types", "graph", "fsm"],
   nodes: ["types", "engine", "node-definitions"],
   database: ["types", "engine", "fsm", "config"],
-  queue: ["types", "config"],
+  queue: ["logger", "observability", "types", "config"],
   ui: ["types"],
   web: ["types", "contracts", "graph", "node-definitions", "ui"],
-  orchestrator: ["config", "engine", "database", "nodes"],
-  worker: ["orchestrator", "engine", "nodes", "database", "queue", "config"],
+  orchestrator: [
+    "logger",
+    "observability",
+    "config",
+    "engine",
+    "database",
+    "nodes",
+  ],
+  worker: [
+    "logger",
+    "observability",
+    "orchestrator",
+    "engine",
+    "nodes",
+    "database",
+    "queue",
+    "config",
+  ],
 };
 for (const [name, pkg] of workspaces) {
   const permitted = allowed[name.slice("@workflow/".length)];

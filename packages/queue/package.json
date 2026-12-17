@@ -9,7 +9,9 @@
   },
   "dependencies": {
     "bullmq": "^5.58.5",
-    "@workflow/config": "workspace:*"
+    "@workflow/config": "workspace:*",
+    "@workflow/logger": "workspace:*",
+    "@workflow/observability": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1",

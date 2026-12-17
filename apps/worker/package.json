@@ -18,7 +18,9 @@
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "typeorm": "^1.1.4",
-    "@workflow/orchestrator": "workspace:*"
+    "@workflow/orchestrator": "workspace:*",
+    "@workflow/logger": "workspace:*",
+    "@workflow/observability": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1",

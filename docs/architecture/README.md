@@ -20,6 +20,8 @@
 | Node handlers and replay policy                     | `@workflow/nodes`                                                   |
 | Graph algorithms, legal transitions and scheduling  | `@workflow/graph`, `@workflow/fsm`, `@workflow/engine` respectively |
 | Execution deadlines, ownership and heartbeat        | `@workflow/orchestrator`                                            |
+| Structured JSON logs                                | `@workflow/logger`                                                  |
+| OTLP metrics and trace propagation                  | `@workflow/observability`                                           |
 | TypeORM entities, migrations and execution store    | `@workflow/database`                                                |
 | Server environment and connection settings          | `@workflow/config`                                                  |
 | Reusable React components                           | `@workflow/ui`                                                      |
