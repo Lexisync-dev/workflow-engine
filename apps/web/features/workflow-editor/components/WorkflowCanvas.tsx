@@ -1,12 +1,12 @@
 import { Background, Controls, MarkerType, ReactFlow } from "@xyflow/react";
 import { History, Plus, Workflow } from "lucide-react";
-import { type Tile, usedEdge } from "./graph";
-import styles from "./playground.module.css";
-import { StepTile } from "./StepTile";
-import type { EditorState } from "./useEditor";
-import { fitOptions } from "./useEditor";
+import type { EditorState } from "../hooks/useWorkflow";
+import { fitOptions } from "../hooks/useWorkflow";
+import { BaseNode } from "../nodes/BaseNode";
+import styles from "../playground.module.css";
+import { type Tile, usedEdge } from "../utils/graph";
 
-const nodeTypes = { tile: StepTile };
+const nodeTypes = { tile: BaseNode };
 export function WorkflowCanvas({
   nodes,
   onNodesChange,

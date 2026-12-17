@@ -4,7 +4,7 @@ import ts from "typescript";
 import { dependencies, workspaces } from "./workspaces.mjs";
 
 const browserSafe = new Set(
-  ["types", "contracts", "graph", "node-definitions"].map(
+  ["types", "contracts", "graph", "node-definitions", "ui"].map(
     (name) => `@workflow/${name}`,
   ),
 );

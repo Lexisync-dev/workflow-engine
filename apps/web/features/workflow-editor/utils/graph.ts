@@ -1,14 +1,13 @@
-import type {
-  PlaygroundGraph,
-  PlaygroundKind,
-  PlaygroundNode,
-  PlaygroundResult,
-} from "@workflow/contracts";
+import { serialize } from "./serialize";
+
+export { example, tile, wire } from "./layout";
+export { serialize } from "./serialize";
+
+import type { PlaygroundNode, PlaygroundResult } from "@workflow/contracts";
 import { DirectedGraph } from "@workflow/graph";
 import type { Edge, Node } from "@xyflow/react";
-import { catalog } from "../../lib/node-catalog";
 
-export { catalog, kinds } from "../../lib/node-catalog";
+export { catalog, kinds } from "../../../lib/node-catalog";
 export type Tile = Node<
   Record<string, unknown> &
     PlaygroundNode & {
@@ -49,69 +48,6 @@ export function detail({ kind, config: c }: PlaygroundNode) {
 export { ports } from "@workflow/node-definitions";
 
 import { ports } from "@workflow/node-definitions";
-export function tile(
-  kind: PlaygroundKind,
-  id: string,
-  x: number,
-  y: number,
-  label: string = catalog[kind].name,
-): Tile {
-  return {
-    id,
-    type: "tile",
-    position: { x, y },
-    data: { id, kind, label, config: { ...catalog[kind].defaults } },
-  };
-}
-export function wire(
-  source: string,
-  target: string,
-  sourceHandle = "out",
-): Edge {
-  return {
-    id: `${source}:${sourceHandle}:${target}`,
-    source,
-    target,
-    sourceHandle,
-    targetHandle: "in",
-  };
-}
-export function example(vertical: boolean): Draft {
-  const nodes = [
-    tile("manual", "order", 0, 100, "Order received"),
-    tile("condition", "check", 280, 100, "Check total"),
-    tile("set", "priority", 590, 0, "Priority queue"),
-    tile("set", "standard", 590, 200, "Standard queue"),
-  ];
-  nodes[3].data.config.value = "standard";
-  if (vertical)
-    nodes.forEach((node, i) => {
-      node.position = { x: [112, 112, 0, 224][i], y: [0, 145, 320, 320][i] };
-    });
-  return {
-    nodes,
-    edges: [
-      wire("order", "check"),
-      wire("check", "priority", "yes"),
-      wire("check", "standard", "no"),
-    ],
-  };
-}
-export function serialize(nodes: Tile[], edges: Edge[]): PlaygroundGraph {
-  return {
-    nodes: nodes.map(({ id, data: { kind, config } }) => ({
-      id,
-      kind,
-      config,
-    })),
-    edges: edges.map(({ source, target, sourceHandle }) => ({
-      source,
-      target,
-      sourcePort: sourceHandle ?? "out",
-    })),
-  };
-}
-
 export function canConnect(
   nodes: Tile[],
   edges: Edge[],

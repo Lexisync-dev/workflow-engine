@@ -43,6 +43,7 @@
         "@workflow/contracts": "workspace:*",
         "@workflow/graph": "workspace:*",
         "@workflow/node-definitions": "workspace:*",
+        "@workflow/ui": "workspace:*",
         "@xyflow/react": "^13.1.0",
         "lucide-react": "^1.93.0",
         "next": "^16",
@@ -147,6 +148,16 @@
     },
     "packages/types": {
       "name": "@workflow/types",
+    },
+    "packages/ui": {
+      "name": "@workflow/ui",
+      "devDependencies": {
+        "@types/react": "^19",
+        "react": "^19",
+      },
+      "peerDependencies": {
+        "react": "^19",
+      },
     },
     "tests/integration": {
       "name": "@workflow/integration",
@@ -383,6 +394,8 @@
     "@workflow/queue": ["@workflow/queue@workspace:packages/queue"],
 
     "@workflow/types": ["@workflow/types@workspace:packages/types"],
+
+    "@workflow/ui": ["@workflow/ui@workspace:packages/ui"],
 
     "@workflow/web": ["@workflow/web@workspace:apps/web"],
 

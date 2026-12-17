@@ -1,32 +1,36 @@
 "use client";
+import type { SavedPlayground } from "@workflow/contracts";
+
+type EditorProps = { initial?: SavedPlayground; showHistory?: boolean };
+
 import { ReactFlowProvider } from "@xyflow/react";
-import { RunHistory } from "../executions/RunHistory";
-import { EditorHeader } from "./EditorHeader";
-import { EditorPanel } from "./EditorPanel";
+import { ExecutionHistory } from "../executions/components/ExecutionHistory";
+import { EditorPanel } from "./components/EditorPanel";
+import { WorkflowCanvas } from "./components/WorkflowCanvas";
+import { WorkflowHeader } from "./components/WorkflowHeader";
+import { useWorkflow } from "./hooks/useWorkflow";
 import styles from "./playground.module.css";
-import { useEditor } from "./useEditor";
-import { WorkflowCanvas } from "./WorkflowCanvas";
-export default function WorkflowEditor() {
+export default function WorkflowEditor(props: EditorProps) {
   return (
     <ReactFlowProvider>
-      <Editor />
+      <Editor {...props} />
     </ReactFlowProvider>
   );
 }
 
-function Editor() {
-  const editor = useEditor();
+function Editor({ initial, showHistory }: EditorProps) {
+  const editor = useWorkflow(initial, showHistory);
   const { history, version, setHistory, trackRun, busy } = editor;
   return (
     <main>
       {history && version && (
-        <RunHistory
+        <ExecutionHistory
           workflow={version}
           close={() => setHistory(false)}
           onNewRun={trackRun}
         />
       )}
-      <EditorHeader {...editor} />
+      <WorkflowHeader {...editor} />
       <div className={styles.layout} inert={busy}>
         <WorkflowCanvas {...editor} />
         <EditorPanel {...editor} />

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { type Draft, wire } from "./graph";
-import type { EditorSession } from "./session";
+import type { EditorSession } from "../store/editor.store";
+import { type Draft, wire } from "../utils/graph";
 export const storageKey = "workflow-playground-v1";
 export type LocalDraft = Draft & Partial<Omit<EditorSession, "preview">>;
 export function useAutoSave({
+  draftKey,
   ready,
   nodes,
   edges,
@@ -11,7 +12,8 @@ export function useAutoSave({
   version,
   dirty,
   runId,
-}: Draft & Omit<EditorSession, "preview"> & { ready: boolean }) {
+}: Draft &
+  Omit<EditorSession, "preview"> & { ready: boolean; draftKey: string }) {
   const [saved, setSaved] = useState(false);
   useEffect(() => {
     if (!ready) return;
@@ -31,12 +33,12 @@ export function useAutoSave({
       ),
     };
     try {
-      localStorage.setItem(storageKey, JSON.stringify(draft));
+      localStorage.setItem(draftKey, JSON.stringify(draft));
       setSaved(true);
     } catch {
       setSaved(false);
     }
-  }, [ready, nodes, edges, name, version, dirty, runId]);
+  }, [draftKey, ready, nodes, edges, name, version, dirty, runId]);
 
   return saved;
 }

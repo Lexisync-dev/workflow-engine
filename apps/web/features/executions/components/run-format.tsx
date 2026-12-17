@@ -1,4 +1,5 @@
-import styles from "./history.module.css";
+import { StatusBadge } from "@workflow/ui";
+import styles from "../history.module.css";
 
 export const timestamp = (date: string) =>
   new Date(date).toLocaleString(undefined, {
@@ -16,9 +17,5 @@ export function duration(start: string, end: string | null) {
 }
 
 export function Status({ status }: { status: string }) {
-  return (
-    <span className={styles.status} data-state={status}>
-      {status}
-    </span>
-  );
+  return <StatusBadge className={styles.status} status={status} />;
 }

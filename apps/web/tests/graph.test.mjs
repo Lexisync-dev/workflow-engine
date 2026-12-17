@@ -5,7 +5,7 @@ import {
   layout,
   step,
   wire,
-} from "../features/workflow-library/graph";
+} from "../features/workflow-library/utils/graph";
 
 const nodes = ["A", "B", "C"].map((id, i) => step(id, id, layout(i)));
 const edges = [wire("B", "C"), wire("C", "A")];

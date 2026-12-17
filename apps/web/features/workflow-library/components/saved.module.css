@@ -1,0 +1,36 @@
+.library {
+  max-width: 920px;
+  margin: auto;
+  padding: clamp(18px, 5vw, 54px);
+}
+.library header,
+.library li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.library ul {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+.library li {
+  padding: 18px;
+}
+.library li + li {
+  border-top: 1px solid var(--line);
+}
+.library a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.library li a:first-child {
+  color: var(--ink);
+}
+.library a:hover {
+  text-decoration: underline;
+}

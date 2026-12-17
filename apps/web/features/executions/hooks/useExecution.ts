@@ -1,8 +1,8 @@
 import type { PlaygroundResult } from "@workflow/contracts";
 import { useEffect, useState } from "react";
-import { runStatus } from "./actions";
+import { runStatus } from "../actions";
 
-export function useWorker(runId: string | null) {
+export function useExecution(runId: string | null) {
   const [snapshot, setSnapshot] = useState<{
     id: string;
     result: PlaygroundResult;

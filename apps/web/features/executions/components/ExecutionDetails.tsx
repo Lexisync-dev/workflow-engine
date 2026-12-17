@@ -1,12 +1,13 @@
 import type { RunDetail } from "@workflow/contracts";
-import { CircleStop, Play, RotateCcw } from "lucide-react";
+import { Play } from "lucide-react";
 import { useState } from "react";
-import { catalog } from "../../lib/node-catalog";
-import styles from "./history.module.css";
-import { NodeData } from "./NodeData";
+import { catalog } from "../../../lib/node-catalog";
+import styles from "../history.module.css";
+import { ExecutionActions } from "./ExecutionActions";
+import { NodeExecutionDetails } from "./NodeExecutionDetails";
 import { RerunForm } from "./RerunForm";
 import { duration, Status, timestamp } from "./run-format";
-export function Inspector({
+export function ExecutionDetails({
   run,
   retry,
   rerun,
@@ -70,51 +71,7 @@ export function Inspector({
           </div>
         )}
         {run.errorMessage && <p role="alert">{run.errorMessage}</p>}
-        {run.failedNode && (
-          <div className={styles.retry}>
-            <button
-              className="primary"
-              type="button"
-              disabled={busy}
-              onClick={retry}
-            >
-              <RotateCcw size={15} />
-              Retry from failed node
-            </button>
-            <small>
-              Starts at{" "}
-              <strong>
-                {run.nodes.find((n) => n.id === run.failedNode)?.label ||
-                  run.failedNode}
-              </strong>{" "}
-              using version {run.versionNo} and its saved inputs. Successful
-              outputs are reused.
-            </small>
-          </div>
-        )}
-        {(run.status === "queued" || run.status === "running") && (
-          <div className={styles.retry}>
-            <button
-              type="button"
-              className="destructive"
-              disabled={busy}
-              onClick={cancel}
-            >
-              <CircleStop size={16} />
-              Cancel run
-            </button>
-            {run.status === "queued" && (
-              <button
-                className="outline"
-                disabled={busy}
-                type="button"
-                onClick={retry}
-              >
-                Retry delivery
-              </button>
-            )}
-          </div>
-        )}
+        <ExecutionActions {...{ run, cancel, retry, busy }} />
       </div>
       <div className={styles.nodes}>
         <h4>Nodes</h4>
@@ -143,7 +100,7 @@ export function Inspector({
           );
         })}
       </div>
-      {node && <NodeData key={node.id} node={node} run={run} />}
+      {node && <NodeExecutionDetails key={node.id} node={node} run={run} />}
     </div>
   );
 }

@@ -9,7 +9,7 @@ import {
   Sparkles,
   Tags,
 } from "lucide-react";
-import type { Step } from "./graph";
+import type { Step } from "../utils/graph";
 
 export const templates = [
   {

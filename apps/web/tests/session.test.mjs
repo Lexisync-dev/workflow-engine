@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import {
   initialSession,
   sessionReducer,
-} from "../features/workflow-editor/session";
+} from "../features/workflow-editor/store/editor.store";
 
 const version = {
   id: "w",

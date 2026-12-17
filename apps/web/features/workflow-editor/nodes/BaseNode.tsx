@@ -1,9 +1,10 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { CheckCircle2 } from "lucide-react";
-import { catalog, detail, ports, type Tile } from "./graph";
-import styles from "./playground.module.css";
+import styles from "../playground.module.css";
+import { catalog, detail, type Tile } from "../utils/graph";
+import { NodeHandle } from "./NodeHandle";
 
-export function StepTile({ data }: NodeProps<Tile>) {
+export function BaseNode({ data }: NodeProps<Tile>) {
   const { kind, label, vertical, status, active } = data;
   const { icon: Icon, color } = catalog[kind];
   return (
@@ -26,25 +27,7 @@ export function StepTile({ data }: NodeProps<Tile>) {
       {status === "succeeded" && (
         <CheckCircle2 className={styles.check} size={18} />
       )}
-      {ports(kind).map((port, i) => {
-        const offset = kind === "condition" ? (i ? "76%" : "24%") : "50%";
-        return (
-          <Handle
-            type="source"
-            id={port}
-            key={port}
-            position={vertical ? Position.Bottom : Position.Right}
-            aria-label={`${label} ${port}`}
-            style={{ [vertical ? "left" : "top"]: offset }}
-          >
-            {kind === "condition" && (
-              <span className={vertical ? styles.below : styles.side}>
-                {port}
-              </span>
-            )}
-          </Handle>
-        );
-      })}
+      <NodeHandle {...{ kind, vertical, label }} />
     </div>
   );
 }

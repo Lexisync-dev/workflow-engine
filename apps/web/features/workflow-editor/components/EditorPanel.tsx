@@ -1,7 +1,7 @@
-import { catalog, kinds } from "./graph";
+import type { EditorState } from "../hooks/useWorkflow";
+import styles from "../playground.module.css";
 import { NodeInspector } from "./NodeInspector";
-import styles from "./playground.module.css";
-import type { EditorState } from "./useEditor";
+import { NodePalette } from "./NodePalette";
 export function EditorPanel(editor: EditorState) {
   const {
     nodes,
@@ -19,31 +19,7 @@ export function EditorPanel(editor: EditorState) {
   } = editor;
   return (
     <div className={styles.panel}>
-      <div>
-        <h2>Add node</h2>
-        <div className={styles.palette}>
-          {kinds.map((k) => {
-            const { icon: Icon, name, color } = catalog[k];
-            return (
-              <button
-                key={k}
-                type="button"
-                className="outline"
-                disabled={
-                  nodes.length >= 40 ||
-                  (k === "manual" &&
-                    nodes.some((n) => n.data.kind === "manual"))
-                }
-                onClick={() => add(k)}
-              >
-                <Icon size={17} color={color} />
-                {name}
-              </button>
-            );
-          })}
-        </div>
-        <p>Drag between ports or select a node to connect it below.</p>
-      </div>
+      <NodePalette nodes={nodes} add={add} />{" "}
       {worker.offline && (
         <p role="alert">Run status unavailable. Reconnecting…</p>
       )}

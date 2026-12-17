@@ -1,7 +1,7 @@
 import type { RunDetail } from "@workflow/contracts";
 import { Play } from "lucide-react";
 import { useState } from "react";
-import styles from "./history.module.css";
+import styles from "../history.module.css";
 
 export function RerunForm({
   run,

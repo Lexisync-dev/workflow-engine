@@ -1,9 +1,9 @@
 import type { NodeProperty } from "@workflow/node-definitions";
-import { Trash2, Unplug } from "lucide-react";
-import { canConnect, catalog, ports } from "./graph";
-import styles from "./playground.module.css";
-
-import type { EditorState } from "./useEditor";
+import { Trash2 } from "lucide-react";
+import type { EditorState } from "../hooks/useWorkflow";
+import styles from "../playground.module.css";
+import { catalog } from "../utils/graph";
+import { ConnectionEditor } from "./ConnectionEditor";
 
 export function NodeInspector({
   nodes,
@@ -87,46 +87,9 @@ export function NodeInspector({
               )}
             </label>
           ))}
-          {ports(kind).map((port) => {
-            const choices = nodes.filter((n) =>
-              canConnect(nodes, edges, selected, n.id, port),
-            );
-            return (
-              <label key={port}>
-                Connect {port === "out" ? "output" : port} to
-                <select
-                  value=""
-                  onChange={(e) => connect(selected, e.target.value, port)}
-                >
-                  <option value="">
-                    {choices.length
-                      ? "Choose a node…"
-                      : "Add another node first"}
-                  </option>
-                  {choices.map((n) => (
-                    <option key={n.id} value={n.id}>
-                      {label(n.id)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            );
-          })}
-          {edges
-            .filter((e) => e.source === selected || e.target === selected)
-            .map((e) => (
-              <button
-                type="button"
-                key={e.id}
-                onClick={() => removeEdge(e.id)}
-                title="Remove connection"
-              >
-                <span>
-                  {label(e.source)} ({e.sourceHandle}) → {label(e.target)}
-                </span>
-                <Unplug size={15} />
-              </button>
-            ))}
+          <ConnectionEditor
+            {...{ nodes, edges, selected, kind, connect, label, removeEdge }}
+          />{" "}
         </section>
       )}
     </>

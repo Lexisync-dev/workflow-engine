@@ -1,5 +1,5 @@
 import { listWorkflows } from "../features/workflow-library/actions";
-import { Builder } from "../features/workflow-library/library";
+import { Builder } from "../features/workflow-library/components/WorkflowLibrary";
 
 export const dynamic = "force-dynamic";
 

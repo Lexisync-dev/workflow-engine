@@ -1,29 +1,34 @@
-import type { PlaygroundEntry, PlaygroundKind } from "@workflow/contracts";
+import type {
+  PlaygroundEntry,
+  PlaygroundKind,
+  SavedPlayground,
+} from "@workflow/contracts";
 import {
   type Edge,
   useEdgesState,
   useNodesState,
   useReactFlow,
 } from "@xyflow/react";
+import { useRouter } from "next/navigation";
 import { useEffect, useReducer, useState } from "react";
-import { enqueue, executeGraph, retryDelivery } from "../executions/actions";
-import { useWorker } from "../executions/use-worker";
-import { library, openWorkflow, publishDraft, saveDraft } from "./actions";
+import { enqueue, executeGraph, retryDelivery } from "../../executions/actions";
+import { useExecution } from "../../executions/hooks/useExecution";
+import { library, openWorkflow, publishDraft, saveDraft } from "../actions";
+import { initialSession, sessionReducer } from "../store/editor.store";
 import {
-  canConnect,
   catalog,
-  type Draft,
   example,
   serialize,
   type Tile,
   tile,
   wire,
-} from "./graph";
-import { initialSession, sessionReducer } from "./session";
-
+} from "../utils/graph";
 import { type LocalDraft, storageKey, useAutoSave } from "./useAutoSave";
+import { useConnections } from "./useConnections";
 export const fitOptions = { padding: "7%" as const, maxZoom: 1.12 };
-export function useEditor() {
+export function useWorkflow(initial?: SavedPlayground, showHistory = false) {
+  const router = useRouter();
+  const draftKey = initial ? `${storageKey}:${initial.id}` : storageKey;
   const flow = useReactFlow<Tile>();
   const [nodes, setNodes, onNodesChange] = useNodesState<Tile>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
@@ -32,10 +37,10 @@ export function useEditor() {
     sessionReducer,
     initialSession,
   );
-  const worker = useWorker(runId);
+  const worker = useExecution(runId);
   const [entries, setEntries] = useState<PlaygroundEntry[]>([]);
   const result = runId ? worker.result : preview;
-  const [history, setHistory] = useState(false);
+  const [history, setHistory] = useState(showHistory);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
@@ -52,12 +57,15 @@ export function useEditor() {
     const sync = () => setVertical(media.matches);
     sync();
     media.addEventListener("change", sync);
-    let draft: LocalDraft = example(media.matches);
+    let draft: LocalDraft = initial
+      ? fromSaved(initial)
+      : example(media.matches);
     try {
-      const text = localStorage.getItem(storageKey);
+      const text = localStorage.getItem(draftKey);
       if (text) {
-        const value = JSON.parse(text) as Draft;
+        const value = JSON.parse(text) as LocalDraft;
         if (
+          (!initial || (value.version?.id === initial.id && value.dirty)) &&
           Array.isArray(value.nodes) &&
           Array.isArray(value.edges) &&
           value.nodes.every((n) => Object.hasOwn(catalog, n.data.kind))
@@ -77,9 +85,10 @@ export function useEditor() {
     select(draft.nodes[0]?.id ?? "");
     setReady(true);
     return () => media.removeEventListener("change", sync);
-  }, [setNodes, setEdges]);
+  }, [setNodes, setEdges, initial, draftKey]);
 
   const saved = useAutoSave({
+    draftKey,
     ready,
     nodes,
     edges,
@@ -146,30 +155,19 @@ export function useEditor() {
     );
     changed();
   }
-  function connect(source: string, target: string, port: string) {
-    if (edges.length >= 80) {
-      setError("Use up to 80 connections.");
-      return;
-    }
-    if (!canConnect(nodes, edges, source, target, port)) {
-      setError(
-        "Choose an unused input and avoid loops. Use Merge for multiple inputs.",
-      );
-      return;
-    }
-    setEdges((prev) => [...prev, wire(source, target, port)]);
-    changed();
-  }
+  const { connect, removeEdge } = useConnections(
+    nodes,
+    edges,
+    setEdges,
+    changed,
+    setError,
+  );
   function removeNode() {
     setNodes((prev) => prev.filter((n) => n.id !== selected));
     setEdges((prev) =>
       prev.filter((e) => e.source !== selected && e.target !== selected),
     );
     select("");
-    changed();
-  }
-  function removeEdge(id: string) {
-    setEdges((prev) => prev.filter((e) => e.id !== id));
     changed();
   }
   async function perform(action: () => Promise<void>) {
@@ -194,23 +192,21 @@ export function useEditor() {
         ))
     )
       return;
+    if (initial && initial.id !== id) {
+      router.push(`/workflows/${id}`);
+      return;
+    }
     await perform(async () => {
       const response = await openWorkflow(id);
       if ("error" in response) {
         setError(response.error);
         return;
       }
-      const { nodes, edges, runId, ...info } = response;
-      setNodes(
-        nodes.map(({ kind, id, x, y, label, config }) => {
-          const n = tile(kind, id, x, y, label);
-          n.data.config = config;
-          return n;
-        }),
-      );
-      setEdges(edges.map((e) => wire(e.source, e.target, e.sourcePort)));
-      select(nodes[0]?.id ?? "");
-      dispatch({ type: "saved", version: info, runId });
+      const draft = fromSaved(response);
+      setNodes(draft.nodes);
+      setEdges(draft.edges);
+      select(draft.nodes[0]?.id ?? "");
+      dispatch({ type: "restore", draft });
       fit();
     });
   }
@@ -359,4 +355,24 @@ export function useEditor() {
     },
   };
 }
-export type EditorState = ReturnType<typeof useEditor>;
+export type EditorState = ReturnType<typeof useWorkflow>;
+
+function fromSaved({
+  nodes,
+  edges,
+  runId,
+  ...version
+}: SavedPlayground): LocalDraft {
+  return {
+    name: version.name,
+    version,
+    dirty: false,
+    runId,
+    nodes: nodes.map(({ kind, id, x, y, label, config }) => {
+      const n = tile(kind, id, x, y, label);
+      n.data.config = config;
+      return n;
+    }),
+    edges: edges.map((e) => wire(e.source, e.target, e.sourcePort)),
+  };
+}

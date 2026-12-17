@@ -1,11 +1,11 @@
-import { ArrowLeft, Play } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { library } from "./actions";
-import styles from "./playground.module.css";
+import { library } from "../actions";
+import type { EditorState } from "../hooks/useWorkflow";
+import styles from "../playground.module.css";
+import { EditorToolbar } from "./EditorToolbar";
 
-import type { EditorState } from "./useEditor";
-
-export function EditorHeader({
+export function WorkflowHeader({
   nodes,
   name,
   rename,
@@ -91,40 +91,22 @@ export function EditorHeader({
           </option>
         ))}
       </select>
-      <div className={styles.actions}>
-        <button
-          type="button"
-          disabled={!ready || busy || !dirty || !name.trim()}
-          className="outline"
-          onClick={() => void perform(persist)}
-        >
-          Save
-        </button>
-        <button
-          type="button"
-          disabled={busy || dirty || !version || version.published}
-          className="outline"
-          onClick={() => void perform(publish)}
-        >
-          Publish
-        </button>
-        <button
-          type="button"
-          disabled={busy || !nodes.length || worker.pending}
-          onClick={run}
-        >
-          Test workflow
-        </button>
-        <button
-          type="button"
-          className="primary"
-          disabled={busy || dirty || !version?.published || worker.pending}
-          onClick={() => void perform(execute)}
-        >
-          <Play size={15} fill="currentColor" />
-          {worker.pending ? "Running…" : "Run workflow"}
-        </button>
-      </div>
+      <EditorToolbar
+        {...{
+          nodes,
+          name,
+          busy,
+          ready,
+          dirty,
+          version,
+          worker,
+          perform,
+          persist,
+          publish,
+          execute,
+          run,
+        }}
+      />
     </div>
   );
 }

@@ -1,10 +1,16 @@
 import type { NodeHistory, RunDetail } from "@workflow/contracts";
 import { useState } from "react";
-import { catalog } from "../../lib/node-catalog";
-import styles from "./history.module.css";
+import { catalog } from "../../../lib/node-catalog";
+import styles from "../history.module.css";
 
 import { duration, Status } from "./run-format";
-export function NodeData({ node, run }: { node: NodeHistory; run: RunDetail }) {
+export function NodeExecutionDetails({
+  node,
+  run,
+}: {
+  node: NodeHistory;
+  run: RunDetail;
+}) {
   const [number, setNumber] = useState<number>();
   const attempt =
     node.attempts.find((a) => a.attempt === number) ?? node.attempts.at(-1);

@@ -1,4 +1,5 @@
 import type { ApiError } from "@workflow/contracts";
+import { apiError, unavailable } from "./errors";
 export async function request<T>(
   path: string,
   method = "GET",
@@ -19,13 +20,9 @@ export async function request<T>(
       },
     );
     if (response.ok) return await response.json();
-    if ([400, 404, 409, 413, 503].includes(response.status))
-      return { error: String((await response.json()).message) };
+    return await apiError(response);
   } catch {}
-  return {
-    error:
-      "Could not reach the playground API. Check the connection and reopen the workflow to verify its status.",
-  };
+  return unavailable;
 }
 
 export function key(id: string) {

@@ -3,8 +3,7 @@ import type {
   RunDetail,
   RunSummary,
 } from "@workflow/contracts";
-import { History, RefreshCw, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   cancelRun,
   inspectRun,
@@ -12,20 +11,11 @@ import {
   rerunWorkflow,
   retryDelivery,
   retryFailedRun,
-} from "./actions";
-import styles from "./history.module.css";
-import { Inspector } from "./Inspector";
-import { duration, Status, timestamp } from "./run-format";
-export function RunHistory({
-  workflow,
-  close,
-  onNewRun,
-}: {
-  workflow: PlaygroundEntry;
-  close: () => void;
-  onNewRun: (id: string, version: number) => void;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
+} from "../actions";
+export function useExecutionHistory(
+  workflow: PlaygroundEntry,
+  onNewRun: (id: string, version: number) => void,
+) {
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [pageRequest, setPageRequest] = useState<{
@@ -94,9 +84,6 @@ export function RunHistory({
   }
   const [detailError, setDetailError] = useState("");
   useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-  useEffect(() => {
     let cancelled = false;
     setBusy(true);
     setError("");
@@ -155,101 +142,20 @@ export function RunHistory({
       clearTimeout(timer);
     };
   }, [workflow.id, id, sending]);
-  return (
-    <dialog
-      className={styles.dialog}
-      ref={dialog}
-      onClose={close}
-      aria-labelledby="history-title"
-    >
-      <header>
-        <History size={21} />
-        <div>
-          <h2 id="history-title">Execution history</h2>
-          <small>{workflow.name}</small>
-        </div>
-        <button
-          type="button"
-          aria-label="Refresh history"
-          disabled={busy || sending}
-          onClick={() => {
-            setActionError("");
-            select("");
-            setPageRequest({});
-          }}
-        >
-          <RefreshCw size={17} />
-        </button>
-        <button
-          type="button"
-          aria-label="Close history"
-          onClick={() => dialog.current?.close()}
-        >
-          <X size={20} />
-        </button>
-      </header>
-      {error && <p role="alert">{error}</p>}
-      {actionError && <p role="alert">{actionError}</p>}
-      {!runs.length ? (
-        <p className={styles.empty}>
-          {busy
-            ? "Loading runs…"
-            : error
-              ? "Refresh to try again."
-              : "No worker runs yet. Publish and run this workflow to record its first execution."}
-        </p>
-      ) : (
-        <div className={styles.body}>
-          <div className={styles.runs}>
-            {runs.map((r) => (
-              <button
-                type="button"
-                key={r.id}
-                aria-pressed={r.id === id}
-                disabled={sending}
-                onClick={() => {
-                  setActionError("");
-                  select(r.id);
-                }}
-              >
-                <div className={styles.line}>
-                  <Status status={r.status} />
-                  <small>v{r.versionNo}</small>
-                </div>
-                <strong>{timestamp(r.queuedAt)}</strong>
-                <small>
-                  {r.retryOf ? "Retry · " : r.rerunOf ? "Rerun · " : ""}
-                  {r.id.slice(0, 8)} · {duration(r.queuedAt, r.finishedAt)}
-                </small>
-              </button>
-            ))}
-            {next && (
-              <button
-                type="button"
-                className="outline"
-                disabled={busy || sending}
-                onClick={() => setPageRequest({ before: next })}
-              >
-                {busy ? "Loading…" : "Load older runs"}
-              </button>
-            )}
-          </div>
-          {detailError ? (
-            <p role="alert">{detailError}</p>
-          ) : detail?.id === id ? (
-            <Inspector
-              key={id}
-              run={detail}
-              retry={() => void start("retry")}
-              rerun={(text) => void start("rerun", text)}
-              cancel={cancel}
-              busy={sending || busy}
-            />
-          ) : (
-            <p className={styles.empty}>Loading run…</p>
-          )}
-        </div>
-      )}
-    </dialog>
-  );
+  return {
+    runs,
+    next,
+    setPageRequest,
+    busy,
+    error,
+    id,
+    select,
+    detail,
+    sending,
+    actionError,
+    setActionError,
+    cancel,
+    start,
+    detailError,
+  };
 }

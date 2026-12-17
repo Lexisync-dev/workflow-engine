@@ -32,9 +32,10 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { changeWorkflow } from "./actions";
-import { canLink, chain, layout, type Step, step, wire } from "./graph";
-import { PromptNode, templates } from "./steps";
+import { changeWorkflow } from "../actions";
+import { useUnsavedChanges } from "../hooks/useUnsavedChanges";
+import { canLink, chain, layout, type Step, step, wire } from "../utils/graph";
+import { PromptNode, templates } from "./Steps";
 
 const nodeTypes = { step: PromptNode };
 const edgeOptions = {
@@ -106,16 +107,7 @@ function Canvas({ workflows }: { workflows: Workflow[] | null }) {
   useEffect(() => {
     if (modal) dialog.current?.showModal();
   }, [modal]);
-  useEffect(() => {
-    if (!dirty) return;
-    function warn(event: BeforeUnloadEvent) {
-      event.preventDefault();
-      event.returnValue = true;
-    }
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
-
+  useUnsavedChanges(dirty);
   function open(value: Modal | null) {
     setError("");
     setModal(value);
