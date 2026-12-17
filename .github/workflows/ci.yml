@@ -68,6 +68,9 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Check workspace boundaries
+        run: bun run check:boundaries
+
       - name: Check formatting and lint
         run: bun run lint
 
@@ -80,5 +83,8 @@ jobs:
       - name: Test FSM, graph, engine, editor, API and PostgreSQL migrations
         run: bun run test
 
-      - name: Build API and web app
+      - name: Build API, worker and web app
         run: bun run build
+
+      - name: Build production images
+        run: docker compose build api worker web

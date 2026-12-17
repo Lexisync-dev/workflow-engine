@@ -1,0 +1,21 @@
+{
+  "name": "@workflow/orchestrator",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@workflow/config": "workspace:*",
+    "@workflow/engine": "workspace:*",
+    "@workflow/database": "workspace:*",
+    "@workflow/nodes": "workspace:*",
+    "typeorm": "^1.1.4"
+  },
+  "devDependencies": {
+    "@types/bun": "^1",
+    "@types/node": "^24"
+  }
+}

@@ -1,0 +1,161 @@
+import { NotFoundException } from "@nestjs/common";
+import type {
+  NodeHistory,
+  RunDetail,
+  RunPage,
+  RunSummary,
+} from "@workflow/contracts";
+import {
+  localPlayground,
+  NodeAttemptEntity,
+  readGraph,
+  reusedAttempts,
+  WorkflowEntity,
+  WorkflowRunEntity,
+} from "@workflow/database";
+import { DirectedGraph } from "@workflow/graph";
+import type { EntityManager } from "typeorm";
+
+import { triggerInput } from "../../workflows/workflow.validation";
+import { failedNode } from "./retry.service";
+
+function summary(run: WorkflowRunEntity): RunSummary {
+  return {
+    id: run.id,
+    rerunOf: run.rerunOf,
+    retryOf: run.retryOf,
+    retryNode: run.retryNode,
+    versionNo: run.version.versionNo,
+    status: run.status,
+    queuedAt: run.queuedAt.toISOString(),
+    startedAt: run.startedAt?.toISOString() ?? null,
+    finishedAt: run.finishedAt?.toISOString() ?? null,
+  };
+}
+
+export async function runPage(
+  m: EntityManager,
+  workflowId: string,
+  before?: string,
+): Promise<RunPage> {
+  if (
+    !(await m.existsBy(WorkflowEntity, { id: workflowId, ...localPlayground }))
+  )
+    throw new NotFoundException("Workflow not found.");
+  const query = m
+    .createQueryBuilder(WorkflowRunEntity, "r")
+    .innerJoin("r.version", "v")
+    .select([
+      "r.id",
+      "r.rerunOf",
+      "r.retryOf",
+      "r.retryNode",
+      "r.status",
+      "r.queuedAt",
+      "r.startedAt",
+      "r.finishedAt",
+      "v.id",
+      "v.versionNo",
+    ])
+    .where("v.workflow_id = :workflowId", { workflowId })
+    .orderBy("r.queued_at", "DESC")
+    .addOrderBy("r.id", "DESC")
+    .limit(21);
+  // Compare the original timestamps in PostgreSQL to retain microsecond precision.
+  if (before)
+    query.andWhere(
+      `(r.queued_at,r.id) < (
+ SELECT older.queued_at,older.id FROM workflow_runs older
+ JOIN workflow_versions ov ON ov.id=older.version_id
+ WHERE older.id=:before AND ov.workflow_id=:workflowId)`,
+      { before },
+    );
+  const page = await query.getMany();
+  return {
+    runs: page.slice(0, 20).map(summary),
+    next: page.length > 20 ? page[19].id : null,
+  };
+}
+
+export async function inspectRun(
+  m: EntityManager,
+  workflowId: string,
+  id: string,
+): Promise<RunDetail> {
+  const run = await m.findOne(WorkflowRunEntity, {
+    where: {
+      id,
+      version: { workflow: { ...localPlayground, id: workflowId } },
+    },
+    relations: { version: true },
+  });
+  if (!run) throw new NotFoundException("Run not found.");
+  const graph = await readGraph(m, run.versionId);
+  const input = triggerInput(
+    run,
+    graph.nodes.find((n) => n.kind === "manual")?.config.json,
+  );
+  const attempts = await m.find(NodeAttemptEntity, {
+    where: { runId: id },
+    order: { attempt: "ASC" },
+  });
+  attempts.push(...(await reusedAttempts(m, run)));
+  const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+  const order = new DirectedGraph(
+    [...byId.keys()],
+    graph.edges,
+  ).topologicalSort();
+  const incoming = new Map<string, NodeHistory["inputs"]>();
+  // Published graphs are immutable. Follow the same active ports and source
+  // order as ExecutionPlan, including runs saved before the inspector existed.
+  const nodes = order.map((nodeId) => {
+    const node = byId.get(nodeId);
+    if (!node) throw new Error("Missing published node.");
+    const history = attempts.filter((a) => a.nodeKey === nodeId);
+    const inputs: NodeHistory["inputs"] = history.length
+      ? (incoming.get(nodeId) ?? [])
+      : [];
+    if (history.length && node.kind === "manual") {
+      inputs.push({
+        source: null,
+        sourcePort: "trigger",
+        value: input,
+      });
+    }
+    const output = history.find((a) => a.status === "succeeded")?.output;
+    if (output)
+      for (const edge of graph.edges) {
+        if (edge.source !== nodeId || !Object.hasOwn(output, edge.sourcePort))
+          continue;
+        const values = incoming.get(edge.target) ?? [];
+        values.push({
+          source: nodeId,
+          sourcePort: edge.sourcePort,
+          value: output[edge.sourcePort],
+        });
+        incoming.set(edge.target, values);
+      }
+    return {
+      id: nodeId,
+      reusedFrom: history.find((a) => a.runId !== id)?.runId ?? null,
+      label: node.label,
+      kind: node.kind,
+      inputs,
+      attempts: history.map((a) => ({
+        attempt: a.attempt,
+        status: a.status,
+        startedAt: a.startedAt.toISOString(),
+        finishedAt: a.finishedAt?.toISOString() ?? null,
+        errorMessage: a.errorMessage,
+        output: a.output,
+      })),
+    };
+  });
+  return {
+    ...summary(run),
+    input,
+    failedNode: await failedNode(m, run),
+    errorMessage: run.errorMessage,
+    nodes,
+  };
+}

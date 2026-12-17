@@ -4,5 +4,11 @@
   "types": "./src/index.ts",
   "scripts": {
     "typecheck": "tsc --noEmit"
-  }
+  },
+  "dependencies": {
+    "@workflow/types": "workspace:*",
+    "zod": "4"
+  },
+  "main": "./src/index.ts",
+  "type": "module"
 }

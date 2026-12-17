@@ -1,0 +1,13 @@
+export type PlaygroundKind =
+  "manual" | "set" | "math" | "condition" | "merge" | "output";
+
+export interface PlaygroundNode {
+  id: string;
+  kind: PlaygroundKind;
+  config: Record<string, string>;
+}
+export type WorkflowNode = PlaygroundNode & {
+  label: string;
+  x: number;
+  y: number;
+};

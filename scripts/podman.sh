@@ -14,8 +14,8 @@ compose() {
 }
 
 build_images() {
-  for target in api web; do
-    podman --remote build --layers --target "$target" -t "localhost/workflow-engine-$target:latest" .
+  for target in api worker web; do
+    podman --remote build --layers -f "infrastructure/containers/$target.Dockerfile" --target "$target" -t "localhost/workflow-engine-$target:latest" .
   done
 }
 

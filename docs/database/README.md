@@ -1,6 +1,6 @@
 # PostgreSQL design for Workflow Engine
 
-TypeORM maps ten application tables. The [connection options](../../apps/api/src/database/options.ts) register the [workspace entities](../../apps/api/src/database/workspace.entity.ts), [workflow graph](../../apps/api/src/workflows/workflow.entity.ts) and [execution history](../../apps/api/src/workflows/run.entity.ts). The [graph migration](../../apps/api/src/database/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
+The seven TypeORM migrations create eleven application tables. Ten have entity mappings. The retry service queries `reused_node_outputs` directly. The [connection options](../../packages/database/src/options.ts) register the [workspace entities](../../packages/database/src/entities/workspace.entity.ts), [workflow graph](../../packages/database/src/entities/workflow.entity.ts) and [execution history](../../packages/database/src/entities/workflow-run.entity.ts). The [graph migration](../../packages/database/src/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
 
 ## Relationships
 
@@ -17,6 +17,8 @@ erDiagram
     workflow_runs ||--o{ workflow_run_transitions : tracks
     workflow_runs ||--o{ node_attempts : records
     workflow_nodes ||--o{ node_attempts : identifies
+    workflow_runs ||--o{ reused_node_outputs : reuses
+    node_attempts ||--o{ reused_node_outputs : supplies
 ```
 
 | Table                    | Purpose                                                 | Key decision                                                                     |
@@ -26,26 +28,26 @@ erDiagram
 | workspace_members        | Membership and role                                     | One role per user per workspace.                                                 |
 | workflows                | Stable identity, title, description and archive time    | Keep existing text IDs and API timestamps.                                       |
 | workflow_versions        | Draft or published definition                           | Unique version number per workflow and at most one draft.                        |
-| workflow_nodes           | Prompt, condition or tool and canvas position           | A node key is local to a version. Store type-specific settings in JSONB.         |
+| workflow_nodes           | Node configuration and canvas position                  | A node key is local to a version. Store type-specific settings in JSONB.         |
 | workflow_edges           | Connections between named ports                         | Both endpoints must belong to the same version.                                  |
 | workflow_runs            | One invocation, its input, result and timing            | Only published versions can run.                                                 |
 | workflow_run_transitions | Status changes for a run                                | Read in sequence order. Deleting a run deletes its history.                      |
 | node_attempts            | One attempt at a node, including model usage and errors | Retries increment the attempt number. The node must belong to the run's version. |
+| reused_node_outputs      | Retry provenance                                        | Each reused output references a specific source attempt.                         |
 
 ## Run history
 
-The [migration](../../apps/api/src/database/migrations/1797456000000-run-transitions.ts) adds [workflow_run_transitions](../../apps/api/src/workflows/run-transition.entity.ts). Each row stores the previous and next `run_status`, event name, JSONB metadata and event time. The database assigns a sequence to order events even when timestamps match. Initial queuing and changes made before migration have no history rows.
+The [migration](../../packages/database/src/migrations/1797456000000-run-transitions.ts) adds [workflow_run_transitions](../../packages/database/src/entities/run-transition.entity.ts). Each row stores the previous and next `run_status`, event name, JSONB metadata and event time. The database assigns a sequence to order events even when timestamps match. Initial queuing and changes made before migration have no history rows.
 
-Use [RunTransitionsService](../../apps/api/src/workflows/run-transitions.service.ts) to change a run. The service delegates to the [engine runtime](../../packages/engine/src/runtime.ts), which applies `@workflow/fsm`. The [TypeORM store](../../apps/api/src/workflows/typeorm-execution-store.ts) locks the run and commits the run, attempt and history changes together. Direct SQL or repository updates bypass history.
+Use [RunTransitionsService](../../apps/api/src/modules/executions/services/run-transitions.service.ts) to change a run. The service delegates to the [orchestrator](../../packages/orchestrator/src/orchestrator.ts) and [engine runtime](../../packages/engine/src/core/workflow-runtime.ts), which applies `@workflow/fsm`. The [TypeORM store](../../packages/database/src/adapters/typeorm-execution-store.ts) locks the run and commits the run, attempt and history changes together. Direct SQL or repository updates bypass history.
 
 ```ts
-await transitions.transition(runId, "start", { worker: "worker-1" });
 const history = await transitions.history(runId);
 ```
 
 ## Worker leases
 
-The [lease migration](../../apps/api/src/database/migrations/1797460000000-worker-leases.ts) adds `worker_token`, `lease_until` and `recovery_count` to `workflow_runs`. An index covers leased runs by expiration. Unleased rows have a null token and deadline. The worker checks ownership under the row lock before each attempt write. Terminal transitions clear both lease fields.
+The [lease migration](../../packages/database/src/migrations/1797460000000-worker-leases.ts) adds `worker_token`, `lease_until` and `recovery_count` to `workflow_runs`. An index covers leased runs by expiration. Unleased rows have a null token and deadline. The worker checks ownership under the row lock before each attempt write. Terminal transitions clear both lease fields.
 
 A takeover keeps the existing `running` state and original start time. The recovery count and interrupted attempts record the takeover. Use this query to find worker runs awaiting recovery.
 
@@ -58,34 +60,34 @@ ORDER BY lease_until;
 
 ## Graph publication and worker lifecycle
 
-1. An editor saves a two-prompt draft. Its nodes are `step-1` and `step-2`, connected from `out` to `in`. Coordinates control presentation. Edges control execution.
+1. An editor saves a two-node draft. Its nodes are `step-1` and `step-2`, connected from `out` to `in`. Coordinates control presentation. Edges control execution.
 2. Publishing locks the workflow row, validates the graph and sets `published_at` in one transaction. Saving edits after publication writes the submitted graph to a new draft. Earlier runs continue to reference the original version.
-3. A worker claims a queued run and records a new attempt for every retry. For example, two attempts at the second prompt produce two rows with the same run ID and node key.
+3. A worker claims a queued run and records a new attempt for every retry. For example, two attempts at the second node produce two rows with the same run ID and node key.
 4. Archive workflows with history. A foreign key prevents removal of a version with runs. Define a retention policy before allowing permanent deletion.
 
 ## Current API
 
-The API serves active workflows from one local workspace. No account is automatically granted ownership. Membership records provide the data model for future authorization. Anyone with network access can still change local drafts.
+The API serves active workflows from one local workspace. Production access uses write and read-only credentials. Membership rows are reserved for future multi-user authorization.
 
-The [playground migration](../../apps/api/src/database/migrations/1797470000000-playground.ts) marks existing workflows as `is_playground = false`. Playground graphs store labels alongside the existing node coordinates. The [playground API](../../apps/api/src/workflows/saved-playground.controller.ts) scopes requests to active playground workflows in the local workspace. Updates and publication check `revision` under a row lock and increment it on success. A stale revision returns HTTP 409. Worker jobs reference an immutable published version through the run ID.
+The [playground migration](../../packages/database/src/migrations/1797470000000-playground.ts) marks existing workflows as `is_playground = false`. Playground graphs store labels alongside the existing node coordinates. The [playground API](../../apps/api/src/modules/workflows/workflows.controller.ts) scopes requests to active playground workflows in the local workspace. Updates and publication check `revision` under a row lock and increment it on success. A stale revision returns HTTP 409. Worker jobs reference an immutable published version through the run ID.
 
-The prompt editor excludes playground workflows and reads the draft or the latest published version. It maps a chain of prompt nodes named `step-1`, `step-2` and so on to the existing `steps` response. It checks connections and configuration before writing. Other graphs are omitted from the linear library and return HTTP 409 when accessed directly. Draft writes lock the parent workflow and update the graph in a transaction. Workflows with published versions cannot be deleted through this API.
-
-PostgreSQL enforces one draft per workflow, same-version connections, published-only runs and attempt ownership. Triggers prevent changes to published graph definitions. The execution engine checks for cycles before calling a node handler. See [distributed execution](../../README.md#distributed-execution-with-bullmq) for worker delivery and recovery. Authentication and data retention policies remain future work.
+PostgreSQL enforces one draft per workflow, same-version connections, published-only runs and attempt ownership. Triggers prevent changes to published graph definitions. The execution engine checks for cycles before calling a node handler. See [distributed execution](../../README.md#distributed-execution-with-bullmq) for worker delivery and recovery. See the [API access guide](../../apps/api/docs.md).
 
 ## Upgrade
 
-1. Stop the old API and back up PostgreSQL before running the updated API or SQLite importer. Both run migrations on initialization. The previous API requires the old `steps` column.
+1. Stop the old API and back up PostgreSQL before running the updated API. The API runs migrations on initialization. The previous API requires the old `steps` column.
 2. Start the rebuilt API. The migration places existing workflows in the local workspace, adds a version-one draft for each, converts prompts by position, and checks the reconstructed lists before dropping `steps`. Empty workflows and duplicate prompts are preserved.
 3. Check the library with the updated API. To revert, stop the updated app and restore the backup with the previous app version. The migration refuses a lossy downgrade because linear prompt lists cannot store graph history.
 
 ## Verification
 
+See the [verification guide](fix.md) for the schema inspection checks.
+
 Run `sh docs/database/verify.sh` from the repository root with PostgreSQL running. The test role needs permission to create a database. Tests use a randomly named database, load [synthetic workflows](fixture.sql) into the old schema, run the actual TypeORM migration and [check constraints](check.sql), then remove the test database.
 
 ## Manual retries
 
-The [retry migration](../../apps/api/src/database/migrations/1797480000000-run-retries.ts) adds `retry_of` and `retry_node` to `workflow_runs`. Deploy the updated API and workers together before enabling retries. Older workers cannot read the saved checkpoints.
+The [retry migration](../../packages/database/src/migrations/1797480000000-run-retries.ts) adds `retry_of` and `retry_node` to `workflow_runs`. Deploy the updated API and workers together before enabling retries. Older workers cannot read the saved checkpoints.
 
 `POST /playground/workflows/:id/runs/:runId/retry` locks the failed run and checks the failure transition and final node attempt. The server creates a queued run for the same version and input. One active retry is allowed per source run. The transaction also writes `reused_node_outputs` references to successful attempts, including outputs inherited through earlier retries. No synthetic attempts are recorded. Dispatch happens after commit, with the queued run ID available for redelivery if Redis is unavailable.
 
@@ -101,4 +103,4 @@ After commit, the API tries to remove the queued job from BullMQ. A Redis outage
 
 `POST /playground/workflows/:id/runs/:runId/rerun` accepts `{}` to repeat the selected run's effective manual trigger input or `{"input":{"total":10}}` to replace it. The input must be a JSON object. The API selects the version from the scoped source run and dispatches the new run after commit. Each request creates an independent run, even if the source is still active.
 
-The [rerun migration](../../apps/api/src/database/migrations/1797490000000-run-reruns.ts) links `rerun_of` to a run of the same version. The API stores the resolved object in `workflow_runs.input` and sets `use_run_input`. A worker applies that value to its in-memory trigger configuration, leaving the published graph intact. A full rerun starts without reused outputs. A subsequent failed-node retry inherits the input flag and the new run's checkpoints. Upgrade the API and workers together before allowing reruns.
+The [rerun migration](../../packages/database/src/migrations/1797490000000-run-reruns.ts) links `rerun_of` to a run of the same version. The API stores the resolved object in `workflow_runs.input` and sets `use_run_input`. A worker applies that value to its in-memory trigger configuration, leaving the published graph intact. A full rerun starts without reused outputs. A subsequent failed-node retry inherits the input flag and the new run's checkpoints. Upgrade the API and workers together before allowing reruns.

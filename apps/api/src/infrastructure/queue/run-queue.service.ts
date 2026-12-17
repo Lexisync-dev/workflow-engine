@@ -1,0 +1,42 @@
+import { Inject, Injectable, type OnModuleDestroy } from "@nestjs/common";
+import type { Json, WorkflowRuntime } from "@workflow/engine";
+import { RunPublisher } from "@workflow/queue";
+import { ExecutionEngineService } from "../../modules/executions/services/execution-engine.service";
+import { InProcessRunner } from "./in-process-runner";
+@Injectable()
+export class RunQueueService implements OnModuleDestroy {
+  private readonly publisher = new RunPublisher();
+
+  constructor(
+    @Inject(ExecutionEngineService)
+    private readonly engine: Pick<WorkflowRuntime, "enqueue">,
+    @Inject(InProcessRunner) private readonly local?: InProcessRunner,
+  ) {}
+
+  async enqueue(versionId: string, input: Json = null) {
+    const run = await this.engine.enqueue(versionId, input);
+    try {
+      await this.dispatch(run.id);
+    } catch {
+      throw new DispatchError(run.id);
+    }
+    return run;
+  }
+
+  dispatch(id: string) {
+    if (this.local?.enabled) return Promise.resolve(this.local.wake());
+    return this.publisher.dispatch(id);
+  }
+  removeWaiting(id: string) {
+    if (this.local?.enabled) return Promise.resolve();
+    return this.publisher.removeWaiting(id);
+  }
+  onModuleDestroy() {
+    return this.publisher.close();
+  }
+}
+export class DispatchError extends Error {
+  constructor(readonly runId: string) {
+    super(`Queue delivery unconfirmed. Retry dispatch for run ${runId}.`);
+  }
+}

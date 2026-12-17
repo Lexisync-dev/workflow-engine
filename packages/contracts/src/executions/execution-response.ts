@@ -1,0 +1,57 @@
+import type {
+  AttemptStatus,
+  Json,
+  JsonObject,
+  Outputs,
+  PlaygroundKind,
+  RunStatus,
+} from "@workflow/types";
+import type { CursorPage } from "../common/pagination";
+export interface PlaygroundResult {
+  status: RunStatus;
+  durationMs: number;
+  events: RunStatus[];
+  attempts: {
+    nodeKey: string;
+    status: AttemptStatus;
+    output: Outputs | null;
+  }[];
+  output: Record<string, Outputs> | null;
+  errorMessage: string | null;
+}
+
+export interface RunSummary {
+  rerunOf: string | null;
+  retryOf: string | null;
+  retryNode: string | null;
+  id: string;
+  versionNo: number;
+  status: RunStatus;
+  queuedAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+export interface RunPage extends CursorPage {
+  runs: RunSummary[];
+}
+export interface NodeHistory {
+  reusedFrom: string | null;
+  id: string;
+  label: string;
+  kind: PlaygroundKind;
+  inputs: { source: string | null; sourcePort: string; value: Json }[];
+  attempts: {
+    attempt: number;
+    status: AttemptStatus;
+    startedAt: string;
+    finishedAt: string | null;
+    output: Outputs | null;
+    errorMessage: string | null;
+  }[];
+}
+export interface RunDetail extends RunSummary {
+  input: JsonObject;
+  failedNode: string | null;
+  errorMessage: string | null;
+  nodes: NodeHistory[];
+}

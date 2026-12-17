@@ -1,0 +1,52 @@
+import { postgresConfig } from "@workflow/config";
+import { NodeAttemptEntity } from "./entities/node-attempt.entity";
+import { WorkflowRunTransitionEntity } from "./entities/run-transition.entity";
+import { UserEntity } from "./entities/user.entity";
+import { WorkflowEntity } from "./entities/workflow.entity";
+import { WorkflowEdgeEntity } from "./entities/workflow-edge.entity";
+import { WorkflowNodeEntity } from "./entities/workflow-node.entity";
+import { WorkflowRunEntity } from "./entities/workflow-run.entity";
+import { WorkflowVersionEntity } from "./entities/workflow-version.entity";
+import { WorkspaceEntity } from "./entities/workspace.entity";
+import { WorkspaceMemberEntity } from "./entities/workspace-member.entity";
+
+import { InitialWorkflows1797434000000 } from "./migrations/1797434000000-initial-workflows";
+import { WorkflowGraph1797438000000 } from "./migrations/1797438000000-workflow-graph";
+import { RunTransitions1797456000000 } from "./migrations/1797456000000-run-transitions";
+import { WorkerLeases1797460000000 } from "./migrations/1797460000000-worker-leases";
+import { Playground1797470000000 } from "./migrations/1797470000000-playground";
+import { RunRetries1797480000000 } from "./migrations/1797480000000-run-retries";
+import { RunReruns1797490000000 } from "./migrations/1797490000000-run-reruns";
+
+export function databaseOptions() {
+  return {
+    ...postgresConfig(),
+    type: "postgres" as const,
+    connectTimeoutMS: 5000,
+    installExtensions: false,
+    uuidExtension: "pgcrypto" as const,
+    entities: [
+      UserEntity,
+      WorkspaceEntity,
+      WorkspaceMemberEntity,
+      WorkflowEntity,
+      WorkflowVersionEntity,
+      WorkflowNodeEntity,
+      WorkflowEdgeEntity,
+      WorkflowRunEntity,
+      WorkflowRunTransitionEntity,
+      NodeAttemptEntity,
+    ],
+    synchronize: false,
+    migrations: [
+      InitialWorkflows1797434000000,
+      WorkflowGraph1797438000000,
+      RunTransitions1797456000000,
+      WorkerLeases1797460000000,
+      Playground1797470000000,
+      RunRetries1797480000000,
+      RunReruns1797490000000,
+    ],
+    migrationsRun: true,
+  };
+}

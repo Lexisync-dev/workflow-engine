@@ -2,31 +2,39 @@
   "name": "@workflow/api",
   "private": true,
   "scripts": {
+    "test": "bun test tests",
     "dev": "bun --watch src/main.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "bun dist/main.js",
-    "dispatch": "bun src/dispatch.ts",
-    "worker": "bun src/worker.ts",
-    "worker:start": "bun dist/worker.js",
+    "dispatch": "bun src/infrastructure/queue/dispatch.ts",
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "docs": "compodoc -p tsconfig.json -d documentation --disableSourceCode --disablePrivate --disableInternal"
   },
   "dependencies": {
     "@nestjs/common": "^11",
     "@nestjs/core": "^11",
     "@nestjs/platform-express": "^11",
+    "@nestjs/swagger": "11",
     "@nestjs/typeorm": "^12.0.3",
+    "@workflow/config": "workspace:*",
     "@workflow/contracts": "workspace:*",
+    "@workflow/database": "workspace:*",
     "@workflow/engine": "workspace:*",
     "@workflow/fsm": "workspace:*",
     "@workflow/graph": "workspace:*",
-    "bullmq": "^5.58.5",
+    "@workflow/node-definitions": "workspace:*",
+    "@workflow/nodes": "workspace:*",
+    "@workflow/queue": "workspace:*",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "typeorm": "^1.1.4"
+    "typeorm": "^1.1.4",
+    "@workflow/orchestrator": "workspace:*"
   },
   "devDependencies": {
+    "@compodoc/compodoc": "^2.0.0",
     "@types/bun": "^1",
     "@types/node": "^24"
   }

@@ -5,7 +5,6 @@
 **/coverage
 **/*.tsbuildinfo
 **/*.log
-**/*.sqlite*
 **/.env*
 .git
 .aws
@@ -13,3 +12,5 @@
 .agents
 
 backups
+
+apps/api/documentation/

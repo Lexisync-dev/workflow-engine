@@ -11,11 +11,13 @@
   "dependencies": {
     "@workflow/contracts": "workspace:*",
     "@workflow/graph": "workspace:*",
+    "@workflow/node-definitions": "workspace:*",
     "@xyflow/react": "^13.1.0",
     "lucide-react": "^1.93.0",
     "next": "^16",
     "react": "^19",
-    "react-dom": "^19"
+    "react-dom": "^19",
+    "@workflow/ui": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24",

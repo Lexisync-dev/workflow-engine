@@ -1,6 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": ["tsconfig.base.json"],
+  "globalDependencies": ["tooling/typescript/*.json"],
   "tasks": {
     "build": {
       "dependsOn": ["^build", "^typecheck"],
@@ -38,7 +38,13 @@
         "POSTGRES_PORT",
         "POSTGRES_USER",
         "POSTGRES_PASSWORD",
-        "POSTGRES_DB"
+        "POSTGRES_DB",
+        "WORKER_CONCURRENCY",
+        "WORKFLOW_ENV",
+        "WORKFLOW_TOKEN",
+        "WORKFLOW_READ_TOKEN",
+        "EXECUTION_MODE",
+        "RUN_TIMEOUT_MS"
       ]
     },
     "start": {
@@ -55,7 +61,13 @@
         "POSTGRES_PORT",
         "POSTGRES_USER",
         "POSTGRES_PASSWORD",
-        "POSTGRES_DB"
+        "POSTGRES_DB",
+        "WORKER_CONCURRENCY",
+        "WORKFLOW_ENV",
+        "WORKFLOW_TOKEN",
+        "WORKFLOW_READ_TOKEN",
+        "EXECUTION_MODE",
+        "RUN_TIMEOUT_MS"
       ]
     }
   }
