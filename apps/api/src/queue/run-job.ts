@@ -1,6 +1,6 @@
 import type { Executors, WorkflowRuntime } from "@workflow/engine";
 import { InvalidTransitionError } from "@workflow/fsm";
-import { handlers } from "../workflows/playground";
+import { handlers } from "@workflow/nodes";
 
 const executors: Executors = {
   ...handlers,

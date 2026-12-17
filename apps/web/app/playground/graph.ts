@@ -5,6 +5,7 @@ import type {
   PlaygroundResult,
 } from "@workflow/contracts";
 import { DirectedGraph } from "@workflow/graph";
+import { definitions } from "@workflow/node-definitions";
 import type { Edge, Node } from "@xyflow/react";
 import {
   Braces,
@@ -16,48 +17,12 @@ import {
 } from "lucide-react";
 
 export const catalog = {
-  manual: {
-    name: "Manual trigger",
-    icon: MousePointerClick,
-    color: "#7651df",
-    defaults: { json: '{\n  "total": 240\n}' },
-    hint: "Start a run with a JSON object.",
-  },
-  set: {
-    name: "Set field",
-    icon: Variable,
-    color: "#167cc2",
-    defaults: { field: "queue", value: "priority" },
-    hint: "Add or replace a field. Values can be plain text or JSON.",
-  },
-  math: {
-    name: "Math",
-    icon: Calculator,
-    color: "#c36712",
-    defaults: { field: "total", operator: "multiply", value: "2" },
-    hint: "Update a numeric field in the incoming object.",
-  },
-  condition: {
-    name: "Condition",
-    icon: GitBranch,
-    color: "#118269",
-    defaults: { field: "total", operator: "gte", value: "150" },
-    hint: "Route data to Yes or No. Use numbers for range comparisons.",
-  },
-  merge: {
-    name: "Merge",
-    icon: Merge,
-    color: "#b13e89",
-    defaults: {},
-    hint: "Combine active inputs. Later values replace earlier fields with the same name.",
-  },
-  output: {
-    name: "Output",
-    icon: Braces,
-    color: "#46546d",
-    defaults: {},
-    hint: "Inspect the final object for this branch.",
-  },
+  manual: { ...definitions.manual, icon: MousePointerClick },
+  set: { ...definitions.set, icon: Variable },
+  math: { ...definitions.math, icon: Calculator },
+  condition: { ...definitions.condition, icon: GitBranch },
+  merge: { ...definitions.merge, icon: Merge },
+  output: { ...definitions.output, icon: Braces },
 };
 export const kinds = Object.keys(catalog) as PlaygroundKind[];
 export type Tile = Node<
@@ -97,8 +62,9 @@ export function detail({ kind, config: c }: PlaygroundNode) {
       return "Final data";
   }
 }
-export const ports = (kind: PlaygroundKind) =>
-  kind === "condition" ? ["yes", "no"] : kind === "output" ? [] : ["out"];
+export { ports } from "@workflow/node-definitions";
+
+import { ports } from "@workflow/node-definitions";
 export function tile(
   kind: PlaygroundKind,
   id: string,

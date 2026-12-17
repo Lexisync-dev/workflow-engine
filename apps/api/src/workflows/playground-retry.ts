@@ -5,8 +5,8 @@ import {
   WorkflowRunEntity,
   WorkflowRunTransitionEntity,
 } from "@workflow/database";
+import { handlers } from "@workflow/nodes";
 import { type EntityManager, In } from "typeorm";
-import { handlers } from "./playground";
 import { lockPlaygroundRun } from "./playground-store";
 
 export async function failedNode(m: EntityManager, run: WorkflowRunEntity) {

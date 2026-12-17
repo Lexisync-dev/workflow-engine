@@ -1,6 +1,7 @@
 import type { WorkflowRunEntity } from "@workflow/database";
 import { TypeOrmExecutionStore, type WorkerLease } from "@workflow/database";
 import { type Executors, WorkflowRuntime } from "@workflow/engine";
+import { replayableKinds } from "@workflow/nodes";
 import type { Repository } from "typeorm";
 import { createProducer } from "./producer";
 import { jobName, runJob } from "./run-job";
@@ -16,14 +17,7 @@ export function freshLease(): WorkerLease {
     token: crypto.randomUUID(),
     durationMs: leaseMs,
     maxRecoveries: 3,
-    replayableKinds: new Set([
-      "manual",
-      "math",
-      "set",
-      "condition",
-      "merge",
-      "output",
-    ]),
+    replayableKinds: new Set(replayableKinds),
   };
 }
 

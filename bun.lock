@@ -23,6 +23,8 @@
         "@workflow/engine": "workspace:*",
         "@workflow/fsm": "workspace:*",
         "@workflow/graph": "workspace:*",
+        "@workflow/node-definitions": "workspace:*",
+        "@workflow/nodes": "workspace:*",
         "bullmq": "^5.58.5",
         "pg": "^8.23.1",
         "reflect-metadata": "^0.2.2",
@@ -39,6 +41,7 @@
       "dependencies": {
         "@workflow/contracts": "workspace:*",
         "@workflow/graph": "workspace:*",
+        "@workflow/node-definitions": "workspace:*",
         "@xyflow/react": "^13.1.0",
         "lucide-react": "^1.93.0",
         "next": "^16",
@@ -88,6 +91,20 @@
     },
     "packages/graph": {
       "name": "@workflow/graph",
+    },
+    "packages/node-definitions": {
+      "name": "@workflow/node-definitions",
+      "dependencies": {
+        "@workflow/types": "workspace:*",
+      },
+    },
+    "packages/nodes": {
+      "name": "@workflow/nodes",
+      "dependencies": {
+        "@workflow/engine": "workspace:*",
+        "@workflow/node-definitions": "workspace:*",
+        "@workflow/types": "workspace:*",
+      },
     },
     "packages/types": {
       "name": "@workflow/types",
@@ -291,6 +308,10 @@
     "@workflow/fsm": ["@workflow/fsm@workspace:packages/fsm"],
 
     "@workflow/graph": ["@workflow/graph@workspace:packages/graph"],
+
+    "@workflow/node-definitions": ["@workflow/node-definitions@workspace:packages/node-definitions"],
+
+    "@workflow/nodes": ["@workflow/nodes@workspace:packages/nodes"],
 
     "@workflow/types": ["@workflow/types@workspace:packages/types"],
 

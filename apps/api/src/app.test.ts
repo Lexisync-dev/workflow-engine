@@ -21,13 +21,13 @@ import {
   WorkspaceEntity,
 } from "@workflow/database";
 import { type NodeContext, WorkflowRuntime } from "@workflow/engine";
+import { handlers } from "@workflow/nodes";
 import { DataSource } from "typeorm";
 import { AppModule } from "./app.module";
 import { executeLeased, freshLease, heartbeat } from "./queue/recovery";
 import { jobName, processRun, runJob } from "./queue/run-job";
 import { RunQueueService } from "./queue/run-queue.service";
 import { ExecutionEngineService } from "./workflows/execution-engine.service";
-import { handlers } from "./workflows/playground";
 import { insertWorkflow } from "./workflows/prompt-graph";
 import { RunTransitionsService } from "./workflows/run-transitions.service";
 import { WorkflowsService } from "./workflows/workflows.service";
