@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { PlaygroundGraph, PlaygroundResult } from "@workflow/contracts";
 import { WorkflowRunEntity, WorkflowVersionEntity } from "@workflow/database";
-import { handlers } from "@workflow/nodes";
+import { previewHandlers } from "@workflow/nodes";
 import { DataSource } from "typeorm";
 import { insertWorkflow } from "../legacy-prompts/prompt-graph";
 import { validateGraph } from "../workflows/playground";
@@ -51,7 +51,7 @@ export class PreviewService {
       const runs = m.getRepository(WorkflowRunEntity);
       const engine = new ExecutionEngineService(runs);
       const { id } = await engine.enqueue(versionId);
-      const run = await engine.execute(id, handlers);
+      const run = await engine.execute(id, previewHandlers);
       return await resultFor(m, run);
     } finally {
       try {

@@ -104,7 +104,7 @@ Start the updated API first to run the [lease migration](packages/database/src/m
 
 A replacement locks the run, changes the ownership token and resumes the same run ID. It reconstructs branches and joins from successful outputs. It marks interrupted attempts failed and assigns fresh attempt numbers. Late writes from the old worker are rejected. Recovery jobs use the run ID and recovery count for deduplication. A run can be taken over three times before it fails.
 
-Only interrupted handlers on the [replay allowlist](packages/nodes/src/index.ts) may be automatically repeated. Other interrupted handlers fail the run for manual review. External side effects have no exactly-once guarantee. Review idempotency before adding a handler to the list.
+Only interrupted handlers on the [replay allowlist](packages/nodes/src/registry.ts) may be automatically repeated. Other interrupted handlers fail the run for manual review. External side effects have no exactly-once guarantee. Review idempotency before adding a handler to the list.
 
 In-process runs, existing runs without a lease and queued rows that never reached Redis are outside recovery. Inspect the [lease fields and attempt history](docs/database/README.md#worker-leases) before intervening.
 

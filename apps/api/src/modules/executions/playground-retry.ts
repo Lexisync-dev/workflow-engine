@@ -5,7 +5,7 @@ import {
   WorkflowRunEntity,
   WorkflowRunTransitionEntity,
 } from "@workflow/database";
-import { handlers } from "@workflow/nodes";
+import { retryableKinds } from "@workflow/nodes";
 import { type EntityManager, In } from "typeorm";
 import { lockPlaygroundRun } from "../workflows/playground-store";
 
@@ -26,7 +26,7 @@ export async function failedNode(m: EntityManager, run: WorkflowRunEntity) {
     versionId: run.versionId,
     nodeKey,
   });
-  return node && Object.hasOwn(handlers, node.kind) ? nodeKey : null;
+  return node && retryableKinds.has(node.kind) ? nodeKey : null;
 }
 
 export async function createRetry(

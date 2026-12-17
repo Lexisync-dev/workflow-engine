@@ -1,5 +1,6 @@
+import type { NodeProperty } from "@workflow/node-definitions";
 import { Trash2, Unplug } from "lucide-react";
-import { canConnect, catalog, operators, ports } from "./graph";
+import { canConnect, catalog, ports } from "./graph";
 import styles from "./playground.module.css";
 
 import type { EditorState } from "./useEditor";
@@ -30,6 +31,7 @@ export function NodeInspector({
   | "config"
   | "label"
 >) {
+  const properties: readonly NodeProperty[] = catalog[kind].properties;
   return (
     <>
       {current && (
@@ -54,64 +56,37 @@ export function NodeInspector({
               onChange={(e) => update("label", e.target.value)}
             />
           </label>
-          {kind === "manual" && (
-            <label>
-              Input JSON
-              <textarea
-                rows={5}
-                value={config.json}
-                onChange={(e) => update("json", e.target.value)}
-              />
+          {properties.map(({ key, label, multiline, options }) => (
+            <label key={key} htmlFor={`config-${key}`}>
+              {label}
+              {options ? (
+                <select
+                  id={`config-${key}`}
+                  value={config[key]}
+                  onChange={(e) => update(key, e.target.value)}
+                >
+                  {Object.entries(options).map(([id, text]) => (
+                    <option key={id} value={id}>
+                      {text}
+                    </option>
+                  ))}
+                </select>
+              ) : multiline ? (
+                <textarea
+                  rows={5}
+                  id={`config-${key}`}
+                  value={config[key]}
+                  onChange={(e) => update(key, e.target.value)}
+                />
+              ) : (
+                <input
+                  id={`config-${key}`}
+                  value={config[key]}
+                  onChange={(e) => update(key, e.target.value)}
+                />
+              )}
             </label>
-          )}
-          {"field" in config && (
-            <label>
-              Field
-              <input
-                value={config.field}
-                onChange={(e) => update("field", e.target.value)}
-              />
-            </label>
-          )}
-          {"operator" in config && (
-            <label>
-              Operation
-              <select
-                value={config.operator}
-                onChange={(e) => update("operator", e.target.value)}
-              >
-                {(kind === "math"
-                  ? ["multiply", "add", "subtract"]
-                  : ["gte", "lt", "equals"]
-                ).map((op) => (
-                  <option key={op} value={op}>
-                    {operators[op]}{" "}
-                    {
-                      (
-                        {
-                          multiply: "Multiply",
-                          add: "Add",
-                          subtract: "Subtract",
-                          gte: "At least",
-                          lt: "Less than",
-                          equals: "Equals",
-                        } as Record<string, string>
-                      )[op]
-                    }
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {"value" in config && (
-            <label>
-              Value
-              <input
-                value={config.value}
-                onChange={(e) => update("value", e.target.value)}
-              />
-            </label>
-          )}
+          ))}
           {ports(kind).map((port) => {
             const choices = nodes.filter((n) =>
               canConnect(nodes, edges, selected, n.id, port),

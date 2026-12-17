@@ -1,0 +1,42 @@
+import type { PlaygroundKind, PlaygroundNode } from "@workflow/types";
+import { conditionDefinition } from "../flow-control/condition";
+import { mergeDefinition } from "../flow-control/merge";
+import { outputDefinition } from "../outputs/output";
+import { mathDefinition } from "../transformations/math";
+import { setDefinition } from "../transformations/set";
+import { manualDefinition } from "../triggers/manual";
+import { checkJson, invalid, object } from "./validation";
+export const definitions = {
+  manual: manualDefinition,
+  set: setDefinition,
+  math: mathDefinition,
+  condition: conditionDefinition,
+  merge: mergeDefinition,
+  output: outputDefinition,
+} satisfies Record<PlaygroundKind, import("./node-definition").NodeDefinition>;
+export const ports = (kind: PlaygroundKind): readonly string[] =>
+  definitions[kind].ports;
+export function validateNode(
+  { id, kind, config }: PlaygroundNode,
+  draft: boolean,
+) {
+  if (
+    typeof id !== "string" ||
+    !/^[a-zA-Z0-9_-]{1,64}$/.test(id) ||
+    typeof kind !== "string" ||
+    !Object.hasOwn(definitions, kind)
+  )
+    invalid("Invalid node ID or unsupported node type.");
+  if (
+    !object(config) ||
+    Object.keys(config).length !==
+      Object.keys(definitions[kind].defaults).length ||
+    Object.keys(definitions[kind].defaults).some(
+      (k) => typeof config[k] !== "string",
+    )
+  )
+    invalid(`Invalid settings for ${kind}.`);
+  checkJson(config);
+  if (draft) return;
+  definitions[kind].validate(config);
+}
