@@ -8,8 +8,8 @@ import { DataSource } from "typeorm";
 import { AppModule } from "../../apps/api/src/app.module";
 import { RunQueueService } from "../../apps/api/src/infrastructure/queue/run-queue.service";
 import { ExecutionEngineService } from "../../apps/api/src/modules/executions/services/execution-engine.service";
-import { processRun } from "../../apps/worker/src/processors/run-job";
-import { executeLeased } from "../../apps/worker/src/recovery/leases";
+import { processRun } from "../../apps/worker/src/processors/workflow.processor";
+import { executeLeased } from "../../apps/worker/src/recovery/lease";
 
 import { useTestDatabase } from "./fixtures/database";
 

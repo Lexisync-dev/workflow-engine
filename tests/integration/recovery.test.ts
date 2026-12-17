@@ -9,8 +9,9 @@ import {
 import { type NodeContext, WorkflowRuntime } from "@workflow/engine";
 import { jobName, runJob } from "@workflow/queue";
 import { DataSource } from "typeorm";
-import { processRun } from "../../apps/worker/src/processors/run-job";
-import { freshLease, heartbeat } from "../../apps/worker/src/recovery/leases";
+import { processRun } from "../../apps/worker/src/processors/workflow.processor";
+import { heartbeat } from "../../apps/worker/src/recovery/heartbeat";
+import { freshLease } from "../../apps/worker/src/recovery/lease";
 
 import { useTestDatabase } from "./fixtures/database";
 import { engineFixture, promptHandlers } from "./fixtures/engine";
@@ -200,7 +201,7 @@ test.skipIf(process.env.TEST_REDIS !== "1")(
   "sweeps deduplicate the same expired generation while allowing a new owner",
   async () => {
     const { recoverExpired } = await import(
-      "../../apps/worker/src/recovery/leases"
+      "../../apps/worker/src/recovery/recovery-scanner"
     );
     const { createProducer } = await import("@workflow/queue");
     const name = `test-recovery-${crypto.randomUUID()}`;

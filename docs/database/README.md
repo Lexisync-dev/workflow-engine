@@ -36,7 +36,7 @@ erDiagram
 
 The [migration](../../packages/database/src/migrations/1797456000000-run-transitions.ts) adds [workflow_run_transitions](../../packages/database/src/entities/run-transition.entity.ts). Each row stores the previous and next `run_status`, event name, JSONB metadata and event time. The database assigns a sequence to order events even when timestamps match. Initial queuing and changes made before migration have no history rows.
 
-Use [RunTransitionsService](../../apps/api/src/modules/executions/services/run-transitions.service.ts) to change a run. The service delegates to the [engine runtime](../../packages/engine/src/runtime.ts), which applies `@workflow/fsm`. The [TypeORM store](../../packages/database/src/adapters/typeorm-execution-store.ts) locks the run and commits the run, attempt and history changes together. Direct SQL or repository updates bypass history.
+Use [RunTransitionsService](../../apps/api/src/modules/executions/services/run-transitions.service.ts) to change a run. The service delegates to the [engine runtime](../../packages/engine/src/core/workflow-runtime.ts), which applies `@workflow/fsm`. The [TypeORM store](../../packages/database/src/adapters/typeorm-execution-store.ts) locks the run and commits the run, attempt and history changes together. Direct SQL or repository updates bypass history.
 
 ```ts
 await transitions.transition(runId, "start", { worker: "worker-1" });

@@ -42,7 +42,7 @@ An exhausted failure stops new scheduling. The persistent runtime cancels outsta
 
 ## Persistent execution
 
-`WorkflowRuntime` drives the same scheduler and FSM using an [ExecutionStore](src/persistence.ts). In NestJS, inject `ExecutionEngineService`, which binds the runtime to the [TypeORM store](../database/src/adapters/typeorm-execution-store.ts). Other workers can supply their own store.
+`WorkflowRuntime` drives the same scheduler and FSM using an [ExecutionStore](src/interfaces/execution-store.ts). In NestJS, inject `ExecutionEngineService`, which binds the runtime to the [TypeORM store](../database/src/adapters/typeorm-execution-store.ts). Other workers can supply their own store.
 
 ```ts
 import { WorkflowRuntime } from "@workflow/engine";
@@ -64,4 +64,4 @@ Run `bun run test --filter=@workflow/engine` from the repository root.
 
 A store may supply `RunTransaction.recovery` during a claim only after acquiring exclusive ownership of an expired run. It must reject writes from former owners. The engine rebuilds port routing from successful attempts, closes interrupted attempts and preserves per-node attempt numbering. Recovery gets a fresh handler retry budget. Replaying an interrupted handler requires an explicitly approved node kind. An invalid checkpoint, exhausted recovery budget or unsafe replay fails the run.
 
-The [BullMQ worker](../../apps/worker/src/recovery/leases.ts) handles lease renewal and rediscovery. The standalone engine and synchronous API do not acquire leases.
+The [BullMQ worker](../../apps/worker/src/recovery/lease.ts) handles lease renewal and rediscovery. The standalone engine and synchronous API do not acquire leases.

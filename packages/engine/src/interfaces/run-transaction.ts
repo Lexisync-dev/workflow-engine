@@ -4,7 +4,7 @@ import type {
   RunState,
   RunStatus,
 } from "@workflow/fsm";
-import type { Outputs, WorkflowNode } from "./plan";
+import type { Outputs, WorkflowNode } from "./node-context";
 
 export interface RunRecord extends RunState {
   id: string;
@@ -45,14 +45,4 @@ export interface RunTransaction<R extends RunRecord> {
   saveRun(change: RunChange): Promise<void>;
   saveAttempt(attempt: AttemptRecord): Promise<void>;
   activeAttempts(): Promise<AttemptRecord[]>;
-}
-
-// Serialize callbacks per run and commit their writes together or roll them back.
-export interface ExecutionStore<R extends RunRecord = RunRecord> {
-  create(run: Omit<RunRecord, "id">): Promise<R>;
-  withRun<T>(
-    id: string,
-    work: (tx: RunTransaction<R>) => Promise<T>,
-    purpose?: "claim",
-  ): Promise<T>;
 }

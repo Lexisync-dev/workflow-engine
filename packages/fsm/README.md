@@ -35,7 +35,7 @@ Use `runMachine` or `attemptMachine` to inspect allowed events. The `transition(
 
 ## Persistence
 
-The [engine runtime](../engine/src/runtime.ts) applies the run and attempt FSMs. It decides when to start, retry, cancel or finish work. The [TypeORM store](../database/src/adapters/typeorm-execution-store.ts) locks the run and saves the state and history in a single transaction. Direct SQL and repository updates bypass those rules.
+The [engine runtime](../engine/src/core/workflow-runtime.ts) applies the run and attempt FSMs. It decides when to start, retry, cancel or finish work. The [TypeORM store](../database/src/adapters/typeorm-execution-store.ts) locks the run and saves the state and history in a single transaction. Direct SQL and repository updates bypass those rules.
 
 ## Custom machines
 

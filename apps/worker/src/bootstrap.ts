@@ -1,0 +1,44 @@
+import { databaseOptions, WorkflowRunEntity } from "@workflow/database";
+import {
+  queueName,
+  type RunJob,
+  redisConnection,
+  workerConcurrency,
+} from "@workflow/queue";
+import { type Job, Worker } from "bullmq";
+import { DataSource } from "typeorm";
+import { runUntilShutdown } from "./lifecycle/shutdown";
+import { processRun } from "./processors/workflow.processor";
+import { executeLeased } from "./recovery/lease";
+import { startScanner } from "./recovery/recovery-scanner";
+
+export async function bootstrap() {
+  const concurrency = workerConcurrency();
+  const connection = { ...redisConnection(), maxRetriesPerRequest: null };
+  // Only the API applies migrations, even when several workers boot together.
+  const db = await new DataSource({
+    ...databaseOptions(),
+    migrationsRun: false,
+  }).initialize();
+  try {
+    const runs = db.getRepository(WorkflowRunEntity);
+    const worker = new Worker<RunJob>(
+      queueName,
+      (job: Job<RunJob>) =>
+        processRun(
+          { execute: (id, handlers) => executeLeased(runs, id, handlers) },
+          job,
+        ),
+      { connection, concurrency, autorun: false },
+    );
+    worker.on("error", () => console.error("Workflow worker error."));
+    worker.on("failed", () => console.error("Workflow job delivery failed."));
+    worker.on("ready", () =>
+      console.info(`Workflow worker ready (concurrency ${concurrency}).`),
+    );
+
+    await runUntilShutdown(worker, startScanner(runs));
+  } finally {
+    await db.destroy();
+  }
+}

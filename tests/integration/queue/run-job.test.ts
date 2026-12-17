@@ -6,7 +6,7 @@ import {
   DispatchError,
   RunQueueService,
 } from "../../../apps/api/src/infrastructure/queue/run-queue.service";
-import { processRun } from "../../../apps/worker/src/processors/run-job";
+import { processRun } from "../../../apps/worker/src/processors/workflow.processor";
 
 const id: string = crypto.randomUUID();
 const job = { name: jobName, id, data: { runId: id } };

@@ -1,14 +1,7 @@
-import type { Executors, WorkflowRuntime } from "@workflow/engine";
+import type { WorkflowRuntime } from "@workflow/engine";
 import { InvalidTransitionError } from "@workflow/fsm";
-import { handlers } from "@workflow/nodes";
-
-const executors: Executors = {
-  ...handlers,
-  manual: (ctx) =>
-    ctx.config.json === undefined ? { out: ctx.input } : handlers.manual(ctx),
-};
-
 import { type RunJob, validateJob } from "@workflow/queue";
+import { executors } from "../registry/executors";
 export async function processRun(
   engine: Pick<WorkflowRuntime, "execute">,
   job: { name: string; id?: string; data: RunJob },
