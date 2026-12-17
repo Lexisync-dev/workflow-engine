@@ -1,13 +1,14 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { PlaygroundGraph, PlaygroundResult } from "@workflow/contracts";
 import {
+  LOCAL_WORKSPACE_ID,
+  WorkflowEntity,
   WorkflowRunEntity,
   WorkflowVersionEntity,
   writeGraph,
 } from "@workflow/database";
 import { previewHandlers } from "@workflow/nodes";
 import { DataSource } from "typeorm";
-import { insertWorkflow } from "../../legacy-prompts/prompt-graph";
 
 import { validateGraph } from "../../workflows/workflow.validation";
 import { resultFor } from "../execution.mapper";
@@ -25,17 +26,21 @@ export class PreviewService {
       await runner.startTransaction();
       const m = runner.manager;
       const workflowId = crypto.randomUUID();
-      const now = new Date().toISOString();
-      await insertWorkflow(m, {
+      const now = new Date();
+      await m.insert(WorkflowEntity, {
         id: workflowId,
         name: "Workflow preview",
         description: "",
-        steps: [],
+        workspaceId: LOCAL_WORKSPACE_ID,
+        isPlayground: true,
         createdAt: now,
         updatedAt: now,
       });
-      const { id: versionId } = await m.findOneByOrFail(WorkflowVersionEntity, {
+      const versionId = crypto.randomUUID();
+      await m.insert(WorkflowVersionEntity, {
+        id: versionId,
         workflowId,
+        versionNo: 1,
       });
       await writeGraph(m, versionId, {
         edges: body.edges,
@@ -49,7 +54,7 @@ export class PreviewService {
         })),
       });
       await m.update(WorkflowVersionEntity, versionId, {
-        publishedAt: new Date(now),
+        publishedAt: () => "clock_timestamp()",
       });
       const runs = m.getRepository(WorkflowRunEntity);
       const engine = new ExecutionEngineService(runs);

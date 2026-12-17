@@ -5,7 +5,6 @@
 **/coverage
 **/*.tsbuildinfo
 **/*.log
-**/*.sqlite*
 **/.env*
 .git
 .aws

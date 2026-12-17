@@ -1,4 +1,4 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/../.."
-exec bun run test --filter=@workflow/api
+exec bun test tests/integration/migrations.test.ts

@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import { join } from "node:path";
 import {
   databaseOptions,
+  findWorkflow,
   InitialWorkflows1797434000000,
   NodeAttemptEntity,
   Playground1797470000000,
@@ -15,10 +16,8 @@ import {
   WorkspaceEntity,
 } from "@workflow/database";
 import { DataSource } from "typeorm";
-import { insertWorkflow } from "../../apps/api/src/modules/legacy-prompts/prompt-graph";
-import { WorkflowsService } from "../../apps/api/src/modules/legacy-prompts/workflows.service";
-
 import { useTestDatabase } from "./fixtures/database";
+import { insertWorkflow } from "./fixtures/historical-graph";
 
 useTestDatabase();
 test("legacy prompts become drafts, published graphs preserve run history", async () => {
@@ -39,15 +38,6 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
     await new Playground1797470000000().up(runner);
     await new RunRetries1797480000000().up(runner);
     await new RunReruns1797490000000().up(runner);
-    const service = new WorkflowsService(
-      runner.manager.getRepository(WorkflowEntity),
-    );
-    expect((await service.get("example")).steps).toEqual([
-      "Extract facts",
-      "Summarize",
-      "Summarize",
-    ]);
-    expect((await service.get("empty")).steps).toEqual([]);
     await runner.query(await sql("check.sql"));
     const migration = new RunTransitions1797456000000();
     await migration.up(runner);
@@ -72,11 +62,6 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
     expect(attempts.map((a) => a.status)).toEqual(["failed", "succeeded"]);
     expect(attempts[0].node.versionId).toEqual(attempts[0].run.version.id);
     expect(attempts[0].run.version.published).toBe(true);
-    expect((await service.list()).map((w) => w.id)).toEqual(["example"]);
-    await expect(service.remove("example")).rejects.toThrow("published");
-    await expect(
-      service.update("empty", { steps: ["unsafe"] }),
-    ).rejects.toThrow("graph editor");
   } finally {
     if (runner.isTransactionActive) await runner.rollbackTransaction();
     await runner.release();
@@ -84,13 +69,12 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
   }
 });
 
-test("import is idempotent and the local library excludes other workspaces", async () => {
+test("workflow lookup excludes other workspaces", async () => {
   const ds = await new DataSource(databaseOptions()).initialize();
   const runner = ds.createQueryRunner();
   try {
     await runner.startTransaction();
     const manager = runner.manager;
-    const service = new WorkflowsService(manager.getRepository(WorkflowEntity));
     const now = new Date().toISOString();
     const input = {
       id: crypto.randomUUID(),
@@ -102,20 +86,11 @@ test("import is idempotent and the local library excludes other workspaces", asy
     };
     expect(await insertWorkflow(manager, input)).toBe(true);
     expect(await insertWorkflow(manager, input)).toBe(false);
-    expect(await service.get(input.id)).toEqual(input);
-    await service.update(input.id, { steps: ["one", "two", "three"] });
-    expect((await service.get(input.id)).steps).toEqual([
-      "one",
-      "two",
-      "three",
-    ]);
-    await service.update(input.id, { steps: [] });
-    expect((await service.get(input.id)).steps).toEqual([]);
+    await manager.update(WorkflowEntity, input.id, { isPlayground: true });
+    expect(await findWorkflow(manager, input.id, false)).toBeTruthy();
     const space = await manager.save(WorkspaceEntity, { name: "Private" });
     await manager.update(WorkflowEntity, input.id, { workspaceId: space.id });
-    await expect(service.get(input.id)).rejects.toThrow("not found");
-    await expect(service.remove(input.id)).rejects.toThrow("not found");
-    expect(await service.list()).toEqual([]);
+    expect(await findWorkflow(manager, input.id, false)).toBeNull();
   } finally {
     if (runner.isTransactionActive) await runner.rollbackTransaction();
     await runner.release();

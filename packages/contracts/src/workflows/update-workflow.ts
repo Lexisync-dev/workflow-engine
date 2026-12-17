@@ -1,8 +1,5 @@
 import { z } from "zod";
-import { name, WorkflowInputSchema } from "./create-workflow";
-export const WorkflowPatchSchema = WorkflowInputSchema.partial().refine(
-  (v) => Object.keys(v).length > 0,
-);
+import { name } from "./create-workflow";
 export const DraftMetadataSchema = z.object({
   name,
   nodes: z

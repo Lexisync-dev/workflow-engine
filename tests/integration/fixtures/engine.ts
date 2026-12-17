@@ -10,7 +10,7 @@ import { DataSource } from "typeorm";
 import { AppModule } from "../../../apps/api/src/app.module";
 import { ExecutionEngineService } from "../../../apps/api/src/modules/executions/services/execution-engine.service";
 import { RunTransitionsService } from "../../../apps/api/src/modules/executions/services/run-transitions.service";
-import { insertWorkflow } from "../../../apps/api/src/modules/legacy-prompts/prompt-graph";
+import { insertWorkflow } from "./historical-graph";
 
 export async function engineFixture(cyclic = false) {
   const app = await NestFactory.createApplicationContext(AppModule, {

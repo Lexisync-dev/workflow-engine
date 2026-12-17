@@ -22,7 +22,7 @@ A TypeScript monorepo for an AI workflow platform. Bun manages the workspaces an
 
 See the [architecture guide](docs/architecture/README.md) for package boundaries and the execution path.
 
-**Upgrading from the prompt-list schema?** Stop the old API and back up PostgreSQL before starting the new API or importer. The [graph migration](docs/database/README.md#upgrade) verifies the conversion and removes the old `steps` column. The HTTP contract stays the same.
+**Upgrading from the prompt-list schema?** Stop the old API and back up PostgreSQL before starting the new API. The [graph migration](docs/database/README.md#upgrade) verifies the conversion and removes the old `steps` column. The HTTP contract stays the same.
 
 See the [development guide](docs/development/README.md) for feature locations and [execution guide](docs/execution-engine/README.md) for scheduling and recovery. Browse [saved workflows](http://localhost:3000/workflows) to open an editor or execution history directly.
 
@@ -150,10 +150,6 @@ bun run dev
 
 To run one app at a time, use `bun run dev --filter=@workflow/api` or `bun run dev --filter=@workflow/web`. If changing the local API port, set `API_URL` to match, for example `http://127.0.0.1:4001`. To use a different PostgreSQL instance, set `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_DB` and `POSTGRES_PASSWORD`.
 
-## Import existing SQLite workflows
-
-With PostgreSQL running and dependencies installed, run `bun run db:import` at the repository root. The importer reads `apps/api/workflows.sqlite` in read-only mode. To use another file, run `bun run db:import /absolute/path/to/workflows.sqlite`. It preserves workflow IDs, prompts and timestamps, skips IDs already present, and leaves the source file unchanged. SQLite files are excluded from Docker builds.
-
 ## Continuous integration
 
 [GitHub Actions](https://github.com/Lexisync-dev/workflow-engine/actions/workflows/ci.yml) runs on pull requests, pushes to `main` and manual dispatch. The [CI workflow](.github/workflows/ci.yml) installs the frozen Bun lockfile, checks workspace boundaries, runs Biome, validates Compose, type-checks all workspaces, tests against fresh PostgreSQL 17 and Redis 7 services and builds all three apps and their container images. No repository secrets are required.
@@ -174,40 +170,6 @@ Run `bun install --frozen-lockfile` at the repository root to activate Husky. Be
 | `bun run build`            | Build the API, worker and web app                    |
 | `bun run start`            | Start all three apps after a successful build        |
 
-## React Flow editor
+## Data storage
 
-The homepage opens an unsaved example. Select **New workflow** for a blank canvas or **Workflows** to open and delete saved definitions. Click the title to change the name or description.
-
-Click or drag a template from the step library onto the canvas. Click a node to edit or remove it. Select an edge to disconnect two prompts, then drag from an output to an input to reconnect them. **Auto layout** arranges the steps in connection order.
-
-**Save workflow** sends a single chain of up to 50 prompts to the API. The editor prevents cycles and branching, and blocks saving disconnected steps. Card positions are saved in browser storage separately for desktop and mobile. Templates are editable text prompts.
-
-This scaffold has no authentication or AI execution. Keep both services private. Anyone who can access the web app or API can modify all workflows.
-
-| Method | Route          | Result                           |
-| ------ | -------------- | -------------------------------- |
-| POST   | /workflows     | Create a workflow (201)          |
-| GET    | /workflows     | List most recently updated first |
-| GET    | /workflows/:id | Fetch a workflow                 |
-| PATCH  | /workflows/:id | Update supplied fields only      |
-| DELETE | /workflows/:id | Permanently delete (204)         |
-
-Example request body for POST
-
-```json
-{
-  "name": "Research brief",
-  "description": "Turn notes into a short report",
-  "steps": ["Extract key findings", "Write a summary in three bullets"]
-}
-```
-
-Only `name` is required on creation. Names accept up to 120 characters and descriptions up to 1,000. Supply up to 50 nonempty prompts of up to 4,000 characters each. Sending `steps` replaces the entire list. Use an empty array to clear it. Invalid input returns 400 and missing records return 404.
-
-## TypeORM and PostgreSQL
-
-The API runs pending migrations at startup with schema synchronization disabled. Workflow versions store prompts in connected nodes with JSONB configuration. Runs reference a published version and track attempts per node. Register new migrations in `packages/database/src/options.ts`.
-
-Run `bun run test` with the PostgreSQL service running. Tests create and drop a randomly named database using the configured role, which needs permission to create databases. The default local Compose role has this permission.
-
-See the [TypeORM schema](docs/database/README.md) for the relationship diagram, rollout plan and isolated SQL checks.
+The API runs PostgreSQL migrations at startup. Historical prompt records remain in the database for migration integrity. The workflow library lists active graph workflows. See the [schema and migration guide](docs/database/README.md).

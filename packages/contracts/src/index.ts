@@ -18,8 +18,6 @@ export * from "./executions/retry-workflow";
 export {
   type CreateWorkflowRequest,
   CreateWorkflowSchema,
-  type WorkflowInput,
-  WorkflowInputSchema,
 } from "./workflows/create-workflow";
 export * from "./workflows/publish-workflow";
 export * from "./workflows/update-workflow";

@@ -4,13 +4,6 @@ import type {
   WorkflowIdentity,
   WorkflowVersion,
 } from "@workflow/types";
-import type { WorkflowInput } from "./create-workflow";
-export interface Workflow extends Required<WorkflowInput> {
-  id: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface PlaygroundDraft extends WorkflowDefinition {
   name: string;
 }

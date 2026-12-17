@@ -1,13 +1,3 @@
-# SQLite Removal Reminder
-
-- Remove SQLite dependencies and configuration.
-- Remove SQLite migrations and database initialization code.
-- Remove SQLite-specific schemas, models, queries, and feature flags.
-- Update environment variables and documentation to remove SQLite references.
-- Remove SQLite-generated files (for example, database and journal files).
-- Update tests and replace SQLite-backed test setup with the remaining supported database.
-- Verify there are no remaining SQLite imports or references in the codebase.
-
 # NestJS API Reliability
 
 - Validate and transform all incoming data with DTOs and `class-validator`/`class-transformer`.

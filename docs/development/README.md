@@ -13,7 +13,7 @@ Use the [root setup guide](../../README.md#local-development) to configure Bun, 
 | Inspect leases and interrupted jobs          | [Worker recovery](../../apps/worker/src/recovery)                                                                                                  |
 | Change compiler defaults                     | [Shared TypeScript settings](../../tooling/typescript)                                                                                             |
 
-Open [/workflows](http://localhost:3000/workflows) to find saved graphs. A workflow has a direct editor URL at `/workflows/<workflowId>` and a history URL at `/workflows/<workflowId>/executions`. The general [/playground](http://localhost:3000/playground) has its own browser draft. The legacy prompt library remains at the site root.
+Open [/workflows](http://localhost:3000/workflows) to find saved graphs. A workflow has a direct editor URL at `/workflows/<workflowId>` and a history URL at `/workflows/<workflowId>/executions`. The general [/playground](http://localhost:3000/playground) has its own browser draft. The site root opens the saved graph library.
 
 ## Adding a node
 

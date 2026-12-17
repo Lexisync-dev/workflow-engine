@@ -1,5 +1,13 @@
-import { ConflictException } from "@nestjs/common";
-import type { Workflow } from "@workflow/contracts";
+// Historical records exercise graph migrations and the generic engine, never production handlers.
+interface Workflow {
+  id: string;
+  name: string;
+  description: string;
+  steps: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 import {
   LOCAL_WORKSPACE_ID,
   WorkflowEdgeEntity,
@@ -7,38 +15,8 @@ import {
   WorkflowNodeEntity,
   WorkflowVersionEntity,
 } from "@workflow/database";
-import { chainEdges, orderChain } from "@workflow/graph";
+import { chainEdges } from "@workflow/graph";
 import type { EntityManager } from "typeorm";
-
-export function readPrompts(version: WorkflowVersionEntity): string[] {
-  const nodes = version.nodes.map((node) => ({ id: node.nodeKey, node }));
-  const edges = version.nodes.flatMap((node) =>
-    node.outgoing.map((edge) => ({
-      source: node.nodeKey,
-      target: edge.targetKey,
-      sourcePort: edge.sourcePort,
-      targetPort: edge.targetPort,
-    })),
-  );
-  const ordered = orderChain(nodes, edges);
-  if (
-    !ordered ||
-    edges.some((e) => e.sourcePort !== "out" || e.targetPort !== "in")
-  ) {
-    throw new ConflictException("This workflow requires a graph editor.");
-  }
-  return ordered.map(({ id, node }, index) => {
-    if (
-      id !== `step-${index + 1}` ||
-      node.kind !== "prompt" ||
-      typeof node.config.prompt !== "string" ||
-      Object.keys(node.config).length !== 1
-    ) {
-      throw new ConflictException("This workflow requires a graph editor.");
-    }
-    return node.config.prompt;
-  });
-}
 
 export async function insertPrompts(
   manager: EntityManager,

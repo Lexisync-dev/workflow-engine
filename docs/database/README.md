@@ -69,13 +69,11 @@ The API serves active workflows from one local workspace. No account is automati
 
 The [playground migration](../../packages/database/src/migrations/1797470000000-playground.ts) marks existing workflows as `is_playground = false`. Playground graphs store labels alongside the existing node coordinates. The [playground API](../../apps/api/src/modules/workflows/workflows.controller.ts) scopes requests to active playground workflows in the local workspace. Updates and publication check `revision` under a row lock and increment it on success. A stale revision returns HTTP 409. Worker jobs reference an immutable published version through the run ID.
 
-The prompt editor excludes playground workflows and reads the draft or the latest published version. It maps a chain of prompt nodes named `step-1`, `step-2` and so on to the existing `steps` response. It checks connections and configuration before writing. Other graphs are omitted from the linear library and return HTTP 409 when accessed directly. Draft writes lock the parent workflow and update the graph in a transaction. Workflows with published versions cannot be deleted through this API.
-
 PostgreSQL enforces one draft per workflow, same-version connections, published-only runs and attempt ownership. Triggers prevent changes to published graph definitions. The execution engine checks for cycles before calling a node handler. See [distributed execution](../../README.md#distributed-execution-with-bullmq) for worker delivery and recovery. Authentication and data retention policies remain future work.
 
 ## Upgrade
 
-1. Stop the old API and back up PostgreSQL before running the updated API or SQLite importer. Both run migrations on initialization. The previous API requires the old `steps` column.
+1. Stop the old API and back up PostgreSQL before running the updated API. The API runs migrations on initialization. The previous API requires the old `steps` column.
 2. Start the rebuilt API. The migration places existing workflows in the local workspace, adds a version-one draft for each, converts prompts by position, and checks the reconstructed lists before dropping `steps`. Empty workflows and duplicate prompts are preserved.
 3. Check the library with the updated API. To revert, stop the updated app and restore the backup with the previous app version. The migration refuses a lossy downgrade because linear prompt lists cannot store graph history.
 

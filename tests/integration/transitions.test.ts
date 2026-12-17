@@ -7,9 +7,8 @@ import {
 } from "@workflow/database";
 import { DataSource } from "typeorm";
 import { RunTransitionsService } from "../../apps/api/src/modules/executions/services/run-transitions.service";
-import { insertWorkflow } from "../../apps/api/src/modules/legacy-prompts/prompt-graph";
-
 import { useTestDatabase } from "./fixtures/database";
+import { insertWorkflow } from "./fixtures/historical-graph";
 
 useTestDatabase();
 test("run transitions and history commit or roll back together", async () => {
