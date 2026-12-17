@@ -1,6 +1,11 @@
 "use client";
 
-import type { PlaygroundKind, PlaygroundResult } from "@workflow/contracts";
+import type {
+  PlaygroundEntry,
+  PlaygroundKind,
+  PlaygroundResult,
+  PlaygroundVersion,
+} from "@workflow/contracts";
 import {
   Background,
   Controls,
@@ -28,6 +33,14 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { executeGraph } from "../actions";
 import {
+  enqueue,
+  library,
+  openWorkflow,
+  publishDraft,
+  retryDelivery,
+  saveDraft,
+} from "./actions";
+import {
   canConnect,
   catalog,
   type Draft,
@@ -43,6 +56,7 @@ import {
   wire,
 } from "./graph";
 import styles from "./playground.module.css";
+import { useWorker } from "./use-worker";
 
 function StepTile({ data }: NodeProps<Tile>) {
   const { kind, label, vertical, status, active } = data;
@@ -100,12 +114,26 @@ export default function Playground() {
   );
 }
 
+interface LocalDraft extends Draft {
+  name?: string;
+  version?: PlaygroundVersion | null;
+  dirty?: boolean;
+  runId?: string | null;
+}
+
 function Editor() {
   const flow = useReactFlow<Tile>();
   const [nodes, setNodes, onNodesChange] = useNodesState<Tile>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [selected, select] = useState("");
-  const [result, setResult] = useState<PlaygroundResult | null>(null);
+  const [name, setName] = useState("Untitled workflow");
+  const [version, setVersion] = useState<PlaygroundVersion | null>(null);
+  const [entries, setEntries] = useState<PlaygroundEntry[]>([]);
+  const [dirty, setDirty] = useState(true);
+  const [runId, setRunId] = useState<string | null>(null);
+  const worker = useWorker(runId);
+  const [preview, setResult] = useState<PlaygroundResult | null>(null);
+  const result = runId ? worker.result : preview;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
@@ -122,7 +150,7 @@ function Editor() {
     const sync = () => setVertical(media.matches);
     sync();
     media.addEventListener("change", sync);
-    let draft = example(media.matches);
+    let draft: LocalDraft = example(media.matches);
     try {
       const text = localStorage.getItem(storageKey);
       if (text) {
@@ -135,6 +163,16 @@ function Editor() {
           draft = value;
       }
     } catch {}
+    setName(draft.name ?? "Untitled workflow");
+    setVersion(draft.version ?? null);
+    setDirty(draft.dirty ?? true);
+    setRunId(draft.runId ?? null);
+    void library()
+      .then((items) => {
+        if ("error" in items) setError(items.error);
+        else setEntries(items);
+      })
+      .catch(() => setError("Could not load saved workflows."));
     setNodes(draft.nodes);
     setEdges(draft.edges);
     select(draft.nodes[0]?.id ?? "");
@@ -144,7 +182,11 @@ function Editor() {
 
   useEffect(() => {
     if (!ready) return;
-    const draft: Draft = {
+    const draft: LocalDraft = {
+      name,
+      version,
+      dirty,
+      runId,
       nodes: nodes.map(({ id, data, position }) => ({
         id,
         data,
@@ -161,15 +203,19 @@ function Editor() {
     } catch {
       setSaved(false);
     }
-  }, [ready, nodes, edges]);
+  }, [ready, nodes, edges, name, version, dirty, runId]);
 
   function changed() {
+    setDirty(true);
+    setRunId(null);
     setResult(null);
     setError("");
   }
   function reset(sample: boolean) {
     if (nodes.length && !window.confirm("Replace the current local draft?"))
       return;
+    setName(sample ? "Example workflow" : "Untitled workflow");
+    setVersion(null);
     const draft = sample ? example(vertical) : { nodes: [], edges: [] };
     setNodes(draft.nodes);
     setEdges(draft.edges);
@@ -246,9 +292,119 @@ function Editor() {
     setEdges((prev) => prev.filter((e) => e.id !== id));
     changed();
   }
+  async function perform(action: () => Promise<void>) {
+    setError("");
+    setBusy(true);
+    try {
+      await action();
+    } catch {
+      setError(
+        "Connection interrupted. Reopen the workflow to verify its status.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function open(id: string) {
+    if (
+      !id ||
+      (dirty &&
+        !window.confirm(
+          "Replace your unsaved changes with this saved workflow?",
+        ))
+    )
+      return;
+    await perform(async () => {
+      const response = await openWorkflow(id);
+      if ("error" in response) {
+        setError(response.error);
+        return;
+      }
+      const { nodes, edges, runId, ...info } = response;
+      setNodes(
+        nodes.map(({ kind, id, x, y, label, config }) => {
+          const n = tile(kind, id, x, y, label);
+          n.data.config = config;
+          return n;
+        }),
+      );
+      setEdges(edges.map((e) => wire(e.source, e.target, e.sourcePort)));
+      select(nodes[0]?.id ?? "");
+      setName(info.name);
+      setVersion(info);
+      setDirty(false);
+      setResult(null);
+      setRunId(runId);
+      fit();
+    });
+  }
+  async function persist() {
+    const response = await saveDraft(
+      {
+        name,
+        nodes: nodes.map(({ id, position, data: { label, kind, config } }) => ({
+          id,
+          ...position,
+          label,
+          kind,
+          config,
+        })),
+        edges: serialize(nodes, edges).edges,
+      },
+      version,
+    );
+    if ("error" in response) {
+      setError(response.error);
+      return;
+    }
+    setVersion(response);
+    setName(response.name);
+    setDirty(false);
+    setEntries((prev) => [
+      { id: response.id, name: response.name },
+      ...prev.filter((e) => e.id !== response.id),
+    ]);
+  }
+  async function publish() {
+    if (!version || dirty) return;
+    const response = await publishDraft(version);
+    if ("error" in response) {
+      setError(response.error);
+      return;
+    }
+    setVersion(response);
+  }
+  async function execute() {
+    if (!version?.published || dirty) return;
+    const response =
+      runId && worker.pending
+        ? await retryDelivery(runId)
+        : await enqueue(version.versionId);
+    if ("error" in response) {
+      setError(response.error);
+      return;
+    }
+    setResult(null);
+    setRunId(response.runId);
+    if (!response.dispatched)
+      setError(
+        "Run saved. Queue delivery unconfirmed. Retry delivery when Redis is online.",
+      );
+  }
+  useEffect(() => {
+    if (worker.result && !worker.pending) {
+      const failed = worker.result.attempts.find((a) => a.status === "failed");
+      select(
+        failed?.nodeKey ?? Object.keys(worker.result.output ?? {})[0] ?? "",
+      );
+    }
+  }, [worker.result, worker.pending]);
+
   async function run() {
     setBusy(true);
-    changed();
+    setRunId(null);
+    setResult(null);
+    setError("");
     try {
       const response = await executeGraph(serialize(nodes, edges));
       if ("error" in response) {
@@ -279,21 +435,84 @@ function Editor() {
         <Link href="/" aria-label="Back to editor">
           <ArrowLeft size={19} />
         </Link>
-        <div>
-          <small>
-            {saved ? "Draft saved in this browser" : "Local playground"}
+        <div className={styles.identity}>
+          <input
+            aria-label="Workflow name"
+            maxLength={120}
+            value={name}
+            disabled={busy || !ready}
+            onChange={(e) => {
+              setName(e.target.value);
+              changed();
+            }}
+          />
+          <small aria-live="polite">
+            {dirty
+              ? version
+                ? "Unsaved changes"
+                : saved
+                  ? "Local draft"
+                  : "Unsaved draft"
+              : version &&
+                `${version.published ? "Published" : "Saved draft"} · v${version.versionNo}`}
           </small>
-          <h1>Workflow playground</h1>
         </div>
-        <button
-          className="primary"
-          type="button"
-          disabled={busy || !nodes.length}
-          onClick={run}
+        <select
+          aria-label="Open saved workflow"
+          value=""
+          disabled={busy || !ready}
+          onChange={(e) => void open(e.target.value)}
+          onFocus={() =>
+            void library()
+              .then((items) => {
+                if (Array.isArray(items)) setEntries(items);
+              })
+              .catch(() => {})
+          }
         >
-          <Play size={15} fill="currentColor" />
-          {busy ? "Running…" : "Test workflow"}
-        </button>
+          <option value="" disabled>
+            Open saved…
+          </option>
+          {entries.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.name}
+            </option>
+          ))}
+        </select>
+        <div className={styles.actions}>
+          <button
+            type="button"
+            disabled={!ready || busy || !dirty || !name.trim()}
+            className="outline"
+            onClick={() => void perform(persist)}
+          >
+            Save
+          </button>
+          <button
+            type="button"
+            disabled={busy || dirty || !version || version.published}
+            className="outline"
+            onClick={() => void perform(publish)}
+          >
+            Publish
+          </button>
+          <button
+            type="button"
+            disabled={busy || !nodes.length || worker.pending}
+            onClick={run}
+          >
+            Test workflow
+          </button>
+          <button
+            type="button"
+            className="primary"
+            disabled={busy || dirty || !version?.published || worker.pending}
+            onClick={() => void perform(execute)}
+          >
+            <Play size={15} fill="currentColor" />
+            {worker.pending ? "Running…" : "Run workflow"}
+          </button>
+        </div>
       </div>
       <div className={styles.layout} inert={busy}>
         <div className={styles.canvas}>
@@ -322,7 +541,8 @@ function Editor() {
                   vertical,
                   active: n.id === selected,
                   status:
-                    attempt(n.id)?.status ?? (result ? "skipped" : "idle"),
+                    attempt(n.id)?.status ??
+                    (result && !worker.pending ? "skipped" : "idle"),
                 },
               }))}
               edges={edges.map((e) => {
@@ -335,14 +555,18 @@ function Editor() {
                   ...e,
                   style: { stroke: color, strokeWidth: 2 },
                   markerEnd: { type: MarkerType.ArrowClosed, color },
-                  animated: busy,
+                  animated: worker.pending,
                 };
               })}
               nodeTypes={nodeTypes}
               fitView
               fitViewOptions={fitOptions}
               minZoom={0.12}
-              onNodesChange={onNodesChange}
+              onNodesChange={(changes) => {
+                if (changes.getByType("position").some((c) => c.position))
+                  changed();
+                onNodesChange(changes);
+              }}
               onEdgesChange={onEdgesChange}
               onDelete={changed}
               onConnect={({ source, target, sourceHandle }) =>
@@ -395,9 +619,33 @@ function Editor() {
             </div>
             <p>Drag between ports or select a node to connect it below.</p>
           </div>
+          {worker.offline && (
+            <p role="alert">Run status unavailable. Reconnecting…</p>
+          )}
           {result && (
             <section aria-live="polite">
-              <h2>Execution</h2>
+              <h2>{runId ? "Worker run" : "Test run"}</h2>
+              {runId && (
+                <small>
+                  Run {runId.slice(0, 8)} · {result.events.join(" → ")}
+                </small>
+              )}
+              {result.errorMessage && <p role="alert">{result.errorMessage}</p>}
+              {result.status === "queued" && (
+                <>
+                  <p>
+                    Waiting for a worker. If the queue was offline, retry this
+                    run.
+                  </p>
+                  <button
+                    type="button"
+                    className="outline"
+                    onClick={() => void perform(execute)}
+                  >
+                    Retry delivery
+                  </button>
+                </>
+              )}
               <p className={styles.summary} data-state={result.status}>
                 {result.status} · {result.attempts.length} of {nodes.length}{" "}
                 nodes · {result.durationMs} ms
@@ -410,7 +658,9 @@ function Editor() {
                       ? attempt(selected)?.status === "failed"
                         ? "Failed · check fields and data types"
                         : JSON.stringify(attempt(selected)?.output, null, 2)
-                      : "Skipped · no input"}
+                      : worker.pending
+                        ? "Waiting for input"
+                        : "Skipped · no input"}
                   </pre>
                 </>
               )}
@@ -550,14 +800,16 @@ function Editor() {
                 >
                   <span>{label(n.id)}</span>
                   <small data-state={attempt(n.id)?.status}>
-                    {attempt(n.id)?.status ?? "skipped"}
+                    {attempt(n.id)?.status ??
+                      (worker.pending ? "waiting" : "skipped")}
                   </small>
                 </button>
               ))}
             </section>
           )}
           <p className={styles.note}>
-            Runs are temporary. Keep secrets out of local drafts.
+            Save a draft, publish it, then run it on a worker. Tests are
+            temporary. Keep secrets out of drafts and run data.
           </p>
         </div>
       </div>

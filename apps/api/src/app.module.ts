@@ -7,6 +7,7 @@ import { ExecutionEngineService } from "./workflows/execution-engine.service";
 import { PlaygroundController } from "./workflows/playground.controller";
 import { WorkflowRunEntity } from "./workflows/run.entity";
 import { RunTransitionsService } from "./workflows/run-transitions.service";
+import { SavedPlaygroundController } from "./workflows/saved-playground.controller";
 import { WorkflowEntity } from "./workflows/workflow.entity";
 import { WorkflowsController } from "./workflows/workflows.controller";
 import { WorkflowsService } from "./workflows/workflows.service";
@@ -21,7 +22,12 @@ import { WorkflowsService } from "./workflows/workflows.service";
     }),
     TypeOrmModule.forFeature([WorkflowEntity, WorkflowRunEntity]),
   ],
-  controllers: [HealthController, WorkflowsController, PlaygroundController],
+  controllers: [
+    HealthController,
+    WorkflowsController,
+    PlaygroundController,
+    SavedPlaygroundController,
+  ],
   providers: [
     WorkflowsService,
     RunTransitionsService,

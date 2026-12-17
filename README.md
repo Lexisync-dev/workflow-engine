@@ -13,14 +13,18 @@ A TypeScript monorepo for an AI workflow platform. Bun manages the workspaces an
 
 **Upgrading from the prompt-list schema?** Stop the old API and back up PostgreSQL before starting the new API or importer. The [graph migration](docs/database/README.md#upgrade) verifies the conversion and removes the old `steps` column. The HTTP contract stays the same.
 
-## Test the workflow engine
+## Build and run a workflow
 
-Open the [playground](http://localhost:3000/playground). Try **Load example** for a branching workflow or **New** to start with a blank canvas. The browser saves one local draft, including positions and input data. Avoid entering secrets.
+Open the [playground](http://localhost:3000/playground). Try **Load example** for a branching workflow or **New** to start with a blank canvas. The browser keeps the current canvas locally. Saved definitions and worker outputs persist in PostgreSQL. Keep secrets out of both.
 
 1. Add **Manual trigger** and enter a JSON object such as `{"total":12}`.
 2. Add **Math**, leave the field as `total`, and set the multiplier to `4`. Add **Output**.
 3. Drag between ports to connect Manual trigger → Math → Output, or select each source node and use its connection picker.
 4. Choose **Test workflow**. Inspect Output to verify that `total` is 48. Select another node to inspect its output. Select a connection and press Delete or use the disconnect control in node settings.
+
+5. Name the workflow and choose **Save**. You can save unfinished graphs. **Open saved…** loads the latest draft or published version from the local workspace.
+6. Choose **Publish** to validate and freeze the saved version. Saving further edits creates the next draft. If another tab has changed the workflow, reopen it before continuing.
+7. With Redis and a [worker](#distributed-execution-with-bullmq) running, choose **Run workflow**. Inspect the run status and select nodes for their outputs. Refreshing the page resumes tracking. Reopening a published version displays its latest run. If queue delivery fails, **Retry delivery** submits the same queued run ID.
 
 **Set field** adds or replaces a top-level property. **Condition** routes an object through one of two ports. **Merge** combines objects from active branches, with later inputs overwriting earlier fields. All nodes must be reachable from a single manual trigger.
 
@@ -41,7 +45,7 @@ const run = await engine.execute(queued.id, {
 
 Each handler receives the run input, node configuration and incoming values with their source IDs and target ports. Return a JSON object keyed by output port. Only emitted ports activate their connections. The engine processes each active node once in topological order, so joins receive all active inputs. The final output contains executed leaf nodes. The [runtime](packages/engine/README.md#persistent-execution) owns run and attempt transitions. By default a handler failure stops the run. For idempotent handlers, pass `{ maxAttempts: 2 }` as the third argument to retry a failed node once. Calling `engine.cancel(runId)` closes active attempts and discards late results.
 
-Execution defaults to one handler at a time. Pass `{ maxConcurrency: 4 }` as the third argument to enable [parallel execution](packages/engine/README.md#parallel-execution) of up to four ready nodes per run. Delayed node retries and publishing playground drafts remain future work. The existing draft editor still stores prompt chains. Run the [integration tests](apps/api/src/app.test.ts) with `bun run --cwd apps/api test` against local PostgreSQL.
+Execution defaults to one handler at a time. Pass `{ maxConcurrency: 4 }` as the third argument to enable [parallel execution](packages/engine/README.md#parallel-execution) of up to four ready nodes per run. Delayed node retries remain future work. The separate prompt editor still stores prompt chains. Run the [integration tests](apps/api/src/app.test.ts) with `bun run --cwd apps/api test` against local PostgreSQL.
 
 ## Distributed execution with BullMQ
 
@@ -65,7 +69,7 @@ const run = await queue.enqueue(versionId, { order: 123 });
 // For an existing, committed queued run, use await queue.dispatch(runId).
 ```
 
-The [worker](apps/api/src/worker.ts) uses the local manual, set, math, condition, merge and output handlers. A manual trigger without configured JSON emits the stored run input. Unsupported kinds, including prompt nodes without a provider, fail plan validation. Register additional trusted handlers in [run-job.ts](apps/api/src/queue/run-job.ts) on every worker before dispatching such graphs. The synchronous API and rollback-only preview remain independent of Redis. Existing queued rows are never automatically submitted.
+The [worker](apps/api/src/worker.ts) uses the local manual, set, math, condition, merge and output handlers. A manual trigger without configured JSON emits the stored run input. Unsupported kinds, including prompt nodes without a provider, fail plan validation. Register additional trusted handlers in [run-job.ts](apps/api/src/queue/run-job.ts) on every worker before dispatching such graphs. Saving, publication and the rollback-only preview work independently of Redis. Existing queued rows are never automatically submitted.
 
 - Set `WORKER_CONCURRENCY` to 1–1024 simultaneous runs per process (default 4). Each run retains sequential execution by default. Host processes use `REDIS_HOST` and `REDIS_PORT` (defaults 127.0.0.1 and 6379), with optional `REDIS_PASSWORD` for an external server. Use a dedicated Redis instance per environment.
 - PostgreSQL commits the run before BullMQ receives its UUID as both job ID and sole payload field. A publish failure raises `DispatchError` with the committed run ID. The producer discards the failed connection so the next dispatch can reconnect. Retry dispatch with that ID. A crash between writes can also leave a queued row without a job.

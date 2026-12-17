@@ -1,5 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 import type {
+  PlaygroundDraft,
   PlaygroundGraph,
   PlaygroundKind,
   PlaygroundNode,
@@ -45,7 +46,7 @@ const fields: Record<PlaygroundKind, string[]> = {
   output: [],
 };
 
-function validateNode({ id, kind, config }: PlaygroundNode) {
+function validateNode({ id, kind, config }: PlaygroundNode, draft: boolean) {
   if (
     typeof id !== "string" ||
     !/^[a-zA-Z0-9_-]{1,64}$/.test(id) ||
@@ -60,6 +61,7 @@ function validateNode({ id, kind, config }: PlaygroundNode) {
   )
     invalid(`Invalid settings for ${kind}.`);
   checkJson(config);
+  if (draft) return;
   if (kind === "manual") {
     const input = parse(config.json);
     if (!object(input)) invalid("Manual trigger input must be a JSON object.");
@@ -95,11 +97,31 @@ function validateNode({ id, kind, config }: PlaygroundNode) {
   }
 }
 
-export function validateGraph(graph: PlaygroundGraph) {
+export function validateDraft(body: PlaygroundDraft) {
+  if (
+    typeof body?.name !== "string" ||
+    !body.name.trim() ||
+    body.name.length > 120
+  )
+    invalid("Enter a workflow name of 1–120 characters.");
+  checkJson(body.name);
+  validateGraph(body, true);
+  for (const { label, x, y } of body.nodes) {
+    if (
+      typeof label !== "string" ||
+      label.length > 120 ||
+      ![x, y].every((v) => Number.isFinite(v) && Math.abs(v) <= 1e7)
+    )
+      invalid("Invalid node label or position.");
+    checkJson(label);
+  }
+}
+
+export function validateGraph(graph: PlaygroundGraph, draft = false) {
   if (
     !Array.isArray(graph?.nodes) ||
     !Array.isArray(graph.edges) ||
-    !graph.nodes.length ||
+    (!draft && !graph.nodes.length) ||
     graph.nodes.length > 40 ||
     graph.edges.length > 80
   )
@@ -107,10 +129,11 @@ export function validateGraph(graph: PlaygroundGraph) {
   const nodes = new Map<string, PlaygroundNode>();
   for (const node of graph.nodes) {
     if (!node) invalid("Invalid node.");
-    validateNode(node);
+    validateNode(node, draft);
+    if (nodes.has(node.id)) invalid("Duplicate node ID.");
     nodes.set(node.id, node);
   }
-  if (graph.nodes.filter((n) => n.kind === "manual").length !== 1)
+  if (!draft && graph.nodes.filter((n) => n.kind === "manual").length !== 1)
     invalid("Add exactly one manual trigger.");
   const incoming = new Set<string>();
   for (const edge of graph.edges) {
@@ -140,7 +163,7 @@ export function validateGraph(graph: PlaygroundGraph) {
       })),
     );
     dag.topologicalSort();
-    if (dag.roots().length !== 1)
+    if (!draft && dag.roots().length !== 1)
       invalid("Connect every node to the manual trigger.");
   } catch (error) {
     if (error instanceof GraphError)

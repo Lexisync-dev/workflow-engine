@@ -59,7 +59,7 @@ ORDER BY lease_until;
 ## Graph publication and worker lifecycle
 
 1. An editor saves a two-prompt draft. Its nodes are `step-1` and `step-2`, connected from `out` to `in`. Coordinates control presentation. Edges control execution.
-2. Publishing locks the workflow row, validates the graph and sets `published_at` in one transaction. A new edit copies the published nodes and edges into the next draft. Earlier runs continue to reference the original version.
+2. Publishing locks the workflow row, validates the graph and sets `published_at` in one transaction. Saving edits after publication writes the submitted graph to a new draft. Earlier runs continue to reference the original version.
 3. A worker claims a queued run and records a new attempt for every retry. For example, two attempts at the second prompt produce two rows with the same run ID and node key.
 4. Archive workflows with history. A foreign key prevents removal of a version with runs. Define a retention policy before allowing permanent deletion.
 
@@ -67,9 +67,11 @@ ORDER BY lease_until;
 
 The API serves active workflows from one local workspace. No account is automatically granted ownership. Membership records provide the data model for future authorization. Anyone with network access can still change local drafts.
 
-The prompt editor reads the draft or the latest published version. It maps a chain of prompt nodes named `step-1`, `step-2` and so on to the existing `steps` response. It checks connections and configuration before writing. Other graphs are omitted from the linear library and return HTTP 409 when accessed directly. Draft writes lock the parent workflow and update the graph in a transaction. Workflows with published versions cannot be deleted through this API.
+The [playground migration](../../apps/api/src/database/migrations/1797470000000-playground.ts) marks existing workflows as `is_playground = false`. Playground graphs store labels alongside the existing node coordinates. The [playground API](../../apps/api/src/workflows/saved-playground.controller.ts) scopes requests to active playground workflows in the local workspace. Updates and publication check `revision` under a row lock and increment it on success. A stale revision returns HTTP 409. Worker jobs reference an immutable published version through the run ID.
 
-PostgreSQL enforces one draft per workflow, same-version connections, published-only runs and attempt ownership. Triggers prevent changes to published graph definitions. The execution engine checks for cycles before calling a node handler. See [distributed execution](../../README.md#distributed-execution-with-bullmq) for worker delivery and recovery. Authentication, publication endpoints and data retention policies remain future work.
+The prompt editor excludes playground workflows and reads the draft or the latest published version. It maps a chain of prompt nodes named `step-1`, `step-2` and so on to the existing `steps` response. It checks connections and configuration before writing. Other graphs are omitted from the linear library and return HTTP 409 when accessed directly. Draft writes lock the parent workflow and update the graph in a transaction. Workflows with published versions cannot be deleted through this API.
+
+PostgreSQL enforces one draft per workflow, same-version connections, published-only runs and attempt ownership. Triggers prevent changes to published graph definitions. The execution engine checks for cycles before calling a node handler. See [distributed execution](../../README.md#distributed-execution-with-bullmq) for worker delivery and recovery. Authentication and data retention policies remain future work.
 
 ## Upgrade
 

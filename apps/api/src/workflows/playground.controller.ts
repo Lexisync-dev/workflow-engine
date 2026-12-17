@@ -3,14 +3,10 @@ import type { PlaygroundGraph, PlaygroundResult } from "@workflow/contracts";
 import { DataSource } from "typeorm";
 import { ExecutionEngineService } from "./execution-engine.service";
 import { handlers, validateGraph } from "./playground";
+import { resultFor, writeGraph } from "./playground-store";
 import { insertWorkflow } from "./prompt-graph";
-import { NodeAttemptEntity, WorkflowRunEntity } from "./run.entity";
-import { RunTransitionsService } from "./run-transitions.service";
-import {
-  WorkflowEdgeEntity,
-  WorkflowNodeEntity,
-  WorkflowVersionEntity,
-} from "./workflow.entity";
+import { WorkflowRunEntity } from "./run.entity";
+import { WorkflowVersionEntity } from "./workflow.entity";
 
 @Controller("playground")
 export class PlaygroundController {
@@ -37,26 +33,18 @@ export class PlaygroundController {
       const { id: versionId } = await m.findOneByOrFail(WorkflowVersionEntity, {
         workflowId,
       });
-      await m.insert(
-        WorkflowNodeEntity,
-        body.nodes.map(({ id, kind, config }) => ({
-          versionId,
-          nodeKey: id,
+      await writeGraph(m, versionId, {
+        name: "Workflow preview",
+        edges: body.edges,
+        nodes: body.nodes.map(({ id, kind, config }) => ({
+          id,
           kind,
           config,
+          x: 0,
+          y: 0,
+          label: "",
         })),
-      );
-      if (body.edges.length)
-        await m.insert(
-          WorkflowEdgeEntity,
-          body.edges.map(({ source, target, sourcePort }) => ({
-            versionId,
-            sourceKey: source,
-            targetKey: target,
-            sourcePort,
-            targetPort: "in",
-          })),
-        );
+      });
       await m.update(WorkflowVersionEntity, versionId, {
         publishedAt: new Date(now),
       });
@@ -64,24 +52,7 @@ export class PlaygroundController {
       const engine = new ExecutionEngineService(runs);
       const { id } = await engine.enqueue(versionId);
       const run = await engine.execute(id, handlers);
-      const history = await new RunTransitionsService(runs).history(id);
-      const attempts = await m.find(NodeAttemptEntity, {
-        where: { runId: id },
-        order: { startedAt: "ASC" },
-      });
-      return {
-        status: run.status,
-        errorMessage: run.errorMessage,
-        output: run.output,
-        durationMs:
-          (run.finishedAt ?? new Date()).getTime() - run.queuedAt.getTime(),
-        events: history.map((t) => t.toStatus),
-        attempts: attempts.map(({ nodeKey, status, output }) => ({
-          nodeKey,
-          status,
-          output,
-        })),
-      };
+      return await resultFor(m, run);
     } finally {
       try {
         if (runner.isTransactionActive) await runner.rollbackTransaction();

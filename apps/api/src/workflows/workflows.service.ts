@@ -51,7 +51,11 @@ function validate(body: unknown, current?: Workflow): Required<WorkflowInput> {
   };
 }
 
-const local = { workspaceId: LOCAL_WORKSPACE_ID, archivedAt: IsNull() };
+const local = {
+  isPlayground: false,
+  workspaceId: LOCAL_WORKSPACE_ID,
+  archivedAt: IsNull(),
+};
 
 function present(row: WorkflowEntity): Workflow {
   const { id, name, description, createdAt, updatedAt } = row;

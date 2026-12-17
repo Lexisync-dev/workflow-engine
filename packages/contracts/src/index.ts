@@ -39,3 +39,20 @@ export interface PlaygroundResult {
   output: unknown;
   errorMessage: string | null;
 }
+
+export interface PlaygroundDraft extends PlaygroundGraph {
+  name: string;
+  nodes: (PlaygroundNode & { label: string; x: number; y: number })[];
+}
+export interface PlaygroundVersion {
+  id: string;
+  name: string;
+  revision: number;
+  versionId: string;
+  versionNo: number;
+  published: boolean;
+}
+export type PlaygroundEntry = Pick<PlaygroundVersion, "id" | "name">;
+export interface SavedPlayground extends PlaygroundVersion, PlaygroundDraft {
+  runId: string | null;
+}

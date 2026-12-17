@@ -9,10 +9,12 @@ import { InitialWorkflows1797434000000 } from "./database/migrations/17974340000
 import { WorkflowGraph1797438000000 } from "./database/migrations/1797438000000-workflow-graph";
 import { RunTransitions1797456000000 } from "./database/migrations/1797456000000-run-transitions";
 import { WorkerLeases1797460000000 } from "./database/migrations/1797460000000-worker-leases";
+import { Playground1797470000000 } from "./database/migrations/1797470000000-playground";
 import { databaseOptions } from "./database/options";
 import { WorkspaceEntity } from "./database/workspace.entity";
 import { freshLease, heartbeat } from "./queue/recovery";
 import { jobName, processRun, runJob } from "./queue/run-job";
+import { RunQueueService } from "./queue/run-queue.service";
 import { ExecutionEngineService } from "./workflows/execution-engine.service";
 import { insertWorkflow } from "./workflows/prompt-graph";
 import { NodeAttemptEntity, WorkflowRunEntity } from "./workflows/run.entity";
@@ -138,6 +140,7 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
       Bun.file(join(__dirname, "../../../docs/database", file)).text();
     await runner.query(await sql("fixture.sql"));
     await new WorkflowGraph1797438000000().up(runner);
+    await new Playground1797470000000().up(runner);
     const service = new WorkflowsService(
       runner.manager.getRepository(WorkflowEntity),
     );
@@ -972,3 +975,109 @@ test.skipIf(process.env.TEST_REDIS !== "1")(
   },
   15000,
 );
+
+test("playground saves drafts, freezes published graphs and tracks the dispatched run", async () => {
+  const app = await NestFactory.create(AppModule, {
+    logger: false,
+    abortOnError: false,
+  });
+  try {
+    await app.listen(0, "127.0.0.1");
+    const url = await app.getUrl();
+    const sent: string[] = [];
+    const queue = app.get(RunQueueService);
+    queue.dispatch = async () => {
+      throw new Error("offline");
+    };
+    const request = (path: string, method = "GET", body?: unknown) =>
+      fetch(`${url}/playground/${path}`, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const draft = {
+      name: "Orders",
+      nodes: [
+        {
+          id: "start",
+          kind: "manual",
+          config: { json: '{"a":1}' },
+          label: "Start here",
+          x: 11,
+          y: -5,
+        },
+        {
+          id: "end",
+          kind: "output",
+          config: {},
+          label: "Result",
+          x: 400,
+          y: 20,
+        },
+      ],
+      edges: [{ source: "start", sourcePort: "out", target: "end" }],
+    };
+    const created = await request("workflows", "POST", { ...draft, edges: [] });
+    expect(created.status).toBe(201);
+    const { id, revision, versionId } = await created.json();
+    const path = `workflows/${id}`;
+    expect(await request("workflows").then((r) => r.json())).toContainEqual({
+      id,
+      name: draft.name,
+    });
+    expect((await fetch(`${url}/workflows/${id}`)).status).toBe(404);
+    expect(
+      (await request(`${path}/publish`, "POST", { revision })).status,
+    ).toBe(400);
+    expect((await request(`versions/${versionId}/runs`, "POST")).status).toBe(
+      404,
+    );
+    const saved = await request(path, "PUT", { ...draft, revision }).then((r) =>
+      r.json(),
+    );
+    expect(saved.versionId).toBe(versionId);
+    expect((await request(path, "PUT", { ...draft, revision })).status).toBe(
+      409,
+    );
+    const loaded = await request(path).then((r) => r.json());
+    expect(loaded.nodes).toContainEqual(draft.nodes[0]);
+    expect(loaded.edges).toEqual(draft.edges);
+    const published = await request(`${path}/publish`, "POST", {
+      revision: saved.revision,
+    }).then((r) => r.json());
+    expect(published.published).toBe(true);
+    const job = await request(`versions/${versionId}/runs`, "POST").then((r) =>
+      r.json(),
+    );
+    expect(job.dispatched).toBe(false);
+    const runId = job.runId;
+    expect((await request(path).then((r) => r.json())).runId).toBe(runId);
+    queue.dispatch = async (id) => {
+      sent.push(id);
+    };
+    expect((await request(`runs/${runId}/dispatch`, "POST")).status).toBe(201);
+    expect(sent).toEqual([runId]);
+    const next = await request(path, "PUT", {
+      ...draft,
+      nodes: [],
+      edges: [],
+      revision: published.revision,
+    }).then((r) => r.json());
+    expect(next.versionNo).toBe(2);
+    expect(next.published).toBe(false);
+    expect(next.versionId).not.toBe(versionId);
+    const status = () => request(`runs/${runId}`).then((r) => r.json());
+    expect((await status()).status).toBe("queued");
+    await processRun(app.get(ExecutionEngineService), {
+      id: runId,
+      name: jobName,
+      data: { runId },
+    });
+    const result = await status();
+    expect(result.status).toBe("succeeded");
+    expect(result.attempts).toHaveLength(2);
+    expect(result.output).toEqual({ end: { out: { a: 1 } } });
+  } finally {
+    await app.close();
+  }
+});

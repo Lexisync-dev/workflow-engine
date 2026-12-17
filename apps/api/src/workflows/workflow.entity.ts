@@ -25,6 +25,9 @@ export class WorkflowEntity {
   @JoinColumn({ name: "workspace_id" })
   workspace!: Relation<WorkspaceEntity>;
   @Column("text") name!: string;
+  @Column("boolean", { name: "is_playground", default: false })
+  isPlayground!: boolean;
+  @Column("integer", { default: 1 }) revision!: number;
   @Column("text") description!: string;
   @Column("timestamptz") createdAt!: Date;
   @Column("timestamptz") updatedAt!: Date;
@@ -102,6 +105,7 @@ export class WorkflowNodeEntity {
   )
   outgoing!: Relation<WorkflowEdgeEntity[]>;
   @Column("text") kind!: string;
+  @Column("text", { default: "" }) label!: string;
   @Column("jsonb", { default: {} }) config!: Record<string, unknown>;
   @Column("real", { default: 0 }) x!: number;
   @Column("real", { default: 0 }) y!: number;

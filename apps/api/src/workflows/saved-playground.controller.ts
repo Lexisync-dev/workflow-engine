@@ -1,0 +1,194 @@
+import {
+  Body,
+  ConflictException,
+  Controller,
+  Get,
+  Inject,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  ServiceUnavailableException,
+} from "@nestjs/common";
+import type { PlaygroundDraft, SavedPlayground } from "@workflow/contracts";
+import { DataSource, type EntityManager, IsNull, Not } from "typeorm";
+import { LOCAL_WORKSPACE_ID } from "../database/workspace.entity";
+import { DispatchError, RunQueueService } from "../queue/run-queue.service";
+import { validateDraft, validateGraph } from "./playground";
+import {
+  current,
+  localPlayground,
+  metadata,
+  readGraph,
+  resultFor,
+  writeGraph,
+} from "./playground-store";
+import { WorkflowRunEntity } from "./run.entity";
+import {
+  WorkflowEntity,
+  WorkflowNodeEntity,
+  WorkflowVersionEntity,
+} from "./workflow.entity";
+
+async function scopedRun(m: EntityManager, id: string) {
+  const run = await m.findOneBy(WorkflowRunEntity, {
+    id,
+    version: { workflow: localPlayground },
+  });
+  if (!run) throw new NotFoundException("Run not found.");
+  return run;
+}
+
+@Controller("playground")
+export class SavedPlaygroundController {
+  constructor(
+    @Inject(DataSource) private readonly db: DataSource,
+    @Inject(RunQueueService) private readonly queue: RunQueueService,
+  ) {}
+
+  @Get("workflows")
+  list() {
+    return this.db.manager.find(WorkflowEntity, {
+      select: { id: true, name: true },
+      where: localPlayground,
+      order: { updatedAt: "DESC", id: "ASC" },
+    });
+  }
+
+  @Get("workflows/:id")
+  load(@Param("id", ParseUUIDPipe) id: string): Promise<SavedPlayground> {
+    return this.db.transaction("REPEATABLE READ", async (m) => {
+      const { workflow, version } = await current(m, id);
+      const latest = await m.findOne(WorkflowRunEntity, {
+        select: { id: true },
+        where: { versionId: version.id },
+        order: { queuedAt: "DESC" },
+      });
+      return {
+        ...metadata(workflow, version),
+        ...(await readGraph(m, version.id)),
+        runId: latest?.id ?? null,
+      };
+    });
+  }
+
+  @Post("workflows")
+  create(@Body() body: PlaygroundDraft) {
+    validateDraft(body);
+    return this.db.transaction(async (m) => {
+      const now = new Date();
+      const workflow = await m.save(
+        WorkflowEntity,
+        m.create(WorkflowEntity, {
+          id: crypto.randomUUID(),
+          name: body.name.trim(),
+          description: "",
+          workspaceId: LOCAL_WORKSPACE_ID,
+          isPlayground: true,
+          revision: 1,
+          createdAt: now,
+          updatedAt: now,
+        }),
+      );
+      const version = await m.save(
+        WorkflowVersionEntity,
+        m.create(WorkflowVersionEntity, {
+          workflowId: workflow.id,
+          versionNo: 1,
+        }),
+      );
+      await writeGraph(m, version.id, body);
+      return metadata(workflow, version);
+    });
+  }
+
+  @Put("workflows/:id")
+  save(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: PlaygroundDraft & { revision: number },
+  ) {
+    validateDraft(body);
+    return this.db.transaction(async (m) => {
+      const { workflow, version } = await current(m, id, body);
+      const draft = version.publishedAt
+        ? await m.save(
+            WorkflowVersionEntity,
+            m.create(WorkflowVersionEntity, {
+              workflowId: id,
+              versionNo: version.versionNo + 1,
+            }),
+          )
+        : version;
+      if (!version.publishedAt)
+        await m.delete(WorkflowNodeEntity, { versionId: draft.id });
+      await writeGraph(m, draft.id, body);
+      workflow.name = body.name.trim();
+      workflow.updatedAt = new Date();
+      workflow.revision++;
+      await m.save(workflow);
+      return metadata(workflow, draft);
+    });
+  }
+
+  @Post("workflows/:id/publish")
+  publish(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body("revision") revision: number,
+  ) {
+    return this.db.transaction(async (m) => {
+      const { workflow, version } = await current(m, id, { revision });
+      if (version.publishedAt)
+        throw new ConflictException("Already published.");
+      validateGraph(await readGraph(m, version.id));
+      await m.update(WorkflowVersionEntity, version.id, {
+        publishedAt: () => "clock_timestamp()",
+      });
+      workflow.updatedAt = new Date();
+      workflow.revision++;
+      await m.save(workflow);
+      return { ...metadata(workflow, version), published: true };
+    });
+  }
+
+  @Post("versions/:id/runs")
+  async enqueue(@Param("id", ParseUUIDPipe) id: string) {
+    const version = await this.db.manager.findOneBy(WorkflowVersionEntity, {
+      id,
+      workflow: localPlayground,
+      publishedAt: Not(IsNull()),
+    });
+    if (!version)
+      throw new NotFoundException("Published workflow version not found.");
+    try {
+      const run = await this.queue.enqueue(version.id);
+      return { runId: run.id, dispatched: true };
+    } catch (error) {
+      if (error instanceof DispatchError)
+        return { runId: error.runId, dispatched: false };
+      throw error;
+    }
+  }
+
+  @Get("runs/:id")
+  status(@Param("id", ParseUUIDPipe) id: string) {
+    return this.db.transaction("REPEATABLE READ", async (m) =>
+      resultFor(m, await scopedRun(m, id)),
+    );
+  }
+
+  @Post("runs/:id/dispatch")
+  async retry(@Param("id", ParseUUIDPipe) id: string) {
+    const run = await scopedRun(this.db.manager, id);
+    if (run.status === "queued") {
+      try {
+        await this.queue.dispatch(id);
+      } catch {
+        throw new ServiceUnavailableException(
+          "Queue unavailable. Retry delivery when Redis is online.",
+        );
+      }
+    }
+    return { runId: id, dispatched: true };
+  }
+}
