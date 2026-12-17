@@ -65,3 +65,17 @@ export function accessConfig(env = process.env) {
     );
   return { production: true as const, write, read };
 }
+
+export function executionConfig(env = process.env) {
+  const mode = env.EXECUTION_MODE ?? "queue";
+  if (mode !== "queue" && mode !== "in-process")
+    throw new Error("Invalid EXECUTION_MODE. Use queue or in-process.");
+  return {
+    mode,
+    timeoutMs: positiveInteger(
+      "RUN_TIMEOUT_MS",
+      env.RUN_TIMEOUT_MS ?? "300000",
+      86400000,
+    ),
+  };
+}

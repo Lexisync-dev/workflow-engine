@@ -2,6 +2,7 @@ import "reflect-metadata";
 import { expect, test } from "bun:test";
 import { NestFactory } from "@nestjs/core";
 import { NodeAttemptEntity, WorkflowRunEntity } from "@workflow/database";
+import { executeLeased } from "@workflow/orchestrator";
 import { jobName } from "@workflow/queue";
 import { DataSource } from "typeorm";
 import { AppModule } from "../../apps/api/src/app.module";
@@ -9,7 +10,6 @@ import { configureHttp } from "../../apps/api/src/http";
 import { RunQueueService } from "../../apps/api/src/infrastructure/queue/run-queue.service";
 import { ExecutionEngineService } from "../../apps/api/src/modules/executions/services/execution-engine.service";
 import { processRun } from "../../apps/worker/src/processors/workflow.processor";
-import { executeLeased } from "../../apps/worker/src/recovery/lease";
 
 import { useTestDatabase } from "./fixtures/database";
 

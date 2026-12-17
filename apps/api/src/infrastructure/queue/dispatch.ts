@@ -1,3 +1,4 @@
+import { executionConfig } from "@workflow/config";
 import "reflect-metadata";
 import { databaseOptions, WorkflowRunEntity } from "@workflow/database";
 import { DataSource } from "typeorm";
@@ -5,6 +6,11 @@ import { ExecutionEngineService } from "../../modules/executions/services/execut
 import { DispatchError, RunQueueService } from "./run-queue.service";
 
 async function main() {
+  if (executionConfig().mode === "in-process") {
+    console.error("Use the playground API in in-process mode.");
+    process.exitCode = 1;
+    return;
+  }
   const [mode, id] = process.argv.slice(2);
   if (!id || (mode !== "version" && mode !== "retry")) {
     console.error(

@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import { NestFactory } from "@nestjs/core";
 import { NodeAttemptEntity, WorkflowRunEntity } from "@workflow/database";
 import { handlers } from "@workflow/nodes";
+import { executeLeased } from "@workflow/orchestrator";
 import { jobName } from "@workflow/queue";
 import { DataSource } from "typeorm";
 import { AppModule } from "../../apps/api/src/app.module";
@@ -11,7 +12,6 @@ import { RunQueueService } from "../../apps/api/src/infrastructure/queue/run-que
 import { ExecutionEngineService } from "../../apps/api/src/modules/executions/services/execution-engine.service";
 import { RunTransitionsService } from "../../apps/api/src/modules/executions/services/run-transitions.service";
 import { processRun } from "../../apps/worker/src/processors/workflow.processor";
-import { executeLeased } from "../../apps/worker/src/recovery/lease";
 
 import { useTestDatabase } from "./fixtures/database";
 

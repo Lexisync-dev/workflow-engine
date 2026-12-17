@@ -7,11 +7,10 @@ import {
   WorkflowRunEntity,
 } from "@workflow/database";
 import { type NodeContext, WorkflowRuntime } from "@workflow/engine";
+import { freshLease, heartbeat } from "@workflow/orchestrator";
 import { jobName, runJob } from "@workflow/queue";
 import { DataSource } from "typeorm";
 import { processRun } from "../../apps/worker/src/processors/workflow.processor";
-import { heartbeat } from "../../apps/worker/src/recovery/heartbeat";
-import { freshLease } from "../../apps/worker/src/recovery/lease";
 
 import { useTestDatabase } from "./fixtures/database";
 import { engineFixture, promptHandlers } from "./fixtures/engine";

@@ -46,12 +46,15 @@ services:
       target: api
     environment:
       <<: *database
+      EXECUTION_MODE: ${EXECUTION_MODE:-queue}
+      RUN_TIMEOUT_MS: ${RUN_TIMEOUT_MS:-300000}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
       API_HOST: 0.0.0.0
       WORKFLOW_ENV: ${WORKFLOW_ENV:-local}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
       WORKFLOW_TOKEN: ${WORKFLOW_TOKEN:-}
       WORKFLOW_READ_TOKEN: ${WORKFLOW_READ_TOKEN:-}
     depends_on:
@@ -78,6 +81,8 @@ services:
       target: worker
     environment:
       <<: *database
+      EXECUTION_MODE: ${EXECUTION_MODE:-queue}
+      RUN_TIMEOUT_MS: ${RUN_TIMEOUT_MS:-300000}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       POSTGRES_HOST: postgres
@@ -89,7 +94,7 @@ services:
       redis:
         condition: service_healthy
     stop_grace_period: 1m
-    restart: unless-stopped
+    restart: on-failure
   web:
     image: localhost/workflow-engine-web:latest
     build:

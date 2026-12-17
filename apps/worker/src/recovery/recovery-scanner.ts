@@ -1,5 +1,5 @@
+import type { Runs } from "@workflow/orchestrator";
 import { createProducer, jobName, runJob } from "@workflow/queue";
-import type { Runs } from "./lease";
 export const scanMs = 10000;
 
 // A distinct ID per lease generation lets recovery proceed even if the old

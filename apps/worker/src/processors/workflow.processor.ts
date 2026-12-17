@@ -1,7 +1,7 @@
 import type { WorkflowRuntime } from "@workflow/engine";
 import { InvalidTransitionError } from "@workflow/engine";
+import { executors } from "@workflow/orchestrator";
 import { type RunJob, validateJob } from "@workflow/queue";
-import { executors } from "../registry/executors";
 export async function processRun(
   engine: Pick<WorkflowRuntime, "execute">,
   job: { name: string; id?: string; data: RunJob },

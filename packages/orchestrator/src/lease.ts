@@ -1,9 +1,9 @@
-import type { WorkflowRunEntity } from "@workflow/database";
-import { TypeOrmExecutionStore, type WorkerLease } from "@workflow/database";
-import { type Executors, WorkflowRuntime } from "@workflow/engine";
+import type { WorkerLease, WorkflowRunEntity } from "@workflow/database";
+import type { Executors } from "@workflow/engine";
 import { replayableKinds } from "@workflow/nodes";
 import type { Repository } from "typeorm";
 import { heartbeat } from "./heartbeat";
+import { WorkflowOrchestrator } from "./orchestrator";
 
 export type Runs = Repository<WorkflowRunEntity>;
 const leaseMs = 30000;
@@ -24,7 +24,7 @@ export async function executeLeased(
   handlers: Executors,
 ) {
   const lease = freshLease();
-  const runtime = new WorkflowRuntime(new TypeOrmExecutionStore(runs, lease));
+  const runtime = new WorkflowOrchestrator(runs, lease);
   let renewing: Promise<void> | undefined;
   const timer = setInterval(() => {
     renewing ??= heartbeat(runs, id, lease)

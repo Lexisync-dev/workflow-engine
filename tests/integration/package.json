@@ -6,6 +6,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@workflow/orchestrator": "workspace:*",
     "@types/bun": "^1",
     "@types/node": "^24",
     "@nestjs/common": "^11",

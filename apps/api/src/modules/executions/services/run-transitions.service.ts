@@ -1,12 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import {
-  TypeOrmExecutionStore,
   WorkflowRunEntity,
   WorkflowRunTransitionEntity,
 } from "@workflow/database";
-import { WorkflowRuntime } from "@workflow/engine";
 import type { RunEvent } from "@workflow/fsm";
+import { WorkflowOrchestrator } from "@workflow/orchestrator";
 import type { Repository } from "typeorm";
 
 @Injectable()
@@ -22,7 +21,7 @@ export class RunTransitionsService {
     metadata: Record<string, unknown> = {},
     at?: Date,
   ) {
-    return new WorkflowRuntime(new TypeOrmExecutionStore(this.runs)).transition(
+    return new WorkflowOrchestrator(this.runs).transition(
       runId,
       event,
       metadata,

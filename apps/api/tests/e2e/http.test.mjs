@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { expect, test } from "bun:test";
 import { NestFactory } from "@nestjs/core";
-import { accessConfig } from "@workflow/config";
+import { accessConfig, executionConfig } from "@workflow/config";
 import { configureHttp } from "../../src/http";
 import { NodesModule } from "../../src/modules/nodes/nodes.module";
 
@@ -48,4 +48,10 @@ test("production protects metadata, keeps documentation private and limits reque
   } finally {
     await app.close();
   }
+});
+test("execution settings reject unknown modes and unsafe timeouts", () => {
+  expect(executionConfig({}).mode).toBe("queue");
+  expect(() => executionConfig({ EXECUTION_MODE: "inline" })).toThrow();
+  for (const raw of ["0", "-1", "1.5", "86400001"])
+    expect(() => executionConfig({ RUN_TIMEOUT_MS: raw })).toThrow();
 });

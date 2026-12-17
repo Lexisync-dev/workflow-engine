@@ -1,4 +1,6 @@
+import { executionConfig } from "@workflow/config";
 import { databaseOptions, WorkflowRunEntity } from "@workflow/database";
+import { executeLeased } from "@workflow/orchestrator";
 import {
   queueName,
   type RunJob,
@@ -9,10 +11,10 @@ import { type Job, Worker } from "bullmq";
 import { DataSource } from "typeorm";
 import { runUntilShutdown } from "./lifecycle/shutdown";
 import { processRun } from "./processors/workflow.processor";
-import { executeLeased } from "./recovery/lease";
 import { startScanner } from "./recovery/recovery-scanner";
 
 export async function bootstrap() {
+  if (executionConfig().mode === "in-process") return;
   const concurrency = workerConcurrency();
   const connection = { ...redisConnection(), maxRetriesPerRequest: null };
   // Only the API applies migrations, even when several workers boot together.

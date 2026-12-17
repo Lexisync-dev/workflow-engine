@@ -2,6 +2,7 @@ import type { Json, Outputs } from "@workflow/types";
 
 export type { Json, Outputs } from "@workflow/types";
 export interface NodeContext {
+  signal?: AbortSignal;
   runId: string;
   attempt: number;
   nodeKey: string;

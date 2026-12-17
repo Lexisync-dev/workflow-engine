@@ -39,7 +39,8 @@ const allowed = {
   queue: ["types", "config"],
   ui: ["types"],
   web: ["types", "contracts", "graph", "node-definitions", "ui"],
-  worker: ["engine", "nodes", "database", "queue", "config"],
+  orchestrator: ["config", "engine", "database", "nodes"],
+  worker: ["orchestrator", "engine", "nodes", "database", "queue", "config"],
 };
 for (const [name, pkg] of workspaces) {
   const permitted = allowed[name.slice("@workflow/".length)];
