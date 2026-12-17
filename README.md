@@ -6,10 +6,19 @@ A TypeScript monorepo for an AI workflow platform. Bun manages the workspaces an
 | ---------------------------------------------- | ---------------------------------------------------- |
 | `apps/web`                                     | Next.js App Router frontend on port 3000             |
 | `apps/api`                                     | NestJS HTTP API on port 3001                         |
-| `packages/contracts`                           | TypeScript types shared by both apps                 |
+| `apps/worker`                                  | BullMQ processing and interrupted run recovery       |
+| `packages/types`                               | Shared JSON, workflow and lifecycle types            |
+| `packages/contracts`                           | HTTP validation and response types                   |
+| `packages/database`                            | TypeORM entities, migrations and persistence         |
+| `packages/node-definitions`                    | Browser-safe node configuration and ports            |
+| `packages/nodes`                               | Server handlers and replay policy                    |
+| `packages/queue`                               | Job producer, payload and Redis configuration        |
+| `tests/integration`                            | Cross-application tests and fixtures                 |
 | [`packages/graph`](packages/graph/README.md)   | Graph validation, traversal and execution planning   |
 | [`packages/engine`](packages/engine/README.md) | Workflow scheduling, node execution and port routing |
 | [`packages/fsm`](packages/fsm/README.md)       | Workflow run and node attempt state transitions      |
+
+See the [architecture guide](docs/architecture/README.md) for package boundaries and the execution path.
 
 **Upgrading from the prompt-list schema?** Stop the old API and back up PostgreSQL before starting the new API or importer. The [graph migration](docs/database/README.md#upgrade) verifies the conversion and removes the old `steps` column. The HTTP contract stays the same.
 
@@ -95,7 +104,7 @@ Start the updated API first to run the [lease migration](packages/database/src/m
 
 A replacement locks the run, changes the ownership token and resumes the same run ID. It reconstructs branches and joins from successful outputs. It marks interrupted attempts failed and assigns fresh attempt numbers. Late writes from the old worker are rejected. Recovery jobs use the run ID and recovery count for deduplication. A run can be taken over three times before it fails.
 
-Only interrupted handlers on the [replay allowlist](apps/worker/src/recovery/leases.ts) may be automatically repeated. Other interrupted handlers fail the run for manual review. External side effects have no exactly-once guarantee. Review idempotency before adding a handler to the list.
+Only interrupted handlers on the [replay allowlist](packages/nodes/src/index.ts) may be automatically repeated. Other interrupted handlers fail the run for manual review. External side effects have no exactly-once guarantee. Review idempotency before adding a handler to the list.
 
 In-process runs, existing runs without a lease and queued rows that never reached Redis are outside recovery. Inspect the [lease fields and attempt history](docs/database/README.md#worker-leases) before intervening.
 
@@ -109,7 +118,7 @@ On a fresh checkout, copy `.env.example` to `.env` and set a random `POSTGRES_PA
 bun run podman:up
 ```
 
-Without Bun, run `./scripts/podman.sh` directly. This builds both targets from the Dockerfile, starts the services in the background and waits for health checks. Open [the workflow library](http://localhost:3000) or [API health](http://localhost:3001/health). PostgreSQL listens on localhost port 5433. Set `WEB_PORT`, `API_PORT`, `REDIS_PORT` or `POSTGRES_PORT` in `.env` to override host ports.
+Without Bun, run `./scripts/podman.sh` directly. This builds the API, worker and web targets from the Dockerfile, starts the services in the background and waits for health checks. Open [the workflow library](http://localhost:3000) or [API health](http://localhost:3001/health). PostgreSQL listens on localhost port 5433. Set `WEB_PORT`, `API_PORT`, `REDIS_PORT` or `POSTGRES_PORT` in `.env` to override host ports.
 
 | Command                                       | Action                                                                    |
 | --------------------------------------------- | ------------------------------------------------------------------------- |
@@ -127,11 +136,11 @@ Docker Desktop and Podman have separate volumes. Stop the active stack before sw
 
 ## Local development
 
-Use Bun 1.4.2 and Node.js 24. Configure the root `.env` as above. Run the following from the repository root with the web and API containers stopped to free their ports.
+Use Bun 1.4.2 and Node.js 24. Configure the root `.env` as above. Run the following from the repository root with the web, worker and API containers stopped to free their ports.
 
 ```sh
 bun install --frozen-lockfile
-./scripts/podman.sh up -d --wait postgres
+./scripts/podman.sh up -d --wait postgres redis
 bun run dev
 ```
 
@@ -143,7 +152,7 @@ With PostgreSQL running and dependencies installed, run `bun run db:import` at t
 
 ## Continuous integration
 
-[GitHub Actions](https://github.com/Lexisync-dev/workflow-engine/actions/workflows/ci.yml) runs on pull requests, pushes to `main` and manual dispatch. The [CI workflow](.github/workflows/ci.yml) installs the frozen Bun lockfile, runs Biome, validates Compose, type-checks all workspaces, tests against fresh PostgreSQL 17 and Redis 7 services and builds both apps. No repository secrets are required.
+[GitHub Actions](https://github.com/Lexisync-dev/workflow-engine/actions/workflows/ci.yml) runs on pull requests, pushes to `main` and manual dispatch. The [CI workflow](.github/workflows/ci.yml) installs the frozen Bun lockfile, checks workspace boundaries, runs Biome, validates Compose, type-checks all workspaces, tests against fresh PostgreSQL 17 and Redis 7 services and builds all three apps and their container images. No repository secrets are required.
 
 ## Git hooks
 
@@ -151,14 +160,15 @@ Run `bun install --frozen-lockfile` at the repository root to activate Husky. Be
 
 ## Checks and production builds
 
-| Command             | Action                                               |
-| ------------------- | ---------------------------------------------------- |
-| `bun run lint`      | Check formatting, imports, and lint rules with Biome |
-| `bun run format`    | Format source files                                  |
-| `bun run typecheck` | Check all six workspaces                             |
-| `bun run test`      | Test the engine, FSM, graph, editor, queue and API   |
-| `bun run build`     | Compile the API and build the web app                |
-| `bun run start`     | Start both apps after a successful build             |
+| Command                    | Action                                               |
+| -------------------------- | ---------------------------------------------------- |
+| `bun run check:boundaries` | Check workspace imports and dependencies             |
+| `bun run lint`             | Check formatting, imports, and lint rules with Biome |
+| `bun run format`           | Format source files                                  |
+| `bun run typecheck`        | Check all workspaces                                 |
+| `bun run test`             | Test the engine, FSM, graph, editor, queue and API   |
+| `bun run build`            | Build the API, worker and web app                    |
+| `bun run start`            | Start all three apps after a successful build        |
 
 ## React Flow editor
 

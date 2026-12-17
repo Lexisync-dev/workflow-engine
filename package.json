@@ -14,6 +14,7 @@
     "start": "turbo run start",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "check:boundaries": "bun scripts/check-boundaries.mjs",
     "lint": "biome check .",
     "format": "biome format --write .",
     "podman:up": "./scripts/podman.sh",

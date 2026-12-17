@@ -42,7 +42,7 @@ An exhausted failure stops new scheduling. The persistent runtime cancels outsta
 
 ## Persistent execution
 
-`WorkflowRuntime` drives the same scheduler and FSM using an [ExecutionStore](src/persistence.ts). In NestJS, inject `ExecutionEngineService`, which binds the runtime to the [TypeORM store](../../apps/api/src/workflows/typeorm-execution-store.ts). Other workers can supply their own store.
+`WorkflowRuntime` drives the same scheduler and FSM using an [ExecutionStore](src/persistence.ts). In NestJS, inject `ExecutionEngineService`, which binds the runtime to the [TypeORM store](../database/src/adapters/typeorm-execution-store.ts). Other workers can supply their own store.
 
 ```ts
 import { WorkflowRuntime } from "@workflow/engine";
@@ -56,7 +56,7 @@ const finished = await runtime.execute(queued.id, handlers, { maxAttempts: 2 });
 - A handler runs outside the engine's write transactions. The engine saves its final attempt, run result and history together. Persistence errors propagate to the worker.
 - `maxAttempts` defaults to 1. A higher value retries a failed node immediately with a fresh copy of its original inputs. The handler receives a one-based `attempt` number. Only enable retries for idempotent handlers. Exhausting the limit fails the run.
 - Call `runtime.cancel(runId)` from another request or worker. It cancels the queued or running workflow and closes active attempts atomically. A handler already in progress can still complete external actions. Its late result is discarded.
-- The [playground](../../apps/api/src/workflows/playground.ts) supplies its own handlers. It runs in a rollback-only preview transaction.
+- The [playground](../../apps/api/src/modules/workflows/playground.ts) supplies its own handlers. It runs in a rollback-only preview transaction.
 
 Run `bun run test --filter=@workflow/engine` from the repository root.
 
@@ -64,4 +64,4 @@ Run `bun run test --filter=@workflow/engine` from the repository root.
 
 A store may supply `RunTransaction.recovery` during a claim only after acquiring exclusive ownership of an expired run. It must reject writes from former owners. The engine rebuilds port routing from successful attempts, closes interrupted attempts and preserves per-node attempt numbering. Recovery gets a fresh handler retry budget. Replaying an interrupted handler requires an explicitly approved node kind. An invalid checkpoint, exhausted recovery budget or unsafe replay fails the run.
 
-The [BullMQ worker](../../apps/api/src/queue/recovery.ts) handles lease renewal and rediscovery. The standalone engine and synchronous API do not acquire leases.
+The [BullMQ worker](../../apps/worker/src/recovery/leases.ts) handles lease renewal and rediscovery. The standalone engine and synchronous API do not acquire leases.
