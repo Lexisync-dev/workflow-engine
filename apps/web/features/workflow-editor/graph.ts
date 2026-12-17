@@ -5,26 +5,10 @@ import type {
   PlaygroundResult,
 } from "@workflow/contracts";
 import { DirectedGraph } from "@workflow/graph";
-import { definitions } from "@workflow/node-definitions";
 import type { Edge, Node } from "@xyflow/react";
-import {
-  Braces,
-  Calculator,
-  GitBranch,
-  Merge,
-  MousePointerClick,
-  Variable,
-} from "lucide-react";
+import { catalog } from "../../lib/node-catalog";
 
-export const catalog = {
-  manual: { ...definitions.manual, icon: MousePointerClick },
-  set: { ...definitions.set, icon: Variable },
-  math: { ...definitions.math, icon: Calculator },
-  condition: { ...definitions.condition, icon: GitBranch },
-  merge: { ...definitions.merge, icon: Merge },
-  output: { ...definitions.output, icon: Braces },
-};
-export const kinds = Object.keys(catalog) as PlaygroundKind[];
+export { catalog, kinds } from "../../lib/node-catalog";
 export type Tile = Node<
   Record<string, unknown> &
     PlaygroundNode & {

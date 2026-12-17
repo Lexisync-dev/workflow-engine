@@ -1,9 +1,5 @@
 "use server";
-import type {
-  PlaygroundGraph,
-  PlaygroundResult,
-  Workflow,
-} from "@workflow/contracts";
+import type { Workflow } from "@workflow/contracts";
 import { revalidatePath } from "next/cache";
 
 const endpoint = () =>
@@ -57,23 +53,4 @@ export async function changeWorkflow(
       error: "Could not reach the API. Check the connection and try again.",
     };
   }
-}
-
-export async function executeGraph(
-  input: PlaygroundGraph,
-): Promise<PlaygroundResult | { error: string }> {
-  try {
-    const res = await fetch(new URL("/playground/execute", endpoint()), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-      signal: AbortSignal.timeout(10000),
-    });
-    if (res.ok) return await res.json();
-    if (res.status === 400)
-      return { error: String((await res.json()).message) };
-  } catch {}
-  return {
-    error: "Test run unavailable. Check the API and PostgreSQL connection.",
-  };
 }

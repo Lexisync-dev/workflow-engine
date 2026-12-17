@@ -1,0 +1,32 @@
+export async function request<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+): Promise<T | { error: string }> {
+  try {
+    const response = await fetch(
+      new URL(
+        `/playground/${path}`,
+        process.env.API_URL ?? "http://127.0.0.1:3001",
+      ),
+      {
+        method,
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(10000),
+      },
+    );
+    if (response.ok) return await response.json();
+    if ([400, 404, 409, 413, 503].includes(response.status))
+      return { error: String((await response.json()).message) };
+  } catch {}
+  return {
+    error:
+      "Could not reach the playground API. Check the connection and reopen the workflow to verify its status.",
+  };
+}
+
+export function key(id: string) {
+  return typeof id === "string" && /^[a-f0-9-]{36}$/i.test(id) ? id : "invalid";
+}

@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
-import { canLink, chain, layout, step, wire } from "../app/graph";
+import {
+  canLink,
+  chain,
+  layout,
+  step,
+  wire,
+} from "../features/workflow-library/graph";
 
 const nodes = ["A", "B", "C"].map((id, i) => step(id, id, layout(i)));
 const edges = [wire("B", "C"), wire("C", "A")];

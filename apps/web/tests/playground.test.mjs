@@ -6,7 +6,7 @@ import {
   tile,
   usedEdge,
   wire,
-} from "../app/playground/graph";
+} from "../features/workflow-editor/graph";
 
 test("the playground sends named ports and settings without UI state", () => {
   const { nodes, edges } = example(false);
