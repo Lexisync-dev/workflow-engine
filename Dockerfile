@@ -4,6 +4,8 @@ COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json bun.lock ./
+COPY apps/worker/package.json apps/worker/
+COPY tests/integration/package.json tests/integration/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/types/package.json packages/types/
@@ -32,6 +34,33 @@ COPY packages/engine/src packages/engine/src
 COPY packages/fsm/src packages/fsm/src
 COPY apps/api apps/api
 RUN cd apps/api && bun run build
+
+FROM build AS worker-build
+COPY packages/engine/src packages/engine/src
+COPY packages/fsm/src packages/fsm/src
+COPY apps/worker apps/worker
+RUN cd apps/worker && bun run build
+
+FROM workspace AS worker-deps
+RUN bun install --frozen-lockfile --production --filter @workflow/worker
+
+FROM bun AS worker
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=worker-deps /app/ ./
+COPY --from=worker-build /app/packages/contracts/src packages/contracts/src
+COPY --from=worker-build /app/packages/types/src packages/types/src
+COPY --from=worker-build /app/packages/database/src packages/database/src
+COPY --from=worker-build /app/packages/node-definitions/src packages/node-definitions/src
+COPY --from=worker-build /app/packages/nodes/src packages/nodes/src
+COPY --from=worker-build /app/packages/queue/src packages/queue/src
+COPY --from=worker-build /app/packages/engine/src packages/engine/src
+COPY --from=worker-build /app/packages/fsm/src packages/fsm/src
+COPY --from=worker-build /app/packages/graph/src packages/graph/src
+COPY --from=worker-build /app/apps/worker/dist apps/worker/dist
+USER bun
+WORKDIR /app/apps/worker
+CMD ["bun", "dist/main.js"]
 
 FROM build AS web-build
 COPY apps/web apps/web

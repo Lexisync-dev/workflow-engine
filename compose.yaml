@@ -67,9 +67,10 @@ services:
       timeout: 3s
       retries: 12
   worker:
-    image: localhost/workflow-engine-api:latest
-    pull_policy: never
-    command: ["bun", "dist/worker.js"]
+    image: localhost/workflow-engine-worker:latest
+    build:
+      context: .
+      target: worker
     environment:
       <<: *runtime
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}

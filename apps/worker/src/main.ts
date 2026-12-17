@@ -8,8 +8,8 @@ import {
 } from "@workflow/queue";
 import { type Job, Worker } from "bullmq";
 import { DataSource } from "typeorm";
-import { executeLeased, recoverExpired, scanMs } from "./queue/recovery";
-import { processRun } from "./queue/run-job";
+import { processRun } from "./processors/run-job";
+import { executeLeased, recoverExpired, scanMs } from "./recovery/leases";
 
 async function main() {
   const concurrency = workerConcurrency();

@@ -49,7 +49,7 @@ test.skipIf(process.env.TEST_REDIS !== "1")(
 
 test("an unavailable Redis returns the committed run ID instead of reconnecting forever", async () => {
   const { DispatchError, RunQueueService } = await import(
-    "./run-queue.service"
+    "../../../apps/api/src/queue/run-queue.service"
   );
   const { WorkflowRuntime } = await import("@workflow/engine");
   const id = crypto.randomUUID();

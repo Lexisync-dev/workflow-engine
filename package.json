@@ -4,7 +4,8 @@
   "packageManager": "bun@1.4.2",
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "tests/*"
   ],
   "scripts": {
     "prepare": "if [ -e .git ] && [ -x node_modules/.bin/husky ]; then husky; fi",
@@ -19,7 +20,8 @@
     "podman:ps": "./scripts/podman.sh ps",
     "podman:logs": "./scripts/podman.sh logs -f",
     "podman:down": "./scripts/podman.sh down",
-    "db:import": "cd apps/api && bun src/database/import-sqlite.ts"
+    "db:import": "cd apps/api && bun src/database/import-sqlite.ts",
+    "worker": "bun run --cwd apps/worker dev"
   },
   "devDependencies": {
     "@biomejs/biome": "^2",

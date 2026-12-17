@@ -24,14 +24,18 @@ import { type NodeContext, WorkflowRuntime } from "@workflow/engine";
 import { handlers } from "@workflow/nodes";
 import { jobName, runJob } from "@workflow/queue";
 import { DataSource } from "typeorm";
-import { AppModule } from "./app.module";
-import { executeLeased, freshLease, heartbeat } from "./queue/recovery";
-import { processRun } from "./queue/run-job";
-import { RunQueueService } from "./queue/run-queue.service";
-import { ExecutionEngineService } from "./workflows/execution-engine.service";
-import { insertWorkflow } from "./workflows/prompt-graph";
-import { RunTransitionsService } from "./workflows/run-transitions.service";
-import { WorkflowsService } from "./workflows/workflows.service";
+import { AppModule } from "../../apps/api/src/app.module";
+import { RunQueueService } from "../../apps/api/src/queue/run-queue.service";
+import { ExecutionEngineService } from "../../apps/api/src/workflows/execution-engine.service";
+import { insertWorkflow } from "../../apps/api/src/workflows/prompt-graph";
+import { RunTransitionsService } from "../../apps/api/src/workflows/run-transitions.service";
+import { WorkflowsService } from "../../apps/api/src/workflows/workflows.service";
+import { processRun } from "../../apps/worker/src/processors/run-job";
+import {
+  executeLeased,
+  freshLease,
+  heartbeat,
+} from "../../apps/worker/src/recovery/leases";
 
 const original = process.env.POSTGRES_DB;
 const name = `workflow_test_${crypto.randomUUID().replaceAll("-", "")}`;
@@ -140,7 +144,7 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
     await runner.query("SET LOCAL search_path = migration_test");
     await new InitialWorkflows1797434000000().up(runner);
     const sql = (file: string) =>
-      Bun.file(join(__dirname, "../../../docs/database", file)).text();
+      Bun.file(join(__dirname, "../../docs/database", file)).text();
     await runner.query(await sql("fixture.sql"));
     await new WorkflowGraph1797438000000().up(runner);
     await new Playground1797470000000().up(runner);
@@ -942,7 +946,9 @@ for (const reason of ["unapproved handler", "recovery limit"]) {
 test.skipIf(process.env.TEST_REDIS !== "1")(
   "sweeps deduplicate the same expired generation while allowing a new owner",
   async () => {
-    const { recoverExpired } = await import("./queue/recovery");
+    const { recoverExpired } = await import(
+      "../../apps/worker/src/recovery/leases"
+    );
     const { createProducer } = await import("@workflow/queue");
     const name = `test-recovery-${crypto.randomUUID()}`;
     const queue = createProducer(name);

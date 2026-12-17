@@ -26,7 +26,6 @@
         "@workflow/node-definitions": "workspace:*",
         "@workflow/nodes": "workspace:*",
         "@workflow/queue": "workspace:*",
-        "bullmq": "^5.58.5",
         "pg": "^8.23.1",
         "reflect-metadata": "^0.2.2",
         "rxjs": "^7.8.2",
@@ -53,6 +52,24 @@
         "@types/node": "^24",
         "@types/react": "^19",
         "@types/react-dom": "^19",
+      },
+    },
+    "apps/worker": {
+      "name": "@workflow/worker",
+      "dependencies": {
+        "@workflow/database": "workspace:*",
+        "@workflow/engine": "workspace:*",
+        "@workflow/fsm": "workspace:*",
+        "@workflow/nodes": "workspace:*",
+        "@workflow/queue": "workspace:*",
+        "bullmq": "^5.58.5",
+        "pg": "^8.23.1",
+        "reflect-metadata": "^0.2.2",
+        "typeorm": "^1.1.4",
+      },
+      "devDependencies": {
+        "@types/bun": "^1",
+        "@types/node": "^24",
       },
     },
     "packages/contracts": {
@@ -119,6 +136,30 @@
     },
     "packages/types": {
       "name": "@workflow/types",
+    },
+    "tests/integration": {
+      "name": "@workflow/integration",
+      "devDependencies": {
+        "@nestjs/common": "^11",
+        "@nestjs/core": "^11",
+        "@types/bun": "^1",
+        "@types/node": "^24",
+        "@workflow/api": "workspace:*",
+        "@workflow/contracts": "workspace:*",
+        "@workflow/database": "workspace:*",
+        "@workflow/engine": "workspace:*",
+        "@workflow/fsm": "workspace:*",
+        "@workflow/graph": "workspace:*",
+        "@workflow/node-definitions": "workspace:*",
+        "@workflow/nodes": "workspace:*",
+        "@workflow/queue": "workspace:*",
+        "@workflow/worker": "workspace:*",
+        "bullmq": "^5.58.5",
+        "pg": "^8.23.1",
+        "reflect-metadata": "^0.2.2",
+        "rxjs": "^7.8.2",
+        "typeorm": "^1.1.4",
+      },
     },
   },
   "packages": {
@@ -320,6 +361,8 @@
 
     "@workflow/graph": ["@workflow/graph@workspace:packages/graph"],
 
+    "@workflow/integration": ["@workflow/integration@workspace:tests/integration"],
+
     "@workflow/node-definitions": ["@workflow/node-definitions@workspace:packages/node-definitions"],
 
     "@workflow/nodes": ["@workflow/nodes@workspace:packages/nodes"],
@@ -329,6 +372,8 @@
     "@workflow/types": ["@workflow/types@workspace:packages/types"],
 
     "@workflow/web": ["@workflow/web@workspace:apps/web"],
+
+    "@workflow/worker": ["@workflow/worker@workspace:apps/worker"],
 
     "@xyflow/react": ["@xyflow/react@13.1.0", "", { "dependencies": { "@xyflow/system": "1.0.2", "classcat": "^5.0.5", "react-compiler-runtime": "^1.0.0", "zustand": "^5.0.15" }, "peerDependencies": { "@types/react": ">=18", "@types/react-dom": ">=18", "react": ">=18", "react-dom": ">=18" }, "optionalPeers": ["@types/react", "@types/react-dom"] }, "sha512-oghKYdtrt8SksOILgBuyxUJTG/0GRMnDvL6w/2gRk+V2MtPd598YqB3m+tP2BtLP7WpshSnfSutbuApfKigjLQ=="],
 

@@ -55,16 +55,16 @@ const run = await engine.execute(queued.id, {
 
 Each handler receives the run input, node configuration and incoming values with their source IDs and target ports. Return a JSON object keyed by output port. Only emitted ports activate their connections. The engine processes each active node once in topological order, so joins receive all active inputs. The final output contains executed leaf nodes. The [runtime](packages/engine/README.md#persistent-execution) owns run and attempt transitions. By default a handler failure stops the run. For idempotent handlers, pass `{ maxAttempts: 2 }` as the third argument to retry a failed node once. Calling `engine.cancel(runId)` closes active attempts and discards late results.
 
-Execution defaults to one handler at a time. Pass `{ maxConcurrency: 4 }` as the third argument to enable [parallel execution](packages/engine/README.md#parallel-execution) of up to four ready nodes per run. Delayed node retries remain future work. The separate prompt editor still stores prompt chains. Run the [integration tests](apps/api/src/app.test.ts) with `bun run --cwd apps/api test` against local PostgreSQL.
+Execution defaults to one handler at a time. Pass `{ maxConcurrency: 4 }` as the third argument to enable [parallel execution](packages/engine/README.md#parallel-execution) of up to four ready nodes per run. Delayed node retries remain future work. The separate prompt editor still stores prompt chains. Run the [integration tests](tests/integration/app.test.ts) with `bun run --cwd tests/integration test` against local PostgreSQL.
 
 ## Distributed execution with BullMQ
 
-Start PostgreSQL, Redis and the API before running workers. The API applies migrations. Compose includes one independent worker using the API image, plus Redis with append-only persistence and eviction disabled. Scale with `./scripts/podman.sh up -d --no-build --scale worker=3` after building. Each worker opens its own PostgreSQL pool and Redis connections. Keep Redis on a trusted network. Compose binds the unauthenticated host port to loopback.
+Start PostgreSQL, Redis and the API before running workers. The API applies migrations. Compose includes one independent worker image, plus Redis with append-only persistence and eviction disabled. Scale with `./scripts/podman.sh up -d --no-build --scale worker=3` after building. Each worker opens its own PostgreSQL pool and Redis connections. Keep Redis on a trusted network. Compose binds the unauthenticated host port to loopback.
 
 For host development, run `bun install --frozen-lockfile` and `./scripts/podman.sh up -d --wait postgres redis`. Start the API and run the worker in another terminal. Use a published graph with supported handlers. Replace the placeholders below with UUIDs.
 
 ```sh
-bun run --cwd apps/api worker
+bun run --cwd apps/worker dev
 # In another terminal, create a run and print its ID
 bun run --cwd apps/api dispatch version <published-version-id>
 # Re-submit an existing queued run without creating a new one
@@ -79,7 +79,7 @@ const run = await queue.enqueue(versionId, { order: 123 });
 // For an existing, committed queued run, use await queue.dispatch(runId).
 ```
 
-The [worker](apps/api/src/worker.ts) uses the local manual, set, math, condition, merge and output handlers. A manual trigger without configured JSON emits the stored run input. Unsupported kinds, including prompt nodes without a provider, fail plan validation. Register additional trusted handlers in [run-job.ts](apps/api/src/queue/run-job.ts) on every worker before dispatching such graphs. Saving, publication and the rollback-only preview work independently of Redis. Existing queued rows are never automatically submitted.
+The [worker](apps/worker/src/main.ts) uses the local manual, set, math, condition, merge and output handlers. A manual trigger without configured JSON emits the stored run input. Unsupported kinds, including prompt nodes without a provider, fail plan validation. Register additional trusted handlers in [run-job.ts](apps/worker/src/processors/run-job.ts) on every worker before dispatching such graphs. Saving, publication and the rollback-only preview work independently of Redis. Existing queued rows are never automatically submitted.
 
 - Set `WORKER_CONCURRENCY` to 1–1024 simultaneous runs per process (default 4). Each run retains sequential execution by default. Host processes use `REDIS_HOST` and `REDIS_PORT` (defaults 127.0.0.1 and 6379), with optional `REDIS_PASSWORD` for an external server. Use a dedicated Redis instance per environment.
 - PostgreSQL commits the run before BullMQ receives its UUID as both job ID and sole payload field. A publish failure raises `DispatchError` with the committed run ID. The producer discards the failed connection so the next dispatch can reconnect. Retry dispatch with that ID. A crash between writes can also leave a queued row without a job.
@@ -87,7 +87,7 @@ The [worker](apps/api/src/worker.ts) uses the local manual, set, math, condition
 - Delivery errors get up to three attempts with exponential backoff starting at one second. Finished jobs are removed from Redis.
 - SIGINT and SIGTERM drain active jobs before closing the database. Compose allows one minute. Increase the grace period for longer handlers.
 
-Run `bun run --cwd apps/api test src/queue` for offline tests. Set `TEST_REDIS=1` with disposable Redis to include BullMQ deduplication and shutdown. The full API suite requires PostgreSQL with permission to create a temporary test database.
+Run `bun run --cwd tests/integration test queue` for offline tests. Set `TEST_REDIS=1` with disposable Redis to include BullMQ deduplication and shutdown. The full API suite requires PostgreSQL with permission to create a temporary test database.
 
 ### Worker crash recovery
 
@@ -95,7 +95,7 @@ Start the updated API first to run the [lease migration](packages/database/src/m
 
 A replacement locks the run, changes the ownership token and resumes the same run ID. It reconstructs branches and joins from successful outputs. It marks interrupted attempts failed and assigns fresh attempt numbers. Late writes from the old worker are rejected. Recovery jobs use the run ID and recovery count for deduplication. A run can be taken over three times before it fails.
 
-Only interrupted handlers on the [replay allowlist](apps/api/src/queue/recovery.ts) may be automatically repeated. Other interrupted handlers fail the run for manual review. External side effects have no exactly-once guarantee. Review idempotency before adding a handler to the list.
+Only interrupted handlers on the [replay allowlist](apps/worker/src/recovery/leases.ts) may be automatically repeated. Other interrupted handlers fail the run for manual review. External side effects have no exactly-once guarantee. Review idempotency before adding a handler to the list.
 
 In-process runs, existing runs without a lease and queued rows that never reached Redis are outside recovery. Inspect the [lease fields and attempt history](docs/database/README.md#worker-leases) before intervening.
 
