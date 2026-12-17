@@ -1,5 +1,6 @@
 import { Background, Controls, MarkerType, ReactFlow } from "@xyflow/react";
 import { History, Plus, Workflow } from "lucide-react";
+import Link from "next/link";
 import type { EditorState } from "../hooks/useWorkflow";
 import { fitOptions } from "../hooks/useWorkflow";
 import { BaseNode } from "../nodes/BaseNode";
@@ -23,6 +24,7 @@ export function WorkflowCanvas({
   result,
   attempt,
   changed,
+  direct,
   reset,
   add,
   connect,
@@ -43,6 +45,7 @@ export function WorkflowCanvas({
   | "result"
   | "attempt"
   | "changed"
+  | "direct"
   | "reset"
   | "add"
   | "connect"
@@ -50,14 +53,21 @@ export function WorkflowCanvas({
   return (
     <div className={styles.canvas}>
       <div className={styles.toolbar}>
-        <button type="button" onClick={() => reset(false)}>
-          <Plus size={16} />
-          New
-        </button>
-        <button type="button" onClick={() => reset(true)}>
-          <Workflow size={16} />
-          Load example
-        </button>
+        {direct ? (
+          <Link href="/playground">Open playground</Link>
+        ) : (
+          <>
+            {" "}
+            <button type="button" onClick={() => reset(false)}>
+              <Plus size={16} />
+              New
+            </button>
+            <button type="button" onClick={() => reset(true)}>
+              <Workflow size={16} />
+              Load example
+            </button>
+          </>
+        )}{" "}
         <button
           type="button"
           disabled={!version}

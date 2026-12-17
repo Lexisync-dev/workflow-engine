@@ -6,6 +6,7 @@ import styles from "../playground.module.css";
 import { EditorToolbar } from "./EditorToolbar";
 
 export function WorkflowHeader({
+  direct,
   nodes,
   name,
   rename,
@@ -25,6 +26,7 @@ export function WorkflowHeader({
   run,
 }: Pick<
   EditorState,
+  | "direct"
   | "nodes"
   | "name"
   | "rename"
@@ -45,7 +47,10 @@ export function WorkflowHeader({
 >) {
   return (
     <div className={styles.bar}>
-      <Link href="/" aria-label="Back to editor">
+      <Link
+        href={direct ? "/workflows" : "/"}
+        aria-label={direct ? "Back to workflows" : "Back to editor"}
+      >
         <ArrowLeft size={19} />
       </Link>
       <div className={styles.identity}>

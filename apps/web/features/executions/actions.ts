@@ -1,8 +1,10 @@
 "use server";
 
 import type {
+  CancelWorkflowResponse,
   PlaygroundGraph,
   PlaygroundResult,
+  RetryWorkflowResponse,
   RunDetail,
   RunPage,
 } from "@workflow/contracts";
@@ -29,14 +31,14 @@ export async function inspectRun(workflowId: string, runId: string) {
 }
 
 export async function retryFailedRun(workflowId: string, runId: string) {
-  return request<DispatchResponse>(
+  return request<RetryWorkflowResponse>(
     `workflows/${key(workflowId)}/runs/${key(runId)}/retry`,
     "POST",
   );
 }
 
 export async function cancelRun(workflowId: string, runId: string) {
-  return request<{ runId: string; status: "cancelled" }>(
+  return request<CancelWorkflowResponse>(
     `workflows/${key(workflowId)}/runs/${key(runId)}/cancel`,
     "POST",
   );

@@ -348,6 +348,7 @@ export function useWorkflow(initial?: SavedPlayground, showHistory = false) {
     kind,
     config,
     runId,
+    direct: !!initial,
     trackRun: (id: string, versionNo: number) => {
       if (!dirty && version?.published && version.versionNo === versionNo)
         setError("");
