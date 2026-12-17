@@ -4,12 +4,20 @@ import type {
   RunDetail,
   RunSummary,
 } from "@workflow/contracts";
-import { CircleStop, History, RefreshCw, RotateCcw, X } from "lucide-react";
+import {
+  CircleStop,
+  History,
+  Play,
+  RefreshCw,
+  RotateCcw,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   cancelRun,
   inspectRun,
   listRuns,
+  rerunWorkflow,
   retryDelivery,
   retryFailedRun,
 } from "./actions";
@@ -107,18 +115,114 @@ function NodeData({ node, run }: { node: NodeHistory; run: RunDetail }) {
   );
 }
 
+function RerunForm({
+  run,
+  busy,
+  back,
+  submit,
+}: {
+  run: RunDetail;
+  busy: boolean;
+  back: () => void;
+  submit: (text?: string) => void;
+}) {
+  const initial = JSON.stringify(run.input, null, 2);
+  const [text, setText] = useState(initial);
+  const [invalid, setInvalid] = useState("");
+  return (
+    <form
+      className={styles.rerun}
+      onSubmit={(event) => {
+        event.preventDefault();
+        try {
+          const value = JSON.parse(text);
+          if (!value || typeof value !== "object" || Array.isArray(value)) {
+            setInvalid("Use a JSON object for the trigger input.");
+            return;
+          }
+        } catch {
+          setInvalid("Enter valid JSON. Check the quotes, commas and braces.");
+          return;
+        }
+        setInvalid("");
+        submit(text === initial ? undefined : text);
+      }}
+    >
+      <small>
+        Run {run.id.slice(0, 8)} · Version {run.versionNo}
+      </small>
+      <h3>Rerun workflow</h3>
+      <p>
+        Start from the manual trigger with the same input or edit it below.
+        Changes apply only to this new run.
+      </p>
+      <div className={styles.line}>
+        <label htmlFor="rerun-input">Trigger input (JSON)</label>
+        <button
+          type="button"
+          disabled={busy || text === initial}
+          onClick={() => {
+            setText(initial);
+            setInvalid("");
+          }}
+        >
+          Reset input
+        </button>
+      </div>
+      <textarea
+        id="rerun-input"
+        spellCheck={false}
+        value={text}
+        disabled={busy}
+        aria-invalid={!!invalid}
+        onChange={(event) => {
+          setText(event.target.value);
+          setInvalid("");
+        }}
+      />
+      {invalid && <p role="alert">{invalid}</p>}
+      <div className={styles.line}>
+        <button
+          className="outline"
+          disabled={busy}
+          type="button"
+          onClick={back}
+        >
+          Back
+        </button>
+        <button className="primary" disabled={busy} type="submit">
+          <Play size={15} />
+          {text === initial ? "Run with same input" : "Run with edited input"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function Inspector({
   run,
   retry,
+  rerun,
   cancel,
   busy,
 }: {
   run: RunDetail;
   retry: () => void;
+  rerun: (text?: string) => void;
   cancel: () => void;
   busy: boolean;
 }) {
   const [key, select] = useState<string>();
+  const [editing, setEditing] = useState(false);
+  if (editing)
+    return (
+      <RerunForm
+        run={run}
+        busy={busy}
+        back={() => setEditing(false)}
+        submit={rerun}
+      />
+    );
   const node =
     run.nodes.find((n) => n.id === key) ??
     run.nodes.find((n) => n.id === (run.failedNode ?? run.retryNode)) ??
@@ -131,10 +235,24 @@ function Inspector({
           <Status status={run.status} />
           <strong>Version {run.versionNo}</strong>
           <small>{duration(run.queuedAt, run.finishedAt)}</small>
+          <button
+            type="button"
+            className={`outline ${styles.rerunButton}`}
+            disabled={busy}
+            onClick={() => setEditing(true)}
+          >
+            <Play size={14} />
+            Rerun
+          </button>
         </div>
         <small>
           Queued {timestamp(run.queuedAt)} · Run {run.id}
         </small>
+        {run.rerunOf && (
+          <div>
+            <small>Rerun of {run.rerunOf.slice(0, 8)}</small>
+          </div>
+        )}
         {run.retryOf && (
           <div>
             <small>
@@ -226,11 +344,11 @@ function Inspector({
 export function RunHistory({
   workflow,
   close,
-  onRetry,
+  onNewRun,
 }: {
   workflow: PlaygroundEntry;
   close: () => void;
-  onRetry: (id: string, version: number) => void;
+  onNewRun: (id: string, version: number) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [runs, setRuns] = useState<RunSummary[]>([]);
@@ -268,29 +386,32 @@ export function RunHistory({
       setSending(false);
     }
   }
-  async function retry() {
+  async function start(mode: "retry" | "rerun", text?: string) {
     if (!detail || sending) return;
     setSending(true);
     setActionError("");
     try {
       const result =
-        detail.status === "queued"
-          ? await retryDelivery(detail.id)
-          : await retryFailedRun(workflow.id, detail.id);
+        mode === "rerun"
+          ? await rerunWorkflow(workflow.id, detail.id, text)
+          : detail.status === "queued"
+            ? await retryDelivery(detail.id)
+            : await retryFailedRun(workflow.id, detail.id);
       if ("error" in result) {
         setActionError(result.error);
         return;
       }
       if (!result.dispatched)
         setActionError(
-          "Retry saved. Queue delivery unconfirmed. Use Retry delivery when Redis is available.",
+          "Run saved. Queue delivery unconfirmed. Use Retry delivery when Redis is available.",
         );
       select(result.runId);
       setPageRequest({ target: result.runId });
-      if (detail.status === "failed") onRetry(result.runId, detail.versionNo);
+      if (mode === "rerun" || detail.status === "failed")
+        onNewRun(result.runId, detail.versionNo);
     } catch {
       setActionError(
-        "Connection interrupted. Refresh history to check whether a retry was created.",
+        "Connection interrupted. Refresh history to check the run status.",
       );
     } finally {
       setSending(false);
@@ -422,7 +543,7 @@ export function RunHistory({
                 </div>
                 <strong>{timestamp(r.queuedAt)}</strong>
                 <small>
-                  {r.retryOf ? "Retry · " : ""}
+                  {r.retryOf ? "Retry · " : r.rerunOf ? "Rerun · " : ""}
                   {r.id.slice(0, 8)} · {duration(r.queuedAt, r.finishedAt)}
                 </small>
               </button>
@@ -444,7 +565,8 @@ export function RunHistory({
             <Inspector
               key={id}
               run={detail}
-              retry={retry}
+              retry={() => void start("retry")}
+              rerun={(text) => void start("rerun", text)}
               cancel={cancel}
               busy={sending || busy}
             />

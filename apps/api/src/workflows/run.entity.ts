@@ -41,6 +41,9 @@ import { WorkflowNodeEntity, WorkflowVersionEntity } from "./workflow.entity";
 export class WorkflowRunEntity {
   @PrimaryGeneratedColumn("uuid") id!: string;
   @Column("uuid", { name: "version_id" }) versionId!: string;
+  @Column("boolean", { name: "use_run_input", default: false })
+  useRunInput!: boolean;
+  @Column("uuid", { name: "rerun_of", nullable: true }) rerunOf!: string | null;
   @Column("uuid", { name: "retry_of", nullable: true }) retryOf!: string | null;
   @Column("text", { name: "retry_node", nullable: true }) retryNode!:
     | string

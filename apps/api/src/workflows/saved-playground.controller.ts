@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   ConflictException,
   Controller,
@@ -18,7 +19,12 @@ import { DataSource, type EntityManager, IsNull, Not } from "typeorm";
 import { LOCAL_WORKSPACE_ID } from "../database/workspace.entity";
 import { DispatchError, RunQueueService } from "../queue/run-queue.service";
 import { ExecutionEngineService } from "./execution-engine.service";
-import { validateDraft, validateGraph } from "./playground";
+import {
+  triggerInput,
+  validateDraft,
+  validateGraph,
+  validateTriggerInput,
+} from "./playground";
 import { inspectRun, runPage } from "./playground-history";
 import { createRetry } from "./playground-retry";
 import {
@@ -218,20 +224,60 @@ export class SavedPlaygroundController {
     return { runId, status: "cancelled" };
   }
 
+  @Post("workflows/:id/runs/:runId/rerun")
+  async rerun(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("runId", ParseUUIDPipe) runId: string,
+    @Body() body: unknown = {},
+  ) {
+    if (
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body) ||
+      Object.keys(body).some((k) => k !== "input")
+    )
+      throw new BadRequestException("Provide only an optional input object.");
+    const override =
+      "input" in body ? validateTriggerInput(body.input) : undefined;
+    const run = await this.db.transaction(async (m) => {
+      const source = await lockPlaygroundRun(m, id, runId);
+      const versionId = source.versionId;
+      const trigger = await m.findOneBy(WorkflowNodeEntity, {
+        versionId,
+        kind: "manual",
+      });
+      if (!trigger)
+        throw new ConflictException("This version has no manual trigger.");
+      const input = override ?? triggerInput(source, trigger.config.json);
+      return m.save(
+        m.create(WorkflowRunEntity, {
+          versionId,
+          rerunOf: source.id,
+          useRunInput: true,
+          input,
+        }),
+      );
+    });
+    return this.dispatchRun(run);
+  }
+
   @Post("workflows/:id/runs/:runId/retry")
   async retryFailed(
     @Param("id", ParseUUIDPipe) id: string,
     @Param("runId", ParseUUIDPipe) runId: string,
   ) {
     const retry = await this.db.transaction((m) => createRetry(m, id, runId));
-    if (retry.status === "queued") {
+    return this.dispatchRun(retry);
+  }
+  private async dispatchRun(run: WorkflowRunEntity) {
+    if (run.status === "queued") {
       try {
-        await this.queue.dispatch(retry.id);
+        await this.queue.dispatch(run.id);
       } catch {
-        return { runId: retry.id, dispatched: false };
+        return { runId: run.id, dispatched: false };
       }
     }
-    return { runId: retry.id, dispatched: true };
+    return { runId: run.id, dispatched: true };
   }
 
   @Get("runs/:id")

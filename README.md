@@ -32,6 +32,8 @@ Open the [playground](http://localhost:3000/playground). Try **Load example** fo
 
 10. In **History**, select a queued or running execution, choose **Cancel run** and confirm. Completed node outputs stay available. Cancellation closes active attempts and prevents later nodes from starting. A handler already in progress can finish, but the worker discards its result. Cancellation cannot undo external side effects.
 
+11. Select any execution in **History** and choose **Rerun**. Review the original trigger JSON and select **Run with same input**, or change the JSON object and select **Run with edited input**. **Reset input** restores the selected run’s input. Each rerun uses the selected published version, starts from the manual trigger and executes every active node again. Your draft, published settings and previous results stay unchanged.
+
 The [history inspector](apps/api/src/workflows/playground-history.ts) reconstructs inputs from the immutable trigger settings and successful upstream outputs for the recorded version. Each incoming value shows its source node and port. Only active branches contribute to merges. Viewing history never re-executes handlers.
 
 **Set field** adds or replaces a top-level property. **Condition** routes an object through one of two ports. **Merge** combines objects from active branches, with later inputs overwriting earlier fields. All nodes must be reachable from a single manual trigger.

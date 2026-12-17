@@ -105,3 +105,27 @@ export async function cancelRun(workflowId: string, runId: string) {
     "POST",
   );
 }
+
+export async function rerunWorkflow(
+  workflowId: string,
+  runId: string,
+  text?: string,
+) {
+  let input: unknown;
+  if (text !== undefined) {
+    try {
+      input = JSON.parse(text, (_, value) => {
+        if (typeof value === "number" && !Number.isFinite(value))
+          throw new Error();
+        return value;
+      });
+    } catch {
+      return { error: "Enter valid JSON with finite numbers." };
+    }
+  }
+  return request<{ runId: string; dispatched: boolean }>(
+    `workflows/${key(workflowId)}/runs/${key(runId)}/rerun`,
+    "POST",
+    { input },
+  );
+}

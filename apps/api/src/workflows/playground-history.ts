@@ -7,6 +7,7 @@ import type {
 } from "@workflow/contracts";
 import { DirectedGraph } from "@workflow/graph";
 import type { EntityManager } from "typeorm";
+import { triggerInput } from "./playground";
 import { failedNode } from "./playground-retry";
 import { localPlayground, readGraph } from "./playground-store";
 import { reusedAttempts } from "./retry-outputs";
@@ -16,6 +17,7 @@ import { WorkflowEntity } from "./workflow.entity";
 function summary(run: WorkflowRunEntity): RunSummary {
   return {
     id: run.id,
+    rerunOf: run.rerunOf,
     retryOf: run.retryOf,
     retryNode: run.retryNode,
     versionNo: run.version.versionNo,
@@ -40,6 +42,7 @@ export async function runPage(
     .innerJoin("r.version", "v")
     .select([
       "r.id",
+      "r.rerunOf",
       "r.retryOf",
       "r.retryNode",
       "r.status",
@@ -83,6 +86,10 @@ export async function inspectRun(
   });
   if (!run) throw new NotFoundException("Run not found.");
   const graph = await readGraph(m, run.versionId);
+  const input = triggerInput(
+    run,
+    graph.nodes.find((n) => n.kind === "manual")?.config.json,
+  );
   const attempts = await m.find(NodeAttemptEntity, {
     where: { runId: id },
     order: { attempt: "ASC" },
@@ -107,10 +114,7 @@ export async function inspectRun(
       inputs.push({
         source: null,
         sourcePort: "trigger",
-        value:
-          node.config.json === undefined
-            ? run.input
-            : JSON.parse(node.config.json),
+        value: input,
       });
     }
     const output = history.find((a) => a.status === "succeeded")?.output;
@@ -144,6 +148,7 @@ export async function inspectRun(
   });
   return {
     ...summary(run),
+    input,
     failedNode: await failedNode(m, run),
     errorMessage: run.errorMessage,
     nodes,

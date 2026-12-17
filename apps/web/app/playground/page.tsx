@@ -441,7 +441,7 @@ function Editor() {
         <RunHistory
           workflow={version}
           close={() => setHistory(false)}
-          onRetry={(id, versionNo) => {
+          onNewRun={(id, versionNo) => {
             if (
               !dirty &&
               version.published &&

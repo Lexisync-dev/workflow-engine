@@ -14,6 +14,7 @@ import { RunTransitions1797456000000 } from "./migrations/1797456000000-run-tran
 import { WorkerLeases1797460000000 } from "./migrations/1797460000000-worker-leases";
 import { Playground1797470000000 } from "./migrations/1797470000000-playground";
 import { RunRetries1797480000000 } from "./migrations/1797480000000-run-retries";
+import { RunReruns1797490000000 } from "./migrations/1797490000000-run-reruns";
 import {
   UserEntity,
   WorkspaceEntity,
@@ -57,6 +58,7 @@ export function databaseOptions() {
       WorkerLeases1797460000000,
       Playground1797470000000,
       RunRetries1797480000000,
+      RunReruns1797490000000,
     ],
     migrationsRun: true,
   };

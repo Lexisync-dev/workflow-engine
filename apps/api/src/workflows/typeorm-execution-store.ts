@@ -88,8 +88,8 @@ export class TypeOrmExecutionStore
                 attempts: await reusedAttempts(manager, run),
               }
             : undefined,
-        nodes: () =>
-          manager.find(WorkflowNodeEntity, {
+        nodes: async () => {
+          const nodes = await manager.find(WorkflowNodeEntity, {
             where: { versionId: run.versionId },
             relations: { outgoing: true },
             order: {
@@ -100,7 +100,18 @@ export class TypeOrmExecutionStore
                 targetPort: "ASC",
               },
             },
-          }),
+          });
+          // Override only this execution plan. The published node stays immutable.
+          if (run.useRunInput) {
+            for (const node of nodes)
+              if (node.kind === "manual")
+                node.config = {
+                  ...node.config,
+                  json: JSON.stringify(run.input),
+                };
+          }
+          return nodes;
+        },
         activeAttempts: () =>
           manager.find(NodeAttemptEntity, {
             where: { runId, status: "running" },

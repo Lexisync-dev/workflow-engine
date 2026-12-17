@@ -37,6 +37,23 @@ function checkJson(value: Json, depth = 0) {
     }
 }
 
+export function validateTriggerInput(input: unknown) {
+  if (!object(input)) invalid("Manual trigger input must be a JSON object.");
+  checkJson(input);
+  return input;
+}
+
+export function triggerInput(
+  run: { input: unknown; useRunInput: boolean },
+  configured: unknown,
+) {
+  return validateTriggerInput(
+    run.useRunInput || configured === undefined
+      ? run.input
+      : parse(String(configured)),
+  );
+}
+
 const fields: Record<PlaygroundKind, string[]> = {
   manual: ["json"],
   set: ["field", "value"],
@@ -63,9 +80,7 @@ function validateNode({ id, kind, config }: PlaygroundNode, draft: boolean) {
   checkJson(config);
   if (draft) return;
   if (kind === "manual") {
-    const input = parse(config.json);
-    if (!object(input)) invalid("Manual trigger input must be a JSON object.");
-    checkJson(input);
+    validateTriggerInput(parse(config.json));
   }
   if (
     fields[kind].includes("field") &&

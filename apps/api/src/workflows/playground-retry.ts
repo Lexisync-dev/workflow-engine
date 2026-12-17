@@ -45,6 +45,7 @@ export async function createRetry(
     m.create(WorkflowRunEntity, {
       versionId,
       input: parent.input,
+      useRunInput: parent.useRunInput,
       retryOf: id,
       retryNode,
     }),

@@ -96,3 +96,9 @@ A worker restores these references before scheduling. Lease recovery combines in
 `POST /playground/workflows/:id/runs/:runId/cancel` locks the run in the active local workflow and uses the engine's cancel transition. The transaction records one cancellation, closes running attempts and releases the worker lease. Repeating a cancellation returns success. If completion or failure won the race, the API returns HTTP 409 and preserves the result.
 
 After commit, the API tries to remove the queued job from BullMQ. A Redis outage or concurrent delivery cannot restart a cancelled run because workers check the locked PostgreSQL state before starting. No worker process is terminated.
+
+## Full reruns
+
+`POST /playground/workflows/:id/runs/:runId/rerun` accepts `{}` to repeat the selected run's effective manual trigger input or `{"input":{"total":10}}` to replace it. The input must be a JSON object. The API selects the version from the scoped source run and dispatches the new run after commit. Each request creates an independent run, even if the source is still active.
+
+The [rerun migration](../../apps/api/src/database/migrations/1797490000000-run-reruns.ts) links `rerun_of` to a run of the same version. The API stores the resolved object in `workflow_runs.input` and sets `use_run_input`. A worker applies that value to its in-memory trigger configuration, leaving the published graph intact. A full rerun starts without reused outputs. A subsequent failed-node retry inherits the input flag and the new run's checkpoints. Upgrade the API and workers together before allowing reruns.
