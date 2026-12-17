@@ -9,6 +9,7 @@ import type {
   RunPage,
   SavedPlayground,
 } from "@workflow/contracts";
+import { type DispatchResponse, RerunSchema } from "@workflow/contracts";
 
 async function request<T>(
   path: string,
@@ -67,16 +68,10 @@ export async function publishDraft(current: PlaygroundVersion) {
   );
 }
 export async function enqueue(versionId: string) {
-  return request<{ runId: string; dispatched: boolean }>(
-    `versions/${key(versionId)}/runs`,
-    "POST",
-  );
+  return request<DispatchResponse>(`versions/${key(versionId)}/runs`, "POST");
 }
 export async function retryDelivery(id: string) {
-  return request<{ runId: string; dispatched: boolean }>(
-    `runs/${key(id)}/dispatch`,
-    "POST",
-  );
+  return request<DispatchResponse>(`runs/${key(id)}/dispatch`, "POST");
 }
 export async function runStatus(id: string) {
   return request<PlaygroundResult>(`runs/${key(id)}`);
@@ -93,7 +88,7 @@ export async function inspectRun(workflowId: string, runId: string) {
 }
 
 export async function retryFailedRun(workflowId: string, runId: string) {
-  return request<{ runId: string; dispatched: boolean }>(
+  return request<DispatchResponse>(
     `workflows/${key(workflowId)}/runs/${key(runId)}/retry`,
     "POST",
   );
@@ -123,9 +118,11 @@ export async function rerunWorkflow(
       return { error: "Enter valid JSON with finite numbers." };
     }
   }
-  return request<{ runId: string; dispatched: boolean }>(
+  const parsed = RerunSchema.safeParse({ input });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  return request<DispatchResponse>(
     `workflows/${key(workflowId)}/runs/${key(runId)}/rerun`,
     "POST",
-    { input },
+    parsed.data,
   );
 }

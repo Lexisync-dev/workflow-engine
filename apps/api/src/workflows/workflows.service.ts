@@ -5,7 +5,12 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import type { Workflow, WorkflowInput } from "@workflow/contracts";
+import {
+  type Workflow,
+  type WorkflowInput,
+  WorkflowInputSchema,
+  WorkflowPatchSchema,
+} from "@workflow/contracts";
 import { type EntityManager, IsNull, Not, type Repository } from "typeorm";
 import { LOCAL_WORKSPACE_ID } from "../database/workspace.entity";
 import { insertPrompts, insertWorkflow, readPrompts } from "./prompt-graph";
@@ -16,39 +21,19 @@ import {
 } from "./workflow.entity";
 
 function validate(body: unknown, current?: Workflow): Required<WorkflowInput> {
-  if (
-    !body ||
-    typeof body !== "object" ||
-    Array.isArray(body) ||
-    !Object.keys(body).length ||
-    Object.keys(body).some((k) => !["name", "description", "steps"].includes(k))
-  ) {
-    throw new BadRequestException("Provide name, description, or steps only.");
-  }
-  const {
-    name = current?.name,
-    description = current?.description ?? "",
-    steps = current?.steps ?? [],
-  } = body as WorkflowInput;
-  if (typeof name !== "string" || !name.trim() || name.length > 120)
-    throw new BadRequestException("Enter a workflow name of 1–120 characters.");
-  if (typeof description !== "string" || description.length > 1000)
-    throw new BadRequestException(
-      "Description must be text up to 1,000 characters.",
-    );
-  if (
-    !Array.isArray(steps) ||
-    steps.length > 50 ||
-    steps.some((s) => typeof s !== "string" || !s.trim() || s.length > 4000)
-  )
-    throw new BadRequestException(
-      "Use up to 50 nonempty prompts of at most 4,000 characters each.",
-    );
-  return {
-    name: name.trim(),
-    description: description.trim(),
-    steps: steps.map((s) => s.trim()),
-  };
+  const patch = WorkflowPatchSchema.safeParse(body);
+  if (!patch.success)
+    throw new BadRequestException(patch.error.issues[0].message);
+  const result = WorkflowInputSchema.safeParse({
+    name: current?.name,
+    description: current?.description ?? "",
+    steps: current?.steps ?? [],
+    ...patch.data,
+  });
+  if (!result.success)
+    throw new BadRequestException(result.error.issues[0].message);
+  const { name, description = "", steps = [] } = result.data;
+  return { name, description, steps };
 }
 
 const local = {

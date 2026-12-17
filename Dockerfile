@@ -36,6 +36,7 @@ FROM bun AS api
 WORKDIR /app
 ENV NODE_ENV=production API_HOST=0.0.0.0
 COPY --from=api-deps /app/ ./
+COPY --from=api-build /app/packages/contracts/src packages/contracts/src
 COPY --from=api-build /app/packages/types/src packages/types/src
 COPY --from=api-build /app/packages/engine/src packages/engine/src
 COPY --from=api-build /app/packages/fsm/src packages/fsm/src
@@ -53,6 +54,7 @@ FROM docker.io/library/node:24-bookworm-slim AS web
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 COPY --from=web-deps /app/ ./
+COPY --from=web-build /app/packages/contracts/src packages/contracts/src
 COPY --from=web-build /app/packages/graph/src packages/graph/src
 COPY --from=web-build --chown=node:node /app/apps/web/.next apps/web/.next
 WORKDIR /app/apps/web

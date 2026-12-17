@@ -5,6 +5,7 @@ import type {
   PlaygroundKind,
   PlaygroundNode,
 } from "@workflow/contracts";
+import { DraftMetadataSchema } from "@workflow/contracts";
 import type { Executors, Json, NodeContext } from "@workflow/engine";
 import { DirectedGraph, GraphError } from "@workflow/graph";
 
@@ -113,23 +114,11 @@ function validateNode({ id, kind, config }: PlaygroundNode, draft: boolean) {
 }
 
 export function validateDraft(body: PlaygroundDraft) {
-  if (
-    typeof body?.name !== "string" ||
-    !body.name.trim() ||
-    body.name.length > 120
-  )
-    invalid("Enter a workflow name of 1–120 characters.");
+  const metadata = DraftMetadataSchema.safeParse(body);
+  if (!metadata.success) invalid(metadata.error.issues[0].message);
   checkJson(body.name);
   validateGraph(body, true);
-  for (const { label, x, y } of body.nodes) {
-    if (
-      typeof label !== "string" ||
-      label.length > 120 ||
-      ![x, y].every((v) => Number.isFinite(v) && Math.abs(v) <= 1e7)
-    )
-      invalid("Invalid node label or position.");
-    checkJson(label);
-  }
+  for (const { label } of body.nodes) checkJson(label);
 }
 
 export function validateGraph(graph: PlaygroundGraph, draft = false) {

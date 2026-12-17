@@ -15,6 +15,7 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import type { PlaygroundDraft, SavedPlayground } from "@workflow/contracts";
+import { RerunSchema, type Revision } from "@workflow/contracts";
 import { DataSource, type EntityManager, IsNull, Not } from "typeorm";
 import { LOCAL_WORKSPACE_ID } from "../database/workspace.entity";
 import { DispatchError, RunQueueService } from "../queue/run-queue.service";
@@ -118,7 +119,7 @@ export class SavedPlaygroundController {
   @Put("workflows/:id")
   save(
     @Param("id", ParseUUIDPipe) id: string,
-    @Body() body: PlaygroundDraft & { revision: number },
+    @Body() body: PlaygroundDraft & Revision,
   ) {
     validateDraft(body);
     return this.db.transaction(async (m) => {
@@ -230,15 +231,13 @@ export class SavedPlaygroundController {
     @Param("runId", ParseUUIDPipe) runId: string,
     @Body() body: unknown = {},
   ) {
-    if (
-      !body ||
-      typeof body !== "object" ||
-      Array.isArray(body) ||
-      Object.keys(body).some((k) => k !== "input")
-    )
-      throw new BadRequestException("Provide only an optional input object.");
+    const request = RerunSchema.safeParse(body);
+    if (!request.success)
+      throw new BadRequestException(request.error.issues[0].message);
     const override =
-      "input" in body ? validateTriggerInput(body.input) : undefined;
+      request.data.input === undefined
+        ? undefined
+        : validateTriggerInput(request.data.input);
     const run = await this.db.transaction(async (m) => {
       const source = await lockPlaygroundRun(m, id, runId);
       const versionId = source.versionId;
