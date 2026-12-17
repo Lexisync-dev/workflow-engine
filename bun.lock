@@ -52,19 +52,29 @@
     },
     "packages/contracts": {
       "name": "@workflow/contracts",
+      "dependencies": {
+        "@workflow/types": "workspace:*",
+      },
     },
     "packages/engine": {
       "name": "@workflow/engine",
       "dependencies": {
         "@workflow/fsm": "workspace:*",
         "@workflow/graph": "workspace:*",
+        "@workflow/types": "workspace:*",
       },
     },
     "packages/fsm": {
       "name": "@workflow/fsm",
+      "dependencies": {
+        "@workflow/types": "workspace:*",
+      },
     },
     "packages/graph": {
       "name": "@workflow/graph",
+    },
+    "packages/types": {
+      "name": "@workflow/types",
     },
   },
   "packages": {
@@ -263,6 +273,8 @@
     "@workflow/fsm": ["@workflow/fsm@workspace:packages/fsm"],
 
     "@workflow/graph": ["@workflow/graph@workspace:packages/graph"],
+
+    "@workflow/types": ["@workflow/types@workspace:packages/types"],
 
     "@workflow/web": ["@workflow/web@workspace:apps/web"],
 

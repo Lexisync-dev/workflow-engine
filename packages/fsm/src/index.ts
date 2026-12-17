@@ -6,16 +6,13 @@ export {
   type TransitionTable,
 } from "./machine";
 
-export const runStatuses = Object.freeze([
-  "queued",
-  "running",
-  "succeeded",
-  "failed",
-  "cancelled",
-] as const);
+import type { AttemptStatus, RunStatus } from "@workflow/types";
 
-export type RunStatus = (typeof runStatuses)[number];
-export type AttemptStatus = Exclude<RunStatus, "queued">;
+export {
+  type AttemptStatus,
+  type RunStatus,
+  runStatuses,
+} from "@workflow/types";
 export type AttemptEvent = "succeed" | "fail" | "cancel";
 export type RunEvent = "start" | AttemptEvent;
 

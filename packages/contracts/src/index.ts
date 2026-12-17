@@ -1,3 +1,20 @@
+import type {
+  AttemptStatus,
+  Json,
+  JsonObject,
+  Outputs,
+  PlaygroundGraph,
+  PlaygroundKind,
+  PlaygroundNode,
+  RunStatus,
+} from "@workflow/types";
+
+export type {
+  PlaygroundEdge,
+  PlaygroundGraph,
+  PlaygroundKind,
+  PlaygroundNode,
+} from "@workflow/types";
 export interface HealthResponse {
   status: "ok";
 }
@@ -14,29 +31,16 @@ export interface Workflow extends Required<WorkflowInput> {
   updatedAt: string;
 }
 
-export type PlaygroundKind =
-  "manual" | "set" | "math" | "condition" | "merge" | "output";
-
-export interface PlaygroundNode {
-  id: string;
-  kind: PlaygroundKind;
-  config: Record<string, string>;
-}
-export interface PlaygroundEdge {
-  source: string;
-  target: string;
-  sourcePort: string;
-}
-export interface PlaygroundGraph {
-  nodes: PlaygroundNode[];
-  edges: PlaygroundEdge[];
-}
 export interface PlaygroundResult {
-  status: string;
+  status: RunStatus;
   durationMs: number;
-  events: string[];
-  attempts: { nodeKey: string; status: string; output: unknown }[];
-  output: unknown;
+  events: RunStatus[];
+  attempts: {
+    nodeKey: string;
+    status: AttemptStatus;
+    output: Outputs | null;
+  }[];
+  output: Record<string, Outputs> | null;
   errorMessage: string | null;
 }
 
@@ -63,7 +67,7 @@ export interface RunSummary {
   retryNode: string | null;
   id: string;
   versionNo: number;
-  status: string;
+  status: RunStatus;
   queuedAt: string;
   startedAt: string | null;
   finishedAt: string | null;
@@ -77,18 +81,18 @@ export interface NodeHistory {
   id: string;
   label: string;
   kind: PlaygroundKind;
-  inputs: { source: string | null; sourcePort: string; value: unknown }[];
+  inputs: { source: string | null; sourcePort: string; value: Json }[];
   attempts: {
     attempt: number;
-    status: string;
+    status: AttemptStatus;
     startedAt: string;
     finishedAt: string | null;
-    output: unknown;
+    output: Outputs | null;
     errorMessage: string | null;
   }[];
 }
 export interface RunDetail extends RunSummary {
-  input: Record<string, unknown>;
+  input: JsonObject;
   failedNode: string | null;
   errorMessage: string | null;
   nodes: NodeHistory[];

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@workflow/fsm": "workspace:*",
-    "@workflow/graph": "workspace:*"
+    "@workflow/graph": "workspace:*",
+    "@workflow/types": "workspace:*"
   }
 }

@@ -2,9 +2,9 @@ import { DirectedGraph, GraphError } from "@workflow/graph";
 
 export { GraphError };
 
-export type Json =
-  null | boolean | number | string | Json[] | { [key: string]: Json };
-export type Outputs = Record<string, Json>;
+import type { Json, Outputs } from "@workflow/types";
+
+export type { Json, Outputs } from "@workflow/types";
 export interface NodeContext {
   runId: string;
   attempt: number;
