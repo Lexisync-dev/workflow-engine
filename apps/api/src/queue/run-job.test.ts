@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { type RunRecord, WorkflowRuntime } from "@workflow/engine";
 import { InvalidTransitionError } from "@workflow/fsm";
-import { workerConcurrency } from "./config";
-import { jobName, processRun, runJob } from "./run-job";
+import { jobName, runJob, workerConcurrency } from "@workflow/queue";
+import { processRun } from "./run-job";
 import { DispatchError, RunQueueService } from "./run-queue.service";
 
 const id: string = crypto.randomUUID();

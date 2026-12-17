@@ -22,10 +22,11 @@ import {
 } from "@workflow/database";
 import { type NodeContext, WorkflowRuntime } from "@workflow/engine";
 import { handlers } from "@workflow/nodes";
+import { jobName, runJob } from "@workflow/queue";
 import { DataSource } from "typeorm";
 import { AppModule } from "./app.module";
 import { executeLeased, freshLease, heartbeat } from "./queue/recovery";
-import { jobName, processRun, runJob } from "./queue/run-job";
+import { processRun } from "./queue/run-job";
 import { RunQueueService } from "./queue/run-queue.service";
 import { ExecutionEngineService } from "./workflows/execution-engine.service";
 import { insertWorkflow } from "./workflows/prompt-graph";
@@ -942,7 +943,7 @@ test.skipIf(process.env.TEST_REDIS !== "1")(
   "sweeps deduplicate the same expired generation while allowing a new owner",
   async () => {
     const { recoverExpired } = await import("./queue/recovery");
-    const { createProducer } = await import("./queue/producer");
+    const { createProducer } = await import("@workflow/queue");
     const name = `test-recovery-${crypto.randomUUID()}`;
     const queue = createProducer(name);
     const { app, id, transitions } = await engineFixture();

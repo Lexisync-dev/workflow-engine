@@ -2,9 +2,8 @@ import type { WorkflowRunEntity } from "@workflow/database";
 import { TypeOrmExecutionStore, type WorkerLease } from "@workflow/database";
 import { type Executors, WorkflowRuntime } from "@workflow/engine";
 import { replayableKinds } from "@workflow/nodes";
+import { createProducer, jobName, runJob } from "@workflow/queue";
 import type { Repository } from "typeorm";
-import { createProducer } from "./producer";
-import { jobName, runJob } from "./run-job";
 
 type Runs = Repository<WorkflowRunEntity>;
 const leaseMs = 30000;

@@ -25,6 +25,7 @@
         "@workflow/graph": "workspace:*",
         "@workflow/node-definitions": "workspace:*",
         "@workflow/nodes": "workspace:*",
+        "@workflow/queue": "workspace:*",
         "bullmq": "^5.58.5",
         "pg": "^8.23.1",
         "reflect-metadata": "^0.2.2",
@@ -104,6 +105,16 @@
         "@workflow/engine": "workspace:*",
         "@workflow/node-definitions": "workspace:*",
         "@workflow/types": "workspace:*",
+      },
+    },
+    "packages/queue": {
+      "name": "@workflow/queue",
+      "dependencies": {
+        "bullmq": "^5.58.5",
+      },
+      "devDependencies": {
+        "@types/bun": "^1",
+        "@types/node": "^24",
       },
     },
     "packages/types": {
@@ -312,6 +323,8 @@
     "@workflow/node-definitions": ["@workflow/node-definitions@workspace:packages/node-definitions"],
 
     "@workflow/nodes": ["@workflow/nodes@workspace:packages/nodes"],
+
+    "@workflow/queue": ["@workflow/queue@workspace:packages/queue"],
 
     "@workflow/types": ["@workflow/types@workspace:packages/types"],
 

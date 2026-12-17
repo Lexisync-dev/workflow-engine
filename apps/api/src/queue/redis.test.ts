@@ -1,12 +1,11 @@
 import { expect, test } from "bun:test";
-import { redisConnection } from "./config";
-import { jobName, type RunJob, runJob } from "./run-job";
+import { jobName, type RunJob, redisConnection, runJob } from "@workflow/queue";
 
 test.skipIf(process.env.TEST_REDIS !== "1")(
   "BullMQ deduplicates queued IDs and drains active work on close",
   async () => {
     const { Worker } = await import("bullmq");
-    const { createProducer } = await import("./producer");
+    const { createProducer } = await import("@workflow/queue");
     const name = `test-runs-${crypto.randomUUID()}`;
     const queue = createProducer(name);
     const { data, options } = runJob(crypto.randomUUID());

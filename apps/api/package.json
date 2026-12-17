@@ -23,6 +23,7 @@
     "@workflow/graph": "workspace:*",
     "@workflow/node-definitions": "workspace:*",
     "@workflow/nodes": "workspace:*",
+    "@workflow/queue": "workspace:*",
     "bullmq": "^5.58.5",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",

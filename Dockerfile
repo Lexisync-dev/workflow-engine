@@ -10,6 +10,7 @@ COPY packages/types/package.json packages/types/
 COPY packages/database/package.json packages/database/
 COPY packages/node-definitions/package.json packages/node-definitions/
 COPY packages/nodes/package.json packages/nodes/
+COPY packages/queue/package.json packages/queue/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/engine/package.json packages/engine/
 COPY packages/fsm/package.json packages/fsm/
@@ -22,6 +23,7 @@ COPY packages/types/src packages/types/src
 COPY packages/database/src packages/database/src
 COPY packages/node-definitions/src packages/node-definitions/src
 COPY packages/nodes/src packages/nodes/src
+COPY packages/queue/src packages/queue/src
 COPY packages/contracts packages/contracts
 COPY packages/graph/src packages/graph/src
 
@@ -47,6 +49,7 @@ COPY --from=api-build /app/packages/types/src packages/types/src
 COPY --from=api-build /app/packages/database/src packages/database/src
 COPY --from=api-build /app/packages/node-definitions/src packages/node-definitions/src
 COPY --from=api-build /app/packages/nodes/src packages/nodes/src
+COPY --from=api-build /app/packages/queue/src packages/queue/src
 COPY --from=api-build /app/packages/engine/src packages/engine/src
 COPY --from=api-build /app/packages/fsm/src packages/fsm/src
 COPY --from=api-build /app/packages/graph/src packages/graph/src

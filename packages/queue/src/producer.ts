@@ -1,6 +1,6 @@
 import { Queue } from "bullmq";
 import { redisConnection } from "./config";
-import { queueName, type RunJob } from "./run-job";
+import { queueName, type RunJob } from "./job";
 
 export function createProducer(name = queueName) {
   const queue = new Queue<RunJob>(name, {

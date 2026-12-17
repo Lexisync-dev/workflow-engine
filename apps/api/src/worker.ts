@@ -1,10 +1,15 @@
 import "reflect-metadata";
 import { databaseOptions, WorkflowRunEntity } from "@workflow/database";
+import {
+  queueName,
+  type RunJob,
+  redisConnection,
+  workerConcurrency,
+} from "@workflow/queue";
 import { type Job, Worker } from "bullmq";
 import { DataSource } from "typeorm";
-import { redisConnection, workerConcurrency } from "./queue/config";
 import { executeLeased, recoverExpired, scanMs } from "./queue/recovery";
-import { processRun, queueName, type RunJob } from "./queue/run-job";
+import { processRun } from "./queue/run-job";
 
 async function main() {
   const concurrency = workerConcurrency();
