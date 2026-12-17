@@ -24,7 +24,8 @@
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "typeorm": "^1.1.4"
+    "typeorm": "^1.1.4",
+    "@workflow/config": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1",

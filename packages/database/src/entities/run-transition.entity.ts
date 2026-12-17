@@ -10,7 +10,7 @@ import {
   PrimaryGeneratedColumn,
   type Relation,
 } from "typeorm";
-import { WorkflowRunEntity } from "./run.entity";
+import { WorkflowRunEntity } from "./workflow-run.entity";
 
 @Entity("workflow_run_transitions")
 @Index("run_transition_history", ["runId", "sequence"], { unique: true })

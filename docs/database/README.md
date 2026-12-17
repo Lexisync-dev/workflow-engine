@@ -1,6 +1,6 @@
 # PostgreSQL design for Workflow Engine
 
-TypeORM maps ten application tables. The [connection options](../../packages/database/src/options.ts) register the [workspace entities](../../packages/database/src/entities/workspace.entity.ts), [workflow graph](../../packages/database/src/entities/workflow.entity.ts) and [execution history](../../packages/database/src/entities/run.entity.ts). The [graph migration](../../packages/database/src/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
+TypeORM maps ten application tables. The [connection options](../../packages/database/src/options.ts) register the [workspace entities](../../packages/database/src/entities/workspace.entity.ts), [workflow graph](../../packages/database/src/entities/workflow.entity.ts) and [execution history](../../packages/database/src/entities/workflow-run.entity.ts). The [graph migration](../../packages/database/src/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
 
 ## Relationships
 

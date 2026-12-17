@@ -1,8 +1,6 @@
 import type { EntityManager } from "typeorm";
-import {
-  NodeAttemptEntity,
-  type WorkflowRunEntity,
-} from "../entities/run.entity";
+import { NodeAttemptEntity } from "../entities/node-attempt.entity";
+import type { WorkflowRunEntity } from "../entities/workflow-run.entity";
 
 // References point straight to the successful attempt, even after repeated retries.
 export async function reusedAttempts(m: EntityManager, run: WorkflowRunEntity) {

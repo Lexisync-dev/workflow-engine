@@ -1,0 +1,50 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+
+const envFile = resolve(__dirname, "../../../.env");
+if (existsSync(envFile)) process.loadEnvFile(envFile);
+
+function positiveInteger(name: string, raw: string, max: number) {
+  if (!/^[1-9]\d*$/.test(raw) || Number(raw) > max)
+    throw new Error(`Invalid ${name}. Expected an integer from 1 to ${max}.`);
+  return Number(raw);
+}
+
+export function workerConcurrency(raw = process.env.WORKER_CONCURRENCY ?? "4") {
+  return positiveInteger("WORKER_CONCURRENCY", raw, 1024);
+}
+
+export function redisConnection() {
+  return {
+    host: process.env.REDIS_HOST ?? "127.0.0.1",
+    port: positiveInteger(
+      "REDIS_PORT",
+      process.env.REDIS_PORT ?? "6379",
+      65535,
+    ),
+    password: process.env.REDIS_PASSWORD || undefined,
+  };
+}
+
+export function apiConfig() {
+  return {
+    host: process.env.API_HOST ?? "127.0.0.1",
+    port: positiveInteger("API_PORT", process.env.API_PORT ?? "3001", 65535),
+  };
+}
+export function postgresConfig() {
+  const password = process.env.POSTGRES_PASSWORD;
+  if (!password)
+    throw new Error("Set POSTGRES_PASSWORD in the root .env file.");
+  return {
+    host: process.env.POSTGRES_HOST ?? "127.0.0.1",
+    port: positiveInteger(
+      "POSTGRES_PORT",
+      process.env.POSTGRES_PORT ?? "5433",
+      65535,
+    ),
+    username: process.env.POSTGRES_USER ?? "workflow",
+    password,
+    database: process.env.POSTGRES_DB ?? "workflow",
+  };
+}

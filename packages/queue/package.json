@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "bullmq": "^5.58.5"
+    "bullmq": "^5.58.5",
+    "@workflow/config": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1",

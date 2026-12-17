@@ -4,9 +4,11 @@ import type {
   RunTransaction,
 } from "@workflow/engine";
 import type { Repository } from "typeorm";
-import { NodeAttemptEntity, WorkflowRunEntity } from "../entities/run.entity";
+import { NodeAttemptEntity } from "../entities/node-attempt.entity";
 import { WorkflowRunTransitionEntity } from "../entities/run-transition.entity";
-import { WorkflowNodeEntity } from "../entities/workflow.entity";
+import { WorkflowNodeEntity } from "../entities/workflow-node.entity";
+import { WorkflowRunEntity } from "../entities/workflow-run.entity";
+
 import { reusedAttempts } from "./retry-outputs";
 
 export interface WorkerLease {

@@ -34,7 +34,6 @@ export class PreviewService {
         workflowId,
       });
       await writeGraph(m, versionId, {
-        name: "Workflow preview",
         edges: body.edges,
         nodes: body.nodes.map(({ id, kind, config }) => ({
           id,
