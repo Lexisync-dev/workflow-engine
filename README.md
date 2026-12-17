@@ -55,7 +55,7 @@ const run = await engine.execute(queued.id, {
 
 Each handler receives the run input, node configuration and incoming values with their source IDs and target ports. Return a JSON object keyed by output port. Only emitted ports activate their connections. The engine processes each active node once in topological order, so joins receive all active inputs. The final output contains executed leaf nodes. The [runtime](packages/engine/README.md#persistent-execution) owns run and attempt transitions. By default a handler failure stops the run. For idempotent handlers, pass `{ maxAttempts: 2 }` as the third argument to retry a failed node once. Calling `engine.cancel(runId)` closes active attempts and discards late results.
 
-Execution defaults to one handler at a time. Pass `{ maxConcurrency: 4 }` as the third argument to enable [parallel execution](packages/engine/README.md#parallel-execution) of up to four ready nodes per run. Delayed node retries remain future work. The separate prompt editor still stores prompt chains. Run the [integration tests](tests/integration/app.test.ts) with `bun run --cwd tests/integration test` against local PostgreSQL.
+Execution defaults to one handler at a time. Pass `{ maxConcurrency: 4 }` as the third argument to enable [parallel execution](packages/engine/README.md#parallel-execution) of up to four ready nodes per run. Delayed node retries remain future work. The separate prompt editor still stores prompt chains. Run the [integration tests](tests/integration) with `bun run --cwd tests/integration test` against local PostgreSQL.
 
 ## Distributed execution with BullMQ
 
