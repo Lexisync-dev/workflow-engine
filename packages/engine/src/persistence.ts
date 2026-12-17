@@ -33,6 +33,8 @@ export interface RunChange {
 
 export interface RunTransaction<R extends RunRecord> {
   run: R;
+  /** Outputs inherited from a failed run of the same immutable version. */
+  retry?: { nodeKey: string; attempts: readonly AttemptRecord[] };
   /** Present only when the store fenced an expired owner under the run lock. */
   recovery?: {
     attempts: AttemptRecord[];

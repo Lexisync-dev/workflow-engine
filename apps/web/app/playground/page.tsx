@@ -435,7 +435,21 @@ function Editor() {
   return (
     <main>
       {history && version && (
-        <RunHistory workflow={version} close={() => setHistory(false)} />
+        <RunHistory
+          workflow={version}
+          close={() => setHistory(false)}
+          onRetry={(id, versionNo) => {
+            if (
+              !dirty &&
+              version.published &&
+              version.versionNo === versionNo
+            ) {
+              setRunId(id);
+              setResult(null);
+              setError("");
+            }
+          }}
+        />
       )}
       <div className={styles.bar}>
         <Link href="/" aria-label="Back to editor">

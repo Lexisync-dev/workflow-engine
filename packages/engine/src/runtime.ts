@@ -130,6 +130,15 @@ async function restoreAttempts<R extends RunRecord>(
 ) {
   const { run, recovery } = tx;
   const completed = new Map<string, Outputs>();
+  for (const attempt of tx.retry?.attempts ?? []) {
+    if (
+      attempt.status !== "succeeded" ||
+      !attempt.output ||
+      attempt.versionId !== run.versionId
+    )
+      throw new InvalidPlan("Invalid saved retry output.");
+    completed.set(attempt.nodeKey, attempt.output);
+  }
   if (recovery) {
     if (run.status !== "running") throw new Error("Invalid recovery claim.");
     if (recovery.exhausted)
@@ -180,7 +189,12 @@ export async function* runSteps<R extends RunRecord>(
     runId,
     async (tx) => {
       const { run, recovery } = tx;
-      if (!recovery) await change(tx, "start");
+      if (!recovery)
+        await change(
+          tx,
+          "start",
+          tx.retry ? { retryNode: tx.retry.nodeKey } : {},
+        );
       try {
         const nodes =
           executors instanceof ExecutionPlan ? [] : await tx.nodes();
@@ -190,7 +204,12 @@ export async function* runSteps<R extends RunRecord>(
             ? executors
             : new ExecutionPlan(nodes, executors);
         return {
-          schedule: plan.schedule(runId, run.input as Json, completed),
+          schedule: plan.schedule(
+            runId,
+            run.input as Json,
+            completed,
+            recovery ? undefined : tx.retry?.nodeKey,
+          ),
           run,
         };
       } catch (error) {

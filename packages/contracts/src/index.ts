@@ -58,6 +58,8 @@ export interface SavedPlayground extends PlaygroundVersion, PlaygroundDraft {
 }
 
 export interface RunSummary {
+  retryOf: string | null;
+  retryNode: string | null;
   id: string;
   versionNo: number;
   status: string;
@@ -70,6 +72,7 @@ export interface RunPage {
   next: string | null;
 }
 export interface NodeHistory {
+  reusedFrom: string | null;
   id: string;
   label: string;
   kind: PlaygroundKind;
@@ -84,6 +87,7 @@ export interface NodeHistory {
   }[];
 }
 export interface RunDetail extends RunSummary {
+  failedNode: string | null;
   errorMessage: string | null;
   nodes: NodeHistory[];
 }

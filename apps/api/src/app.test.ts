@@ -10,9 +10,10 @@ import { WorkflowGraph1797438000000 } from "./database/migrations/1797438000000-
 import { RunTransitions1797456000000 } from "./database/migrations/1797456000000-run-transitions";
 import { WorkerLeases1797460000000 } from "./database/migrations/1797460000000-worker-leases";
 import { Playground1797470000000 } from "./database/migrations/1797470000000-playground";
+import { RunRetries1797480000000 } from "./database/migrations/1797480000000-run-retries";
 import { databaseOptions } from "./database/options";
 import { WorkspaceEntity } from "./database/workspace.entity";
-import { freshLease, heartbeat } from "./queue/recovery";
+import { executeLeased, freshLease, heartbeat } from "./queue/recovery";
 import { jobName, processRun, runJob } from "./queue/run-job";
 import { RunQueueService } from "./queue/run-queue.service";
 import { ExecutionEngineService } from "./workflows/execution-engine.service";
@@ -142,6 +143,7 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
     await runner.query(await sql("fixture.sql"));
     await new WorkflowGraph1797438000000().up(runner);
     await new Playground1797470000000().up(runner);
+    await new RunRetries1797480000000().up(runner);
     const service = new WorkflowsService(
       runner.manager.getRepository(WorkflowEntity),
     );
@@ -1159,6 +1161,70 @@ test("playground saves drafts, freezes published graphs and tracks the dispatche
       expect.objectContaining({ id: runId, versionNo: 1 }),
     ]);
     expect(last.next).toBeNull();
+    const retry = (id: string) => request(`${path}/runs/${id}/retry`, "POST");
+    expect((await retry(runId)).status).toBe(409);
+    expect((await retry(first.runs[0].id)).status).toBe(409);
+    expect(
+      (
+        await request(
+          `workflows/${other.id}/runs/${failed.runId}/retry`,
+          "POST",
+        )
+      ).status,
+    ).toBe(404);
+    expect(failedRun.failedNode).toBe("fail");
+    queue.dispatch = async () => {
+      throw new Error("offline");
+    };
+    const [one, two] = await Promise.all([
+      retry(failed.runId),
+      retry(failed.runId),
+    ]);
+    expect(one.status).toBe(201);
+    const child = await one.json();
+    expect(child.dispatched).toBe(false);
+    expect(await two.json()).toEqual(child);
+    queue.dispatch = async (id) => {
+      sent.push(id);
+    };
+    expect((await retry(failed.runId).then((r) => r.json())).runId).toBe(
+      child.runId,
+    );
+    expect(sent.at(-1)).toBe(child.runId);
+    const runs = app.get(DataSource).getRepository(WorkflowRunEntity);
+    const again = await executeLeased(runs, child.runId, handlers);
+    expect(again.status).toBe("failed");
+    const retried = await history(`/${child.runId}`);
+    expect(retried.retryOf).toBe(failed.runId);
+    expect(retried.retryNode).toBe("fail");
+    expect(retried.nodes[0].reusedFrom).toBe(failed.runId);
+    expect(retried.nodes).toContainEqual(
+      expect.objectContaining({
+        id: "fail",
+        inputs: [{ source: "route", sourcePort: "no", value: { a: 1 } }],
+      }),
+    );
+    expect(await history(`/${failed.runId}`)).toEqual(failedRun);
+    const third = await retry(child.runId).then((r) => r.json());
+    const calls: string[] = [];
+    const result3 = await executeLeased(runs, third.runId, {
+      ...handlers,
+      math: (ctx) => {
+        calls.push(ctx.nodeKey);
+        return { out: ctx.inputs[0].value };
+      },
+    });
+    expect(result3.output).toEqual({ fail: { out: { a: 1 } } });
+    expect(calls).toEqual(["fail"]);
+    expect(
+      await runs.manager.countBy(NodeAttemptEntity, { runId: third.runId }),
+    ).toBe(1);
+    expect((await history(`/${third.runId}`)).nodes[0].reusedFrom).toBe(
+      failed.runId,
+    );
+    expect(
+      (await request(`runs/${third.runId}`).then((r) => r.json())).attempts,
+    ).toHaveLength(3);
   } finally {
     await app.close();
   }

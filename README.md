@@ -28,7 +28,9 @@ Open the [playground](http://localhost:3000/playground). Try **Load example** fo
 
 8. Open **History** on the canvas to browse worker runs across all published versions, newest first. Select a run, then a node to inspect its input, output, timing and errors. Use the attempt selector for retries. Closing history preserves the current canvas, including unsaved edits. Temporary tests do not appear in history.
 
-The [history inspector](apps/api/src/workflows/playground-history.ts) reconstructs inputs from the immutable trigger settings and successful upstream outputs for the recorded version. Each incoming value shows its source node and port. Only active branches contribute to merges. History never re-executes handlers.
+9. Select a failed worker run and choose **Retry from failed node**. History opens the new run and marks successful upstream results as **Reused**. The worker uses the original published version and input, runs the failed node first, then finishes remaining work. The original failure stays in history. If settings caused the error, edit the workflow, publish a new version and run it normally. **Retry delivery** resubmits an existing queued job when Redis was unavailable.
+
+The [history inspector](apps/api/src/workflows/playground-history.ts) reconstructs inputs from the immutable trigger settings and successful upstream outputs for the recorded version. Each incoming value shows its source node and port. Only active branches contribute to merges. Viewing history never re-executes handlers.
 
 **Set field** adds or replaces a top-level property. **Condition** routes an object through one of two ports. **Merge** combines objects from active branches, with later inputs overwriting earlier fields. All nodes must be reachable from a single manual trigger.
 

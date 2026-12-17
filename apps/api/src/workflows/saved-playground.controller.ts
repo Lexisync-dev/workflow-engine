@@ -18,6 +18,7 @@ import { LOCAL_WORKSPACE_ID } from "../database/workspace.entity";
 import { DispatchError, RunQueueService } from "../queue/run-queue.service";
 import { validateDraft, validateGraph } from "./playground";
 import { inspectRun, runPage } from "./playground-history";
+import { createRetry } from "./playground-retry";
 import {
   current,
   localPlayground,
@@ -190,6 +191,22 @@ export class SavedPlaygroundController {
     return this.db.transaction("REPEATABLE READ", (m) =>
       inspectRun(m, id, runId),
     );
+  }
+
+  @Post("workflows/:id/runs/:runId/retry")
+  async retryFailed(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("runId", ParseUUIDPipe) runId: string,
+  ) {
+    const retry = await this.db.transaction((m) => createRetry(m, id, runId));
+    if (retry.status === "queued") {
+      try {
+        await this.queue.dispatch(retry.id);
+      } catch {
+        return { runId: retry.id, dispatched: false };
+      }
+    }
+    return { runId: retry.id, dispatched: true };
   }
 
   @Get("runs/:id")

@@ -242,3 +242,29 @@
     font-size: 12px;
   }
 }
+.retry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.retry button {
+  flex: none;
+  font-size: 13px;
+}
+.status[data-state="reused"] {
+  color: #5944bd;
+}
+.summary {
+  max-height: 38dvh;
+  overflow: auto;
+}
+@media (max-width: 850px) {
+  .summary {
+    flex: none;
+  }
+  .retry {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}

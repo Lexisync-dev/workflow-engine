@@ -13,6 +13,7 @@ import { WorkflowGraph1797438000000 } from "./migrations/1797438000000-workflow-
 import { RunTransitions1797456000000 } from "./migrations/1797456000000-run-transitions";
 import { WorkerLeases1797460000000 } from "./migrations/1797460000000-worker-leases";
 import { Playground1797470000000 } from "./migrations/1797470000000-playground";
+import { RunRetries1797480000000 } from "./migrations/1797480000000-run-retries";
 import {
   UserEntity,
   WorkspaceEntity,
@@ -55,6 +56,7 @@ export function databaseOptions() {
       RunTransitions1797456000000,
       WorkerLeases1797460000000,
       Playground1797470000000,
+      RunRetries1797480000000,
     ],
     migrationsRun: true,
   };

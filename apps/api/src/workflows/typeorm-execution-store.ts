@@ -5,6 +5,7 @@ import type {
   RunTransaction,
 } from "@workflow/engine";
 import type { Repository } from "typeorm";
+import { reusedAttempts } from "./retry-outputs";
 import { NodeAttemptEntity, WorkflowRunEntity } from "./run.entity";
 import { WorkflowRunTransitionEntity } from "./run-transition.entity";
 import { WorkflowNodeEntity } from "./workflow.entity";
@@ -80,6 +81,13 @@ export class TypeOrmExecutionStore
       return work({
         run,
         recovery,
+        retry:
+          purpose === "claim" && run.retryNode
+            ? {
+                nodeKey: run.retryNode,
+                attempts: await reusedAttempts(manager, run),
+              }
+            : undefined,
         nodes: () =>
           manager.find(WorkflowNodeEntity, {
             where: { versionId: run.versionId },

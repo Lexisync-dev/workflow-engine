@@ -4,9 +4,9 @@ import type {
   RunDetail,
   RunSummary,
 } from "@workflow/contracts";
-import { History, RefreshCw, X } from "lucide-react";
+import { History, RefreshCw, RotateCcw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { inspectRun, listRuns } from "./actions";
+import { inspectRun, listRuns, retryDelivery, retryFailedRun } from "./actions";
 import { catalog } from "./graph";
 import styles from "./history.module.css";
 
@@ -51,6 +51,12 @@ function NodeData({ node, run }: { node: NodeHistory; run: RunDetail }) {
         </p>
       ) : (
         <>
+          {node.reusedFrom && (
+            <p>
+              Reused from run {node.reusedFrom.slice(0, 8)}. Timing and output
+              are from that run.
+            </p>
+          )}
           <div className={styles.line}>
             {node.attempts.length > 1 ? (
               <select
@@ -95,10 +101,19 @@ function NodeData({ node, run }: { node: NodeHistory; run: RunDetail }) {
   );
 }
 
-function Inspector({ run }: { run: RunDetail }) {
+function Inspector({
+  run,
+  retry,
+  busy,
+}: {
+  run: RunDetail;
+  retry: () => void;
+  busy: boolean;
+}) {
   const [key, select] = useState<string>();
   const node =
     run.nodes.find((n) => n.id === key) ??
+    run.nodes.find((n) => n.id === (run.failedNode ?? run.retryNode)) ??
     run.nodes.find((n) => n.attempts.at(-1)?.status === "failed") ??
     run.nodes[0];
   return (
@@ -112,7 +127,48 @@ function Inspector({ run }: { run: RunDetail }) {
         <small>
           Queued {timestamp(run.queuedAt)} · Run {run.id}
         </small>
+        {run.retryOf && (
+          <div>
+            <small>
+              Retry of {run.retryOf.slice(0, 8)} · From{" "}
+              {run.nodes.find((n) => n.id === run.retryNode)?.label ||
+                run.retryNode}
+            </small>
+          </div>
+        )}
         {run.errorMessage && <p role="alert">{run.errorMessage}</p>}
+        {run.failedNode && (
+          <div className={styles.retry}>
+            <button
+              className="primary"
+              type="button"
+              disabled={busy}
+              onClick={retry}
+            >
+              <RotateCcw size={15} />
+              Retry from failed node
+            </button>
+            <small>
+              Starts at{" "}
+              <strong>
+                {run.nodes.find((n) => n.id === run.failedNode)?.label ||
+                  run.failedNode}
+              </strong>{" "}
+              using version {run.versionNo} and its saved inputs. Successful
+              outputs are reused.
+            </small>
+          </div>
+        )}
+        {run.status === "queued" && (
+          <button
+            className="outline"
+            disabled={busy}
+            type="button"
+            onClick={retry}
+          >
+            Retry delivery
+          </button>
+        )}
       </div>
       <div className={styles.nodes}>
         <h4>Nodes</h4>
@@ -135,7 +191,7 @@ function Inspector({ run }: { run: RunDetail }) {
               <Icon size={17} color={color} />
               <span>
                 {n.label || n.id}
-                <Status status={status} />
+                <Status status={n.reusedFrom ? "reused" : status} />
               </span>
             </button>
           );
@@ -149,18 +205,53 @@ function Inspector({ run }: { run: RunDetail }) {
 export function RunHistory({
   workflow,
   close,
+  onRetry,
 }: {
   workflow: PlaygroundEntry;
   close: () => void;
+  onRetry: (id: string, version: number) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [next, setNext] = useState<string | null>(null);
-  const [pageRequest, setPageRequest] = useState<{ before?: string }>({});
+  const [pageRequest, setPageRequest] = useState<{
+    before?: string;
+    target?: string;
+  }>({});
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [id, select] = useState("");
   const [detail, setDetail] = useState<RunDetail>();
+  const [sending, setSending] = useState(false);
+  const [deliveryError, setDeliveryError] = useState("");
+  async function retry() {
+    if (!detail || sending) return;
+    setSending(true);
+    setDeliveryError("");
+    try {
+      const result =
+        detail.status === "queued"
+          ? await retryDelivery(detail.id)
+          : await retryFailedRun(workflow.id, detail.id);
+      if ("error" in result) {
+        setDeliveryError(result.error);
+        return;
+      }
+      if (!result.dispatched)
+        setDeliveryError(
+          "Retry saved. Queue delivery unconfirmed. Use Retry delivery when Redis is available.",
+        );
+      select(result.runId);
+      setPageRequest({ target: result.runId });
+      if (detail.status === "failed") onRetry(result.runId, detail.versionNo);
+    } catch {
+      setDeliveryError(
+        "Connection interrupted. Refresh history to check whether a retry was created.",
+      );
+    } finally {
+      setSending(false);
+    }
+  }
   const [detailError, setDetailError] = useState("");
   useEffect(() => {
     dialog.current?.showModal();
@@ -182,7 +273,7 @@ export function RunHistory({
       }
       setRuns((old) => (cursor ? [...old, ...page.runs] : page.runs));
       setNext(page.next);
-      if (!cursor) select(page.runs[0]?.id ?? "");
+      if (!cursor) select(pageRequest.target ?? page.runs[0]?.id ?? "");
     }
     void load();
     return () => {
@@ -240,8 +331,9 @@ export function RunHistory({
         <button
           type="button"
           aria-label="Refresh history"
-          disabled={busy}
+          disabled={busy || sending}
           onClick={() => {
+            setDeliveryError("");
             select("");
             setPageRequest({});
           }}
@@ -257,6 +349,7 @@ export function RunHistory({
         </button>
       </header>
       {error && <p role="alert">{error}</p>}
+      {deliveryError && <p role="alert">{deliveryError}</p>}
       {!runs.length ? (
         <p className={styles.empty}>
           {busy
@@ -273,7 +366,11 @@ export function RunHistory({
                 type="button"
                 key={r.id}
                 aria-pressed={r.id === id}
-                onClick={() => select(r.id)}
+                disabled={sending}
+                onClick={() => {
+                  setDeliveryError("");
+                  select(r.id);
+                }}
               >
                 <div className={styles.line}>
                   <Status status={r.status} />
@@ -281,6 +378,7 @@ export function RunHistory({
                 </div>
                 <strong>{timestamp(r.queuedAt)}</strong>
                 <small>
+                  {r.retryOf ? "Retry · " : ""}
                   {r.id.slice(0, 8)} · {duration(r.queuedAt, r.finishedAt)}
                 </small>
               </button>
@@ -289,7 +387,7 @@ export function RunHistory({
               <button
                 type="button"
                 className="outline"
-                disabled={busy}
+                disabled={busy || sending}
                 onClick={() => setPageRequest({ before: next })}
               >
                 {busy ? "Loading…" : "Load older runs"}
@@ -299,7 +397,12 @@ export function RunHistory({
           {detailError ? (
             <p role="alert">{detailError}</p>
           ) : detail?.id === id ? (
-            <Inspector key={id} run={detail} />
+            <Inspector
+              key={id}
+              run={detail}
+              retry={retry}
+              busy={sending || busy}
+            />
           ) : (
             <p className={styles.empty}>Loading run…</p>
           )}

@@ -489,3 +489,57 @@ test("recovery rebuilds conditional routing, skipped parents and saved leaf outp
   expect(calls).toEqual(["join"]);
   expect(end.output).toEqual({ leaf: { out: false }, join: { out: [42] } });
 });
+
+test("a retry restores upstream outputs and prioritizes the failed node over ready siblings", async () => {
+  const nodes = [
+    node("start", [edge("sibling"), edge("failed")]),
+    node("sibling", [edge("join")]),
+    node("failed", [edge("join")]),
+    node("join"),
+  ];
+  const run = {
+    id: "retry",
+    versionId: "v",
+    status: "queued",
+    input: null,
+    queuedAt: new Date(),
+    startedAt: null,
+    finishedAt: null,
+  };
+  const calls = [];
+  const runtime = new WorkflowRuntime({
+    withRun: async (_, work, purpose) =>
+      work({
+        run,
+        nodes: async () => nodes,
+        retry:
+          purpose === "claim"
+            ? {
+                nodeKey: "failed",
+                attempts: [
+                  {
+                    versionId: "v",
+                    nodeKey: "start",
+                    status: "succeeded",
+                    output: { out: 12 },
+                  },
+                ],
+              }
+            : undefined,
+        saveRun: async () => {},
+        saveAttempt: async () => {},
+      }),
+  });
+  const handlers = Object.fromEntries(
+    nodes.map(({ kind }) => [
+      kind,
+      ({ nodeKey, inputs }) => {
+        calls.push(nodeKey);
+        return { out: inputs.reduce((sum, i) => sum + i.value, 0) };
+      },
+    ]),
+  );
+  const result = await runtime.execute(run.id, handlers);
+  expect(calls).toEqual(["failed", "sibling", "join"]);
+  expect(result.output).toEqual({ join: { out: 24 } });
+});

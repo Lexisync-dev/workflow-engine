@@ -41,6 +41,10 @@ import { WorkflowNodeEntity, WorkflowVersionEntity } from "./workflow.entity";
 export class WorkflowRunEntity {
   @PrimaryGeneratedColumn("uuid") id!: string;
   @Column("uuid", { name: "version_id" }) versionId!: string;
+  @Column("uuid", { name: "retry_of", nullable: true }) retryOf!: string | null;
+  @Column("text", { name: "retry_node", nullable: true }) retryNode!:
+    | string
+    | null;
   @Column("boolean", { default: true }) published!: boolean;
   @ManyToOne(() => WorkflowVersionEntity, { nullable: false })
   @JoinColumn([

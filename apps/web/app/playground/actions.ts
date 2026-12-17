@@ -91,3 +91,10 @@ export async function listRuns(workflowId: string, before?: string) {
 export async function inspectRun(workflowId: string, runId: string) {
   return request<RunDetail>(`workflows/${key(workflowId)}/runs/${key(runId)}`);
 }
+
+export async function retryFailedRun(workflowId: string, runId: string) {
+  return request<{ runId: string; dispatched: boolean }>(
+    `workflows/${key(workflowId)}/runs/${key(runId)}/retry`,
+    "POST",
+  );
+}

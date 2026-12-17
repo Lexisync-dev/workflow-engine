@@ -106,6 +106,7 @@ export class ExecutionPlan {
     runId: string,
     input: Json,
     completed: ReadonlyMap<string, Outputs> = new Map(),
+    resumeAt?: string,
   ) {
     const ready = this.graph.roots();
     let cursor = 0;
@@ -187,7 +188,7 @@ export class ExecutionPlan {
       },
     };
 
-    if (!completed.size) return schedule;
+    if (!completed.size && !resumeAt) return schedule;
 
     // Rebuild port routing from committed results before invoking any handlers.
     // A ready sibling can still be unfinished when another branch is cached.
@@ -204,6 +205,17 @@ export class ExecutionPlan {
       if (step.complete(output))
         throw new InvalidPlan("Running workflow has no unfinished nodes.");
       restored++;
+    }
+    // A failed branch may have unfinished siblings ahead of it in the ready queue.
+    if (resumeAt) {
+      let position = waiting.findIndex((s) => s.nodeKey === resumeAt);
+      while (position < 0) {
+        const step = schedule.next();
+        if (!step) throw new InvalidPlan("Retry node is not ready.");
+        waiting.push(step);
+        if (step.nodeKey === resumeAt) position = waiting.length - 1;
+      }
+      waiting.unshift(...waiting.splice(position, 1));
     }
     let index = 0;
     return { next: () => waiting[index++] ?? schedule.next() };

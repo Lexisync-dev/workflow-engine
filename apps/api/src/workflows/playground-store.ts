@@ -7,6 +7,7 @@ import type {
 } from "@workflow/contracts";
 import { type EntityManager, IsNull } from "typeorm";
 import { LOCAL_WORKSPACE_ID } from "../database/workspace.entity";
+import { reusedAttempts } from "./retry-outputs";
 import { NodeAttemptEntity, WorkflowRunEntity } from "./run.entity";
 import { RunTransitionsService } from "./run-transitions.service";
 import {
@@ -131,6 +132,7 @@ export async function resultFor(
     where: { runId: run.id },
     order: { attempt: "ASC", startedAt: "ASC" },
   });
+  attempts.push(...(await reusedAttempts(m, run)));
   const latest = new Map(attempts.map((a) => [a.nodeKey, a]));
   return {
     status: run.status,

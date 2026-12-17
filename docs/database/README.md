@@ -82,3 +82,11 @@ PostgreSQL enforces one draft per workflow, same-version connections, published-
 ## Verification
 
 Run `sh docs/database/verify.sh` from the repository root with PostgreSQL running. The test role needs permission to create a database. Tests use a randomly named database, load [synthetic workflows](fixture.sql) into the old schema, run the actual TypeORM migration and [check constraints](check.sql), then remove the test database.
+
+## Manual retries
+
+The [retry migration](../../apps/api/src/database/migrations/1797480000000-run-retries.ts) adds `retry_of` and `retry_node` to `workflow_runs`. Deploy the updated API and workers together before enabling retries. Older workers cannot read the saved checkpoints.
+
+`POST /playground/workflows/:id/runs/:runId/retry` locks the failed run and checks the failure transition and final node attempt. The server creates a queued run for the same version and input. One active retry is allowed per source run. The transaction also writes `reused_node_outputs` references to successful attempts, including outputs inherited through earlier retries. No synthetic attempts are recorded. Dispatch happens after commit, with the queued run ID available for redelivery if Redis is unavailable.
+
+A worker restores these references before scheduling. Lease recovery combines inherited outputs with successful attempts from the retry. The original failed run stays terminal. Failures without an identifiable failed node are ineligible.

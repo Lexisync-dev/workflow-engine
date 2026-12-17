@@ -7,13 +7,17 @@ import type {
 } from "@workflow/contracts";
 import { DirectedGraph } from "@workflow/graph";
 import type { EntityManager } from "typeorm";
+import { failedNode } from "./playground-retry";
 import { localPlayground, readGraph } from "./playground-store";
+import { reusedAttempts } from "./retry-outputs";
 import { NodeAttemptEntity, WorkflowRunEntity } from "./run.entity";
 import { WorkflowEntity } from "./workflow.entity";
 
 function summary(run: WorkflowRunEntity): RunSummary {
   return {
     id: run.id,
+    retryOf: run.retryOf,
+    retryNode: run.retryNode,
     versionNo: run.version.versionNo,
     status: run.status,
     queuedAt: run.queuedAt.toISOString(),
@@ -36,6 +40,8 @@ export async function runPage(
     .innerJoin("r.version", "v")
     .select([
       "r.id",
+      "r.retryOf",
+      "r.retryNode",
       "r.status",
       "r.queuedAt",
       "r.startedAt",
@@ -81,6 +87,7 @@ export async function inspectRun(
     where: { runId: id },
     order: { attempt: "ASC" },
   });
+  attempts.push(...(await reusedAttempts(m, run)));
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
   const order = new DirectedGraph(
     [...byId.keys()],
@@ -121,6 +128,7 @@ export async function inspectRun(
       }
     return {
       id: nodeId,
+      reusedFrom: history.find((a) => a.runId !== id)?.runId ?? null,
       label: node.label,
       kind: node.kind,
       inputs,
@@ -134,5 +142,10 @@ export async function inspectRun(
       })),
     };
   });
-  return { ...summary(run), errorMessage: run.errorMessage, nodes };
+  return {
+    ...summary(run),
+    failedNode: await failedNode(m, run),
+    errorMessage: run.errorMessage,
+    nodes,
+  };
 }
