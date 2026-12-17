@@ -15,6 +15,7 @@ import type {
 } from "@workflow/contracts";
 import { RevisionPipe } from "../../common/pipes/revision.pipe";
 import { WorkflowsService } from "./workflows.service";
+
 @Controller("playground")
 export class WorkflowsController {
   constructor(

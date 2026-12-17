@@ -37,6 +37,7 @@ export async function bootstrap() {
       console.info(`Workflow worker ready (concurrency ${concurrency}).`),
     );
 
+    // Start the worker and the recovery scanner, and wait for shutdown signal.
     await runUntilShutdown(worker, startScanner(runs));
   } finally {
     await db.destroy();
