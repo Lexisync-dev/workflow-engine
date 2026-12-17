@@ -10,6 +10,7 @@ import { WorkflowGraph1797438000000 } from "./database/migrations/1797438000000-
 import { RunTransitions1797456000000 } from "./database/migrations/1797456000000-run-transitions";
 import { databaseOptions } from "./database/options";
 import { WorkspaceEntity } from "./database/workspace.entity";
+import { jobName, processRun } from "./queue/run-job";
 import { ExecutionEngineService } from "./workflows/execution-engine.service";
 import { insertWorkflow } from "./workflows/prompt-graph";
 import { NodeAttemptEntity, WorkflowRunEntity } from "./workflows/run.entity";
@@ -730,6 +731,33 @@ test("playground routes only the selected port and rolls back the preview", asyn
       errorMessage: "Node execution failed at times.",
     });
     expect(await counts()).toEqual(before);
+  } finally {
+    await app.close();
+  }
+});
+
+test("concurrent and late deliveries share one locked claim and audit trail", async () => {
+  const { app, id, engine, transitions, attempts } = await engineFixture();
+  try {
+    const job = { name: jobName, id, data: { runId: id } };
+    const deliver = () =>
+      processRun(
+        {
+          execute: (runId) =>
+            engine.execute(
+              runId,
+              promptHandlers(async ({ prompt }) => prompt),
+            ),
+        },
+        job,
+      );
+    await Promise.all([deliver(), deliver()]);
+    await deliver();
+    expect((await transitions.history(id)).map((row) => row.event)).toEqual([
+      "start",
+      "succeed",
+    ]);
+    expect(await attempts()).toHaveLength(4);
   } finally {
     await app.close();
   }

@@ -41,7 +41,39 @@ const run = await engine.execute(queued.id, {
 
 Each handler receives the run input, node configuration and incoming values with their source IDs and target ports. Return a JSON object keyed by output port. Only emitted ports activate their connections. The engine processes each active node once in topological order, so joins receive all active inputs. The final output contains executed leaf nodes. The [runtime](packages/engine/README.md#persistent-execution) owns run and attempt transitions. By default a handler failure stops the run. For idempotent handlers, pass `{ maxAttempts: 2 }` as the third argument to retry a failed node once. Calling `engine.cancel(runId)` closes active attempts and discards late results.
 
-Execution defaults to one handler at a time. Pass `{ maxConcurrency: 4 }` as the third argument to enable [parallel execution](packages/engine/README.md#parallel-execution) of up to four ready nodes per run. Background polling, delayed retries, crash recovery and publishing playground drafts remain future work. The existing draft editor still stores prompt chains. Run the [integration tests](apps/api/src/app.test.ts) with `bun run --cwd apps/api test` against local PostgreSQL.
+Execution defaults to one handler at a time. Pass `{ maxConcurrency: 4 }` as the third argument to enable [parallel execution](packages/engine/README.md#parallel-execution) of up to four ready nodes per run. Automatic recovery of interrupted runs, delayed node retries and publishing playground drafts remain future work. The existing draft editor still stores prompt chains. Run the [integration tests](apps/api/src/app.test.ts) with `bun run --cwd apps/api test` against local PostgreSQL.
+
+## Distributed execution with BullMQ
+
+Start PostgreSQL, Redis and the API before running workers. The API applies migrations. Compose includes one independent worker using the API image, plus Redis with append-only persistence and eviction disabled. Scale with `./scripts/podman.sh up -d --no-build --scale worker=3` after building. Each worker opens its own PostgreSQL pool and Redis connections. Keep Redis on a trusted network. Compose binds the unauthenticated host port to loopback.
+
+For host development, run `bun install --frozen-lockfile` and `./scripts/podman.sh up -d --wait postgres redis`. Start the API and run the worker in another terminal. Use a published graph with supported handlers. Replace the placeholders below with UUIDs.
+
+```sh
+bun run --cwd apps/api worker
+# In another terminal, create a run and print its ID
+bun run --cwd apps/api dispatch version <published-version-id>
+# Re-submit an existing queued run without creating a new one
+bun run --cwd apps/api dispatch retry <run-id>
+```
+
+In NestJS, use the [queue producer](apps/api/src/queue/run-queue.service.ts) when you want background execution.
+
+```ts
+const queue = app.get(RunQueueService);
+const run = await queue.enqueue(versionId, { order: 123 });
+// For an existing, committed queued run, use await queue.dispatch(runId).
+```
+
+The [worker](apps/api/src/worker.ts) uses the local manual, set, math, condition, merge and output handlers. A manual trigger without configured JSON emits the stored run input. Unsupported kinds, including prompt nodes without a provider, fail plan validation. Register additional trusted handlers in [run-job.ts](apps/api/src/queue/run-job.ts) on every worker before dispatching such graphs. The synchronous API and rollback-only preview remain independent of Redis. Existing queued rows are never automatically submitted.
+
+- Set `WORKER_CONCURRENCY` to 1–1024 simultaneous runs per process (default 4). Each run retains sequential execution by default. Host processes use `REDIS_HOST` and `REDIS_PORT` (defaults 127.0.0.1 and 6379), with optional `REDIS_PASSWORD` for an external server. Use a dedicated Redis instance per environment.
+- PostgreSQL commits the run before BullMQ receives its UUID as both job ID and sole payload field. A publish failure raises `DispatchError` with the committed run ID. The producer discards the failed connection so the next dispatch can reconnect. Retry dispatch with that ID. A crash between writes can also leave a queued row without a job.
+- BullMQ deduplicates outstanding jobs on `workflow-runs`. The engine locks the run row and records the start transition atomically. Duplicate deliveries for running or terminal runs are acknowledged without invoking handlers. Cancellation and node failures remain recorded in PostgreSQL. Job completion means delivery finished. Inspect `workflow_runs`, `workflow_run_transitions` and `node_attempts` for execution results.
+- Delivery errors get up to three attempts with exponential backoff starting at one second. Finished jobs are removed from Redis. A crash after claim may leave a running row. Investigate active attempts and side effects before cancelling it or starting a replacement. There is no automatic resume or exactly-once guarantee for side effects.
+- SIGINT and SIGTERM drain active jobs before closing the database. Compose allows one minute. Increase the grace period for longer handlers.
+
+Run `bun run --cwd apps/api test src/queue` for offline tests. Set `TEST_REDIS=1` with disposable Redis to include BullMQ deduplication and shutdown. The full API suite requires PostgreSQL with permission to create a temporary test database.
 
 ## Run with rootless Podman on Linux
 
@@ -53,7 +85,7 @@ On a fresh checkout, copy `.env.example` to `.env` and set a random `POSTGRES_PA
 bun run podman:up
 ```
 
-Without Bun, run `./scripts/podman.sh` directly. This builds both targets from the Dockerfile, starts the services in the background and waits for health checks. Open [the workflow library](http://localhost:3000) or [API health](http://localhost:3001/health). PostgreSQL listens on localhost port 5433. Set `WEB_PORT`, `API_PORT` or `POSTGRES_PORT` in `.env` to override host ports.
+Without Bun, run `./scripts/podman.sh` directly. This builds both targets from the Dockerfile, starts the services in the background and waits for health checks. Open [the workflow library](http://localhost:3000) or [API health](http://localhost:3001/health). PostgreSQL listens on localhost port 5433. Set `WEB_PORT`, `API_PORT`, `REDIS_PORT` or `POSTGRES_PORT` in `.env` to override host ports.
 
 | Command                                       | Action                                                                    |
 | --------------------------------------------- | ------------------------------------------------------------------------- |
@@ -87,7 +119,7 @@ With PostgreSQL running and dependencies installed, run `bun run db:import` at t
 
 ## Continuous integration
 
-[GitHub Actions](https://github.com/Lexisync-dev/workflow-engine/actions/workflows/ci.yml) runs on pull requests, pushes to `main` and manual dispatch. The [CI workflow](.github/workflows/ci.yml) installs the frozen Bun lockfile, runs Biome, validates Compose, type-checks all workspaces, tests against a fresh PostgreSQL 17 service and builds both apps. No repository secrets are required.
+[GitHub Actions](https://github.com/Lexisync-dev/workflow-engine/actions/workflows/ci.yml) runs on pull requests, pushes to `main` and manual dispatch. The [CI workflow](.github/workflows/ci.yml) installs the frozen Bun lockfile, runs Biome, validates Compose, type-checks all workspaces, tests against fresh PostgreSQL 17 and Redis 7 services and builds both apps. No repository secrets are required.
 
 ## Git hooks
 
@@ -99,8 +131,8 @@ Run `bun install --frozen-lockfile` at the repository root to activate Husky. Be
 | ------------------- | ---------------------------------------------------- |
 | `bun run lint`      | Check formatting, imports, and lint rules with Biome |
 | `bun run format`    | Format source files                                  |
-| `bun run typecheck` | Check all five workspaces                            |
-| `bun run test`      | Test the FSM, graph, editor, API and migrations      |
+| `bun run typecheck` | Check all six workspaces                             |
+| `bun run test`      | Test the engine, FSM, graph, editor, queue and API   |
 | `bun run build`     | Compile the API and build the web app                |
 | `bun run start`     | Start both apps after a successful build             |
 

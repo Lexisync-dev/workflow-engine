@@ -43,7 +43,7 @@ await transitions.transition(runId, "start", { worker: "worker-1" });
 const history = await transitions.history(runId);
 ```
 
-## Intended lifecycle for a future graph editor and worker
+## Graph publication and worker lifecycle
 
 1. An editor saves a two-prompt draft. Its nodes are `step-1` and `step-2`, connected from `out` to `in`. Coordinates control presentation. Edges control execution.
 2. Publishing locks the workflow row, validates the graph and sets `published_at` in one transaction. A new edit copies the published nodes and edges into the next draft. Earlier runs continue to reference the original version.
@@ -56,7 +56,7 @@ The API serves active workflows from one local workspace. No account is automati
 
 The prompt editor reads the draft or the latest published version. It maps a chain of prompt nodes named `step-1`, `step-2` and so on to the existing `steps` response. It checks connections and configuration before writing. Other graphs are omitted from the linear library and return HTTP 409 when accessed directly. Draft writes lock the parent workflow and update the graph in a transaction. Workflows with published versions cannot be deleted through this API.
 
-PostgreSQL enforces one draft per workflow, same-version connections, published-only runs and attempt ownership. Triggers prevent changes to published graph definitions. The execution engine checks for cycles before calling a node handler. Authentication, publication endpoints, background workers and data retention policies remain future work.
+PostgreSQL enforces one draft per workflow, same-version connections, published-only runs and attempt ownership. Triggers prevent changes to published graph definitions. The execution engine checks for cycles before calling a node handler. See [distributed execution](../../README.md#distributed-execution-with-bullmq) for worker delivery and recovery. Authentication, publication endpoints and data retention policies remain future work.
 
 ## Upgrade
 

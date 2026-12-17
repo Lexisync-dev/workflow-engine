@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { databaseOptions } from "./database/options";
 import { HealthController } from "./health.controller";
+import { RunQueueService } from "./queue/run-queue.service";
 import { ExecutionEngineService } from "./workflows/execution-engine.service";
 import { PlaygroundController } from "./workflows/playground.controller";
 import { WorkflowRunEntity } from "./workflows/run.entity";
@@ -21,6 +22,11 @@ import { WorkflowsService } from "./workflows/workflows.service";
     TypeOrmModule.forFeature([WorkflowEntity, WorkflowRunEntity]),
   ],
   controllers: [HealthController, WorkflowsController, PlaygroundController],
-  providers: [WorkflowsService, RunTransitionsService, ExecutionEngineService],
+  providers: [
+    WorkflowsService,
+    RunTransitionsService,
+    ExecutionEngineService,
+    RunQueueService,
+  ],
 })
 export class AppModule {}
