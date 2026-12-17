@@ -98,3 +98,10 @@ export async function retryFailedRun(workflowId: string, runId: string) {
     "POST",
   );
 }
+
+export async function cancelRun(workflowId: string, runId: string) {
+  return request<{ runId: string; status: "cancelled" }>(
+    `workflows/${key(workflowId)}/runs/${key(runId)}/cancel`,
+    "POST",
+  );
+}

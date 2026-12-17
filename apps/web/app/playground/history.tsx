@@ -4,9 +4,15 @@ import type {
   RunDetail,
   RunSummary,
 } from "@workflow/contracts";
-import { History, RefreshCw, RotateCcw, X } from "lucide-react";
+import { CircleStop, History, RefreshCw, RotateCcw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { inspectRun, listRuns, retryDelivery, retryFailedRun } from "./actions";
+import {
+  cancelRun,
+  inspectRun,
+  listRuns,
+  retryDelivery,
+  retryFailedRun,
+} from "./actions";
 import { catalog } from "./graph";
 import styles from "./history.module.css";
 
@@ -104,10 +110,12 @@ function NodeData({ node, run }: { node: NodeHistory; run: RunDetail }) {
 function Inspector({
   run,
   retry,
+  cancel,
   busy,
 }: {
   run: RunDetail;
   retry: () => void;
+  cancel: () => void;
   busy: boolean;
 }) {
   const [key, select] = useState<string>();
@@ -159,15 +167,28 @@ function Inspector({
             </small>
           </div>
         )}
-        {run.status === "queued" && (
-          <button
-            className="outline"
-            disabled={busy}
-            type="button"
-            onClick={retry}
-          >
-            Retry delivery
-          </button>
+        {(run.status === "queued" || run.status === "running") && (
+          <div className={styles.retry}>
+            <button
+              type="button"
+              className="destructive"
+              disabled={busy}
+              onClick={cancel}
+            >
+              <CircleStop size={16} />
+              Cancel run
+            </button>
+            {run.status === "queued" && (
+              <button
+                className="outline"
+                disabled={busy}
+                type="button"
+                onClick={retry}
+              >
+                Retry delivery
+              </button>
+            )}
+          </div>
         )}
       </div>
       <div className={styles.nodes}>
@@ -223,29 +244,52 @@ export function RunHistory({
   const [id, select] = useState("");
   const [detail, setDetail] = useState<RunDetail>();
   const [sending, setSending] = useState(false);
-  const [deliveryError, setDeliveryError] = useState("");
+  const [actionError, setActionError] = useState("");
+  async function cancel() {
+    if (
+      !detail ||
+      sending ||
+      !window.confirm(
+        `Cancel run ${detail.id.slice(0, 8)}? Completed results will be kept. Work already in progress may finish, but its output will be discarded.`,
+      )
+    )
+      return;
+    setSending(true);
+    setActionError("");
+    try {
+      const result = await cancelRun(workflow.id, detail.id);
+      if ("error" in result) setActionError(result.error);
+      else setDetail(undefined);
+    } catch {
+      setActionError(
+        "Could not confirm cancellation. Check the run status before trying again.",
+      );
+    } finally {
+      setSending(false);
+    }
+  }
   async function retry() {
     if (!detail || sending) return;
     setSending(true);
-    setDeliveryError("");
+    setActionError("");
     try {
       const result =
         detail.status === "queued"
           ? await retryDelivery(detail.id)
           : await retryFailedRun(workflow.id, detail.id);
       if ("error" in result) {
-        setDeliveryError(result.error);
+        setActionError(result.error);
         return;
       }
       if (!result.dispatched)
-        setDeliveryError(
+        setActionError(
           "Retry saved. Queue delivery unconfirmed. Use Retry delivery when Redis is available.",
         );
       select(result.runId);
       setPageRequest({ target: result.runId });
       if (detail.status === "failed") onRetry(result.runId, detail.versionNo);
     } catch {
-      setDeliveryError(
+      setActionError(
         "Connection interrupted. Refresh history to check whether a retry was created.",
       );
     } finally {
@@ -281,7 +325,7 @@ export function RunHistory({
     };
   }, [workflow.id, pageRequest]);
   useEffect(() => {
-    if (!id) return;
+    if (!id || sending) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
     setDetailError("");
@@ -314,7 +358,7 @@ export function RunHistory({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [workflow.id, id]);
+  }, [workflow.id, id, sending]);
   return (
     <dialog
       className={styles.dialog}
@@ -333,7 +377,7 @@ export function RunHistory({
           aria-label="Refresh history"
           disabled={busy || sending}
           onClick={() => {
-            setDeliveryError("");
+            setActionError("");
             select("");
             setPageRequest({});
           }}
@@ -349,7 +393,7 @@ export function RunHistory({
         </button>
       </header>
       {error && <p role="alert">{error}</p>}
-      {deliveryError && <p role="alert">{deliveryError}</p>}
+      {actionError && <p role="alert">{actionError}</p>}
       {!runs.length ? (
         <p className={styles.empty}>
           {busy
@@ -368,7 +412,7 @@ export function RunHistory({
                 aria-pressed={r.id === id}
                 disabled={sending}
                 onClick={() => {
-                  setDeliveryError("");
+                  setActionError("");
                   select(r.id);
                 }}
               >
@@ -401,6 +445,7 @@ export function RunHistory({
               key={id}
               run={detail}
               retry={retry}
+              cancel={cancel}
               busy={sending || busy}
             />
           ) : (

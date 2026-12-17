@@ -30,6 +30,8 @@ Open the [playground](http://localhost:3000/playground). Try **Load example** fo
 
 9. Select a failed worker run and choose **Retry from failed node**. History opens the new run and marks successful upstream results as **Reused**. The worker uses the original published version and input, runs the failed node first, then finishes remaining work. The original failure stays in history. If settings caused the error, edit the workflow, publish a new version and run it normally. **Retry delivery** resubmits an existing queued job when Redis was unavailable.
 
+10. In **History**, select a queued or running execution, choose **Cancel run** and confirm. Completed node outputs stay available. Cancellation closes active attempts and prevents later nodes from starting. A handler already in progress can finish, but the worker discards its result. Cancellation cannot undo external side effects.
+
 The [history inspector](apps/api/src/workflows/playground-history.ts) reconstructs inputs from the immutable trigger settings and successful upstream outputs for the recorded version. Each incoming value shows its source node and port. Only active branches contribute to merges. Viewing history never re-executes handlers.
 
 **Set field** adds or replaces a top-level property. **Condition** routes an object through one of two ports. **Merge** combines objects from active branches, with later inputs overwriting earlier fields. All nodes must be reachable from a single manual trigger.

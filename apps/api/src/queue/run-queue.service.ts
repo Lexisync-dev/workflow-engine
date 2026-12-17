@@ -29,11 +29,22 @@ export class RunQueueService implements OnModuleDestroy {
 
   async dispatch(runId: string) {
     const { data, options } = runJob(runId);
+    await this.withProducer((queue) => queue.add(jobName, data, options));
+  }
+
+  async removeWaiting(runId: string) {
+    const { options } = runJob(runId);
+    await this.withProducer((queue) => queue.remove(options.jobId));
+  }
+
+  private async withProducer(
+    operation: (queue: Awaited<ReturnType<typeof connect>>) => Promise<unknown>,
+  ) {
     this.producer ??= connect();
     const pending = this.producer;
     try {
       const queue = await pending;
-      await queue.add(jobName, data, options);
+      await operation(queue);
     } catch (error) {
       // Concurrent publishers share the connection. Retire only the failed
       // instance so a later dispatch can establish a fresh connection.

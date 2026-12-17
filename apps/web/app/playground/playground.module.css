@@ -375,3 +375,10 @@
     font-size: 11px;
   }
 }
+.panel .summary[data-state="cancelled"],
+.panel small[data-state="cancelled"] {
+  color: #924609;
+}
+.tile[data-status="cancelled"] {
+  border-color: #d3883d;
+}

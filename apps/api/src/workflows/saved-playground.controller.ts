@@ -3,6 +3,7 @@ import {
   ConflictException,
   Controller,
   Get,
+  HttpCode,
   Inject,
   NotFoundException,
   Param,
@@ -16,12 +17,14 @@ import type { PlaygroundDraft, SavedPlayground } from "@workflow/contracts";
 import { DataSource, type EntityManager, IsNull, Not } from "typeorm";
 import { LOCAL_WORKSPACE_ID } from "../database/workspace.entity";
 import { DispatchError, RunQueueService } from "../queue/run-queue.service";
+import { ExecutionEngineService } from "./execution-engine.service";
 import { validateDraft, validateGraph } from "./playground";
 import { inspectRun, runPage } from "./playground-history";
 import { createRetry } from "./playground-retry";
 import {
   current,
   localPlayground,
+  lockPlaygroundRun,
   metadata,
   readGraph,
   resultFor,
@@ -191,6 +194,28 @@ export class SavedPlaygroundController {
     return this.db.transaction("REPEATABLE READ", (m) =>
       inspectRun(m, id, runId),
     );
+  }
+
+  @Post("workflows/:id/runs/:runId/cancel")
+  @HttpCode(200)
+  async cancel(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("runId", ParseUUIDPipe) runId: string,
+  ) {
+    const waiting = await this.db.transaction(async (m) => {
+      const run = await lockPlaygroundRun(m, id, runId);
+      if (run.status === "cancelled") return false;
+      if (run.status !== "queued" && run.status !== "running")
+        throw new ConflictException("This run has already finished.");
+      const engine = new ExecutionEngineService(
+        m.getRepository(WorkflowRunEntity),
+      );
+      await engine.cancel(run.id, { source: "playground" });
+      return run.status === "queued";
+    });
+    // A job claimed during cleanup will see the terminal state under the same run lock.
+    if (waiting) await this.queue.removeWaiting(runId).catch(() => {});
+    return { runId, status: "cancelled" };
   }
 
   @Post("workflows/:id/runs/:runId/retry")

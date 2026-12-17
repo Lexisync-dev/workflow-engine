@@ -396,7 +396,10 @@ function Editor() {
   }
   useEffect(() => {
     if (worker.result && !worker.pending) {
-      const failed = worker.result.attempts.find((a) => a.status === "failed");
+      const failed = worker.result.attempts.find(
+        (a) => a.status === "failed" || a.status === "cancelled",
+      );
+      if (worker.result.status === "cancelled") setError("");
       select(
         failed?.nodeKey ?? Object.keys(worker.result.output ?? {})[0] ?? "",
       );
@@ -690,10 +693,14 @@ function Editor() {
                     {attempt(selected)
                       ? attempt(selected)?.status === "failed"
                         ? "Failed · check fields and data types"
-                        : JSON.stringify(attempt(selected)?.output, null, 2)
+                        : attempt(selected)?.status === "cancelled"
+                          ? "Cancelled · no output"
+                          : JSON.stringify(attempt(selected)?.output, null, 2)
                       : worker.pending
                         ? "Waiting for input"
-                        : "Skipped · no input"}
+                        : result.status === "cancelled"
+                          ? "Did not run"
+                          : "Skipped · no input"}
                   </pre>
                 </>
               )}
@@ -834,7 +841,11 @@ function Editor() {
                   <span>{label(n.id)}</span>
                   <small data-state={attempt(n.id)?.status}>
                     {attempt(n.id)?.status ??
-                      (worker.pending ? "waiting" : "skipped")}
+                      (worker.pending
+                        ? "waiting"
+                        : result.status === "cancelled"
+                          ? "not run"
+                          : "skipped")}
                   </small>
                 </button>
               ))}

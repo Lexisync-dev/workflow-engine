@@ -1,7 +1,7 @@
-import { ConflictException, NotFoundException } from "@nestjs/common";
+import { ConflictException } from "@nestjs/common";
 import { type EntityManager, In } from "typeorm";
 import { handlers } from "./playground";
-import { localPlayground } from "./playground-store";
+import { lockPlaygroundRun } from "./playground-store";
 import { NodeAttemptEntity, WorkflowRunEntity } from "./run.entity";
 import { WorkflowRunTransitionEntity } from "./run-transition.entity";
 import { WorkflowNodeEntity } from "./workflow.entity";
@@ -31,14 +31,7 @@ export async function createRetry(
   workflowId: string,
   id: string,
 ) {
-  const parent = await m.findOne(WorkflowRunEntity, {
-    where: {
-      id,
-      version: { workflow: { ...localPlayground, id: workflowId } },
-    },
-    lock: { mode: "pessimistic_write", tables: ["workflow_runs"] },
-  });
-  if (!parent) throw new NotFoundException("Run not found.");
+  const parent = await lockPlaygroundRun(m, workflowId, id);
   const retryNode = await failedNode(m, parent);
   if (!retryNode)
     throw new ConflictException("This run has no failed node to retry.");

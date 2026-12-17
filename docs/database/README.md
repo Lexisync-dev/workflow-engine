@@ -90,3 +90,9 @@ The [retry migration](../../apps/api/src/database/migrations/1797480000000-run-r
 `POST /playground/workflows/:id/runs/:runId/retry` locks the failed run and checks the failure transition and final node attempt. The server creates a queued run for the same version and input. One active retry is allowed per source run. The transaction also writes `reused_node_outputs` references to successful attempts, including outputs inherited through earlier retries. No synthetic attempts are recorded. Dispatch happens after commit, with the queued run ID available for redelivery if Redis is unavailable.
 
 A worker restores these references before scheduling. Lease recovery combines inherited outputs with successful attempts from the retry. The original failed run stays terminal. Failures without an identifiable failed node are ineligible.
+
+## Cancellation from history
+
+`POST /playground/workflows/:id/runs/:runId/cancel` locks the run in the active local workflow and uses the engine's cancel transition. The transaction records one cancellation, closes running attempts and releases the worker lease. Repeating a cancellation returns success. If completion or failure won the race, the API returns HTTP 409 and preserves the result.
+
+After commit, the API tries to remove the queued job from BullMQ. A Redis outage or concurrent delivery cannot restart a cancelled run because workers check the locked PostgreSQL state before starting. No worker process is terminated.

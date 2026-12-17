@@ -148,3 +148,19 @@ export async function resultFor(
     })),
   };
 }
+
+export async function lockPlaygroundRun(
+  m: EntityManager,
+  workflowId: string,
+  id: string,
+) {
+  const run = await m.findOne(WorkflowRunEntity, {
+    where: {
+      id,
+      version: { workflow: { ...localPlayground, id: workflowId } },
+    },
+    lock: { mode: "pessimistic_write", tables: ["workflow_runs"] },
+  });
+  if (!run) throw new NotFoundException("Run not found.");
+  return run;
+}
