@@ -25,7 +25,30 @@ function* sources(dir) {
   }
 }
 
+const allowed = {
+  types: [],
+  config: ["types"],
+  graph: [],
+  fsm: ["types"],
+  contracts: ["types", "node-definitions"],
+  "node-definitions": ["types"],
+  engine: ["types", "graph", "fsm"],
+  nodes: ["types", "engine", "node-definitions"],
+  database: ["types", "engine", "fsm", "config"],
+  queue: ["types", "config"],
+  ui: ["types"],
+  web: ["types", "contracts", "graph", "node-definitions", "ui"],
+  worker: ["engine", "nodes", "database", "queue", "config"],
+};
 for (const [name, pkg] of workspaces) {
+  const permitted = allowed[name.slice("@workflow/".length)];
+  for (const [id, range] of Object.entries(pkg.dependencies ?? {})) {
+    if (!id.startsWith("@workflow/")) continue;
+    if (!range.startsWith("workspace:") || !workspaces.has(id))
+      throw new Error(`Unknown internal dependency ${id} in ${name}`);
+    if (permitted && !permitted.includes(id.slice("@workflow/".length)))
+      throw new Error(`${name} cannot depend on ${id}`);
+  }
   const browser = name === "@workflow/web" || browserSafe.has(name);
   for (const dep of dependencies(name)) {
     if (!workspaces.get(dep).dir.startsWith("packages/"))

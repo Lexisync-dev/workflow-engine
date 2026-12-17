@@ -1,5 +1,5 @@
 import type { WorkflowRuntime } from "@workflow/engine";
-import { InvalidTransitionError } from "@workflow/fsm";
+import { InvalidTransitionError } from "@workflow/engine";
 import { type RunJob, validateJob } from "@workflow/queue";
 import { executors } from "../registry/executors";
 export async function processRun(

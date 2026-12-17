@@ -42,6 +42,7 @@ services:
     image: localhost/workflow-engine-api:latest
     build:
       context: .
+      dockerfile: infrastructure/containers/api.Dockerfile
       target: api
     environment: &runtime
       <<: *database
@@ -70,6 +71,7 @@ services:
     image: localhost/workflow-engine-worker:latest
     build:
       context: .
+      dockerfile: infrastructure/containers/worker.Dockerfile
       target: worker
     environment:
       <<: *runtime
@@ -82,8 +84,10 @@ services:
     stop_grace_period: 1m
     restart: unless-stopped
   web:
+    image: localhost/workflow-engine-web:latest
     build:
       context: .
+      dockerfile: infrastructure/containers/web.Dockerfile
       target: web
     healthcheck:
       test:

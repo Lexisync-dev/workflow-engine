@@ -12,6 +12,8 @@ A TypeScript monorepo for an AI workflow platform. Bun manages the workspaces an
 | `packages/database`                            | TypeORM entities, migrations and persistence         |
 | `packages/node-definitions`                    | Browser-safe node configuration and ports            |
 | `packages/nodes`                               | Server handlers and replay policy                    |
+| `packages/config`                              | Server environment and connection settings           |
+| `packages/ui`                                  | Reusable React components                            |
 | `packages/queue`                               | Job producer, payload and Redis configuration        |
 | `tests/integration`                            | Cross-application tests and fixtures                 |
 | [`packages/graph`](packages/graph/README.md)   | Graph validation, traversal and execution planning   |
@@ -21,6 +23,8 @@ A TypeScript monorepo for an AI workflow platform. Bun manages the workspaces an
 See the [architecture guide](docs/architecture/README.md) for package boundaries and the execution path.
 
 **Upgrading from the prompt-list schema?** Stop the old API and back up PostgreSQL before starting the new API or importer. The [graph migration](docs/database/README.md#upgrade) verifies the conversion and removes the old `steps` column. The HTTP contract stays the same.
+
+See the [development guide](docs/development/README.md) for feature locations and [execution guide](docs/execution-engine/README.md) for scheduling and recovery. Browse [saved workflows](http://localhost:3000/workflows) to open an editor or execution history directly.
 
 ## Build and run a workflow
 
@@ -118,7 +122,7 @@ On a fresh checkout, copy `.env.example` to `.env` and set a random `POSTGRES_PA
 bun run podman:up
 ```
 
-Without Bun, run `./scripts/podman.sh` directly. This builds the API, worker and web targets from the Dockerfile, starts the services in the background and waits for health checks. Open [the workflow library](http://localhost:3000) or [API health](http://localhost:3001/health). PostgreSQL listens on localhost port 5433. Set `WEB_PORT`, `API_PORT`, `REDIS_PORT` or `POSTGRES_PORT` in `.env` to override host ports.
+Without Bun, run `./scripts/podman.sh` directly. This builds the API, worker and web targets from [individual Dockerfiles](infrastructure/containers), starts the services in the background and waits for health checks. Open [the workflow library](http://localhost:3000) or [API health](http://localhost:3001/health). PostgreSQL listens on localhost port 5433. Set `WEB_PORT`, `API_PORT`, `REDIS_PORT` or `POSTGRES_PORT` in `.env` to override host ports.
 
 | Command                                       | Action                                                                    |
 | --------------------------------------------- | ------------------------------------------------------------------------- |

@@ -1,6 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": ["tsconfig.base.json"],
+  "globalDependencies": ["tooling/typescript/*.json"],
   "tasks": {
     "build": {
       "dependsOn": ["^build", "^typecheck"],

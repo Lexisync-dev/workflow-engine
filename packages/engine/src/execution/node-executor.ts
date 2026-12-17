@@ -2,7 +2,9 @@ import type {
   NodeContext,
   NodeExecutor,
   Outputs,
-} from "../interfaces/node-context"; // Enforce JSONB-compatible values and isolate downstream handlers from mutation.
+} from "../interfaces/node-context";
+
+// Enforce JSONB-compatible values and isolate downstream handlers from mutation.
 
 function snapshot(result: Outputs): Outputs {
   if (!result || Array.isArray(result) || typeof result !== "object")

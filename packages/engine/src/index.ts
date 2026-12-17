@@ -1,3 +1,4 @@
+export { InvalidTransitionError } from "@workflow/fsm";
 export { WorkflowEngine } from "./core/workflow-engine";
 export {
   type ExecutionEvent,

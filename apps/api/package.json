@@ -2,6 +2,7 @@
   "name": "@workflow/api",
   "private": true,
   "scripts": {
+    "test": "bun test tests",
     "dev": "bun --watch src/main.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "bun dist/main.js",

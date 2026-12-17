@@ -61,7 +61,6 @@
       "dependencies": {
         "@workflow/database": "workspace:*",
         "@workflow/engine": "workspace:*",
-        "@workflow/fsm": "workspace:*",
         "@workflow/nodes": "workspace:*",
         "@workflow/queue": "workspace:*",
         "bullmq": "^5.58.5",

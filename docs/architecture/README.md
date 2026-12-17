@@ -18,14 +18,16 @@
 | Node handlers and replay policy                     | `@workflow/nodes`                                                   |
 | Graph algorithms, legal transitions and scheduling  | `@workflow/graph`, `@workflow/fsm`, `@workflow/engine` respectively |
 | TypeORM entities, migrations and execution store    | `@workflow/database`                                                |
+| Server environment and connection settings          | `@workflow/config`                                                  |
+| Reusable React components                           | `@workflow/ui`                                                      |
 | BullMQ producer, job payload and Redis settings     | `@workflow/queue`                                                   |
 
 When adding a node, update its kind, definition, editor controls and server handler together. Test invalid configurations, output routing, preview and worker execution. Keep credentials and network calls in server code.
 
 ## Package boundaries and checks
 
-Use public package entry points and declare direct dependencies with `workspace:*`. Applications may consume packages. Only [integration tests](../../tests/integration) may reach across application source directories. The web app can use types, contracts, graph and node definitions. Run `bun run check:boundaries` from the root to check imports and the workspace dependency graph.
+Use public package entry points and declare direct dependencies with `workspace:*`. Applications may consume packages. Only [integration tests](../../tests/integration) may reach across application source directories. The web app can use types, contracts, graph, node definitions and UI components. Run `bun run check:boundaries` from the root to check imports and the workspace dependency graph.
 
 Use the [local setup](../../README.md#local-development) to start PostgreSQL and Redis. Run `TEST_REDIS=1 bun run test` to include Redis integration tests. CI also checks formatting, types, Compose configuration and builds.
 
-The [Dockerfile](../../Dockerfile) has separate api, worker and web targets. The install stage uses workspace manifests. Runtime stages copy the source and tsconfig of each transitive local dependency because Bun resolves the packages' TypeScript entry points directly. If a package needs other runtime assets, add them to [container-files.mjs](../../scripts/container-files.mjs).
+The [container directory](../../infrastructure/containers) has individual API, worker and web Dockerfiles. The install stage uses workspace manifests. Runtime stages copy the source and tsconfig of each transitive local dependency because Bun resolves the packages' TypeScript entry points directly. If a package needs other runtime assets, add them to [container-files.mjs](../../scripts/container-files.mjs).
