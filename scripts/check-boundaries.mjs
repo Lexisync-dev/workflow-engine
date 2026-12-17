@@ -15,6 +15,7 @@ const ignored = new Set([
   ".turbo",
   "dist",
   "coverage",
+  "documentation",
 ]);
 function* sources(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

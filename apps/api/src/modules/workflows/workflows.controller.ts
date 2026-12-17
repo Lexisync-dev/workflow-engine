@@ -8,12 +8,13 @@ import {
   Post,
   Put,
 } from "@nestjs/common";
-import type {
-  PlaygroundDraft,
-  Revision,
-  SavedPlayground,
-} from "@workflow/contracts";
-import { RevisionPipe } from "../../common/pipes/revision.pipe";
+import { ApiBody } from "@nestjs/swagger";
+import type { SavedPlayground } from "@workflow/contracts";
+import {
+  DraftDto,
+  PublishDto,
+  SaveDraftDto,
+} from "../../common/dto/workflow.dto";
 import { WorkflowsService } from "./workflows.service";
 
 @Controller("playground")
@@ -30,21 +31,18 @@ export class WorkflowsController {
     return this.service.load(id);
   }
   @Post("workflows")
-  create(@Body() body: PlaygroundDraft) {
+  @ApiBody({ type: DraftDto })
+  create(@Body() body: DraftDto) {
     return this.service.create(body);
   }
   @Put("workflows/:id")
-  save(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body(RevisionPipe) body: PlaygroundDraft & Revision,
-  ) {
+  @ApiBody({ type: SaveDraftDto })
+  save(@Param("id", ParseUUIDPipe) id: string, @Body() body: SaveDraftDto) {
     return this.service.save(id, body);
   }
   @Post("workflows/:id/publish")
-  publish(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body(RevisionPipe) body: Revision,
-  ) {
+  @ApiBody({ type: PublishDto })
+  publish(@Param("id", ParseUUIDPipe) id: string, @Body() body: PublishDto) {
     return this.service.publish(id, body.revision);
   }
 }

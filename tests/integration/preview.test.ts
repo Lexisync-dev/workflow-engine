@@ -8,16 +8,22 @@ import {
 } from "@workflow/database";
 import { DataSource } from "typeorm";
 import { AppModule } from "../../apps/api/src/app.module";
+import { configureHttp } from "../../apps/api/src/http";
 
 import { useTestDatabase } from "./fixtures/database";
 
 useTestDatabase();
 test("playground routes only the selected port and rolls back the preview", async () => {
-  const app = await NestFactory.create(AppModule, {
-    logger: false,
-    abortOnError: false,
-  });
+  const app = await NestFactory.create<Parameters<typeof configureHttp>[0]>(
+    AppModule,
+    {
+      bodyParser: false,
+      logger: false,
+      abortOnError: false,
+    },
+  );
   try {
+    configureHttp(app, { production: false });
     await app.listen(0, "127.0.0.1");
     const url = await app.getUrl();
     const catalog = await fetch(`${url}/api/v1/nodes`).then((r) => r.json());

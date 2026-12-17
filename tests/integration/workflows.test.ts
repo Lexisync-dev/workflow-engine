@@ -2,16 +2,22 @@ import "reflect-metadata";
 import { expect, test } from "bun:test";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "../../apps/api/src/app.module";
+import { configureHttp } from "../../apps/api/src/http";
 
 import { useTestDatabase } from "./fixtures/database";
 
 useTestDatabase();
 test("GET /health reports a running API", async () => {
-  const app = await NestFactory.create(AppModule, {
-    logger: false,
-    abortOnError: false,
-  });
+  const app = await NestFactory.create<Parameters<typeof configureHttp>[0]>(
+    AppModule,
+    {
+      bodyParser: false,
+      logger: false,
+      abortOnError: false,
+    },
+  );
   try {
+    configureHttp(app, { production: false });
     await app.listen(0, "127.0.0.1");
     const response = await fetch(`${await app.getUrl()}/health`);
     expect(response.status).toBe(200);
@@ -22,11 +28,16 @@ test("GET /health reports a running API", async () => {
 });
 
 test("only graph endpoints accept new workflows", async () => {
-  const app = await NestFactory.create(AppModule, {
-    logger: false,
-    abortOnError: false,
-  });
+  const app = await NestFactory.create<Parameters<typeof configureHttp>[0]>(
+    AppModule,
+    {
+      bodyParser: false,
+      logger: false,
+      abortOnError: false,
+    },
+  );
   try {
+    configureHttp(app, { production: false });
     await app.listen(0, "127.0.0.1");
     const url = await app.getUrl();
     for (const method of ["GET", "POST"])

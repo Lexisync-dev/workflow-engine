@@ -44,13 +44,16 @@ services:
       context: .
       dockerfile: infrastructure/containers/api.Dockerfile
       target: api
-    environment: &runtime
+    environment:
       <<: *database
       REDIS_HOST: redis
       REDIS_PORT: 6379
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
       API_HOST: 0.0.0.0
+      WORKFLOW_ENV: ${WORKFLOW_ENV:-local}
+      WORKFLOW_TOKEN: ${WORKFLOW_TOKEN:-}
+      WORKFLOW_READ_TOKEN: ${WORKFLOW_READ_TOKEN:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -74,7 +77,11 @@ services:
       dockerfile: infrastructure/containers/worker.Dockerfile
       target: worker
     environment:
-      <<: *runtime
+      <<: *database
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
     depends_on:
       api:
@@ -94,13 +101,14 @@ services:
         - CMD
         - node
         - -e
-        - "fetch('http://127.0.0.1:3000').then(res => process.exit(res.ok ? 0 : 1)).catch(() => process.exit(1))"
+        - "fetch('http://127.0.0.1:3000/icon.svg').then(res => process.exit(res.ok ? 0 : 1)).catch(() => process.exit(1))"
       interval: 15s
       timeout: 6s
       retries: 5
       start_period: 5s
     environment:
       API_URL: http://api:3001
+      WORKFLOW_ENV: ${WORKFLOW_ENV:-local}
     depends_on:
       api:
         condition: service_healthy

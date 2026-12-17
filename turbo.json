@@ -39,7 +39,12 @@
         "POSTGRES_USER",
         "POSTGRES_PASSWORD",
         "POSTGRES_DB",
-        "WORKER_CONCURRENCY"
+        "WORKER_CONCURRENCY",
+        "WORKFLOW_ENV",
+        "WORKFLOW_TOKEN",
+        "WORKFLOW_READ_TOKEN",
+        "EXECUTION_MODE",
+        "RUN_TIMEOUT_MS"
       ]
     },
     "start": {
@@ -57,7 +62,12 @@
         "POSTGRES_USER",
         "POSTGRES_PASSWORD",
         "POSTGRES_DB",
-        "WORKER_CONCURRENCY"
+        "WORKER_CONCURRENCY",
+        "WORKFLOW_ENV",
+        "WORKFLOW_TOKEN",
+        "WORKFLOW_READ_TOKEN",
+        "EXECUTION_MODE",
+        "RUN_TIMEOUT_MS"
       ]
     }
   }

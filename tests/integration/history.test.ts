@@ -3,17 +3,23 @@ import { expect, test } from "bun:test";
 import { NestFactory } from "@nestjs/core";
 import { handlers } from "@workflow/nodes";
 import { AppModule } from "../../apps/api/src/app.module";
+import { configureHttp } from "../../apps/api/src/http";
 import { ExecutionEngineService } from "../../apps/api/src/modules/executions/services/execution-engine.service";
 
 import { useTestDatabase } from "./fixtures/database";
 
 useTestDatabase();
 test("history preserves merge input order and all attempts after retry", async () => {
-  const app = await NestFactory.create(AppModule, {
-    logger: false,
-    abortOnError: false,
-  });
+  const app = await NestFactory.create<Parameters<typeof configureHttp>[0]>(
+    AppModule,
+    {
+      bodyParser: false,
+      logger: false,
+      abortOnError: false,
+    },
+  );
   try {
+    configureHttp(app, { production: false });
     await app.listen(0, "127.0.0.1");
     const url = `${await app.getUrl()}/playground/workflows`;
     const post = (path: string, body: unknown) =>

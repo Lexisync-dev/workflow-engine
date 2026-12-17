@@ -1,14 +1,15 @@
 import { expect, test } from "bun:test";
-import { RevisionPipe } from "../../src/common/pipes/revision.pipe";
+import { validateSync } from "class-validator";
+import { PublishDto } from "../../src/common/dto/workflow.dto";
 import { validateGraph } from "../../src/modules/workflows/workflow.validation";
 import { workflow } from "../fixtures/workflow.mjs";
 
-test("revision validation preserves draft graph properties and rejects missing revisions", () => {
-  const pipe = new RevisionPipe();
-  const draft = { ...workflow(), revision: 1 };
-  expect(pipe.transform(draft)).toBe(draft);
+test("publication requires a positive integer revision", () => {
+  const validate = (revision) =>
+    validateSync(Object.assign(new PublishDto(), { revision }));
+  expect(validate(1)).toHaveLength(0);
   for (const revision of [undefined, null, 0, -1, 1.2, "1"])
-    expect(() => pipe.transform({ revision })).toThrow();
+    expect(validate(revision)).toHaveLength(1);
 });
 test("drafts can contain incomplete trigger JSON but publication requires a connected valid graph", () => {
   validateGraph(workflow());

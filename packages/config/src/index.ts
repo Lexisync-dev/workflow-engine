@@ -48,3 +48,20 @@ export function postgresConfig() {
     database: process.env.POSTGRES_DB ?? "workflow",
   };
 }
+
+export function accessConfig(env = process.env) {
+  const mode =
+    env.WORKFLOW_ENV ??
+    (env.NODE_ENV === "production" ? "production" : "local");
+  if (mode !== "local" && mode !== "production")
+    throw new Error("Invalid WORKFLOW_ENV.");
+  if (mode === "local") return { production: false as const };
+  const write = env.WORKFLOW_TOKEN;
+  const read = env.WORKFLOW_READ_TOKEN || undefined;
+  const valid = (token: string) => /^[\x21-\x7e]{32,256}$/.test(token);
+  if (!write || !valid(write) || (read && (!valid(read) || read === write)))
+    throw new Error(
+      "Production requires distinct workflow tokens of 32–256 printable non-space ASCII characters.",
+    );
+  return { production: true as const, write, read };
+}

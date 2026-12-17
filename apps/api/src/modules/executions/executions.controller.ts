@@ -9,6 +9,8 @@ import {
   Post,
   Query,
 } from "@nestjs/common";
+import { ApiBody, ApiQuery } from "@nestjs/swagger";
+import { HistoryQuery, RerunDto } from "../../common/dto/workflow.dto";
 import { ExecutionsService } from "./executions.service";
 @Controller("playground")
 export class ExecutionsController {
@@ -20,11 +22,12 @@ export class ExecutionsController {
     return this.service.enqueue(id);
   }
   @Get("workflows/:id/runs")
+  @ApiQuery({ type: HistoryQuery })
   history(
     @Param("id", ParseUUIDPipe) id: string,
-    @Query("before", new ParseUUIDPipe({ optional: true })) before?: string,
+    @Query() query: HistoryQuery,
   ) {
-    return this.service.history(id, before);
+    return this.service.history(id, query.before);
   }
   @Get("workflows/:id/runs/:runId")
   inspect(
@@ -42,10 +45,11 @@ export class ExecutionsController {
     return this.service.cancel(id, runId);
   }
   @Post("workflows/:id/runs/:runId/rerun")
+  @ApiBody({ type: RerunDto })
   async rerun(
     @Param("id", ParseUUIDPipe) id: string,
     @Param("runId", ParseUUIDPipe) runId: string,
-    @Body() body: unknown = {},
+    @Body() body: RerunDto = {},
   ) {
     return this.service.rerun(id, runId, body);
   }

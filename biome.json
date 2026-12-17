@@ -6,6 +6,7 @@
       "!!**/.next",
       "!!**/dist",
       "!!**/.turbo",
+      "!!apps/api/documentation",
       "!**/next-env.d.ts"
     ]
   },

@@ -1,4 +1,6 @@
 import type { ApiError } from "@workflow/contracts";
+import { headers } from "next/headers";
+import { authorization } from "./authorization";
 import { apiError, unavailable } from "./errors";
 export async function request<T>(
   path: string,
@@ -6,6 +8,7 @@ export async function request<T>(
   body?: unknown,
 ): Promise<T | ApiError> {
   try {
+    const token = authorization((await headers()).get("authorization"));
     const response = await fetch(
       new URL(
         `/playground/${path}`,
@@ -14,7 +17,11 @@ export async function request<T>(
       {
         method,
         cache: "no-store",
-        headers: { "Content-Type": "application/json" },
+        redirect: "error",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: token } : {}),
+        },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(10000),
       },

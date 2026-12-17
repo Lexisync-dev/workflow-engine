@@ -1,13 +1,25 @@
-import { apiConfig } from "@workflow/config";
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import {
+  accessConfig,
+  apiConfig,
+  postgresConfig,
+  redisConnection,
+} from "@workflow/config";
 import { AppModule } from "./app.module";
+import { configureHttp } from "./http";
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const { host, port } = apiConfig();
+  const access = accessConfig();
+  postgresConfig();
+  redisConnection();
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: false,
+  });
+  configureHttp(app, access);
   app.enableShutdownHooks();
-  const { port, host } = apiConfig();
   await app.listen(port, host);
 }
-
 void bootstrap();

@@ -26,6 +26,8 @@ See the [architecture guide](docs/architecture/README.md) for package boundaries
 
 See the [development guide](docs/development/README.md) for feature locations and [execution guide](docs/execution-engine/README.md) for scheduling and recovery. Browse [saved workflows](http://localhost:3000/workflows) to open an editor or execution history directly.
 
+Read the [API guide](apps/api/docs.md) for production credentials, Swagger and Compodoc.
+
 ## Build and run a workflow
 
 Open the [playground](http://localhost:3000/playground). Try **Load example** for a branching workflow or **New** to start with a blank canvas. The browser keeps the current canvas locally. Saved definitions and worker outputs persist in PostgreSQL. Keep secrets out of both.

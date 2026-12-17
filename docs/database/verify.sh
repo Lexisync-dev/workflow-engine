@@ -1,4 +1,5 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/../.."
-exec bun test tests/integration/migrations.test.ts
+cd tests/integration
+exec bun test migrations.test.ts

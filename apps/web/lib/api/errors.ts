@@ -1,6 +1,6 @@
 import type { ApiError } from "@workflow/contracts";
 export async function apiError(response: Response): Promise<ApiError> {
-  if ([400, 404, 409, 413, 503].includes(response.status))
+  if ([400, 401, 403, 404, 409, 413, 503].includes(response.status))
     return { error: String((await response.json()).message) };
   return unavailable;
 }
