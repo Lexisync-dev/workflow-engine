@@ -16,33 +16,14 @@ export default function WorkflowEditor() {
 
 function Editor() {
   const editor = useEditor();
-  const {
-    history,
-    version,
-    setHistory,
-    dirty,
-    setRunId,
-    setResult,
-    setError,
-    busy,
-  } = editor;
+  const { history, version, setHistory, trackRun, busy } = editor;
   return (
     <main>
       {history && version && (
         <RunHistory
           workflow={version}
           close={() => setHistory(false)}
-          onNewRun={(id, versionNo) => {
-            if (
-              !dirty &&
-              version.published &&
-              version.versionNo === versionNo
-            ) {
-              setRunId(id);
-              setResult(null);
-              setError("");
-            }
-          }}
+          onNewRun={trackRun}
         />
       )}
       <EditorHeader {...editor} />

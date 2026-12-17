@@ -1,16 +1,11 @@
-import type {
-  PlaygroundEntry,
-  PlaygroundKind,
-  PlaygroundResult,
-  PlaygroundVersion,
-} from "@workflow/contracts";
+import type { PlaygroundEntry, PlaygroundKind } from "@workflow/contracts";
 import {
   type Edge,
   useEdgesState,
   useNodesState,
   useReactFlow,
 } from "@xyflow/react";
-import { useEffect, useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { enqueue, executeGraph, retryDelivery } from "../executions/actions";
 import { useWorker } from "../executions/use-worker";
 import { library, openWorkflow, publishDraft, saveDraft } from "./actions";
@@ -24,34 +19,27 @@ import {
   tile,
   wire,
 } from "./graph";
+import { initialSession, sessionReducer } from "./session";
 
-const storageKey = "workflow-playground-v1";
+import { type LocalDraft, storageKey, useAutoSave } from "./useAutoSave";
 export const fitOptions = { padding: "7%" as const, maxZoom: 1.12 };
-interface LocalDraft extends Draft {
-  name?: string;
-  version?: PlaygroundVersion | null;
-  dirty?: boolean;
-  runId?: string | null;
-}
-
 export function useEditor() {
   const flow = useReactFlow<Tile>();
   const [nodes, setNodes, onNodesChange] = useNodesState<Tile>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [selected, select] = useState("");
-  const [name, setName] = useState("Untitled workflow");
-  const [version, setVersion] = useState<PlaygroundVersion | null>(null);
-  const [entries, setEntries] = useState<PlaygroundEntry[]>([]);
-  const [dirty, setDirty] = useState(true);
-  const [runId, setRunId] = useState<string | null>(null);
+  const [{ name, version, dirty, runId, preview }, dispatch] = useReducer(
+    sessionReducer,
+    initialSession,
+  );
   const worker = useWorker(runId);
-  const [preview, setResult] = useState<PlaygroundResult | null>(null);
+  const [entries, setEntries] = useState<PlaygroundEntry[]>([]);
   const result = runId ? worker.result : preview;
   const [history, setHistory] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
-  const [saved, setSaved] = useState(false);
+
   const [vertical, setVertical] = useState(false);
   const current = nodes.find((n) => n.id === selected);
   const attempt = (id: string) =>
@@ -77,10 +65,7 @@ export function useEditor() {
           draft = value;
       }
     } catch {}
-    setName(draft.name ?? "Untitled workflow");
-    setVersion(draft.version ?? null);
-    setDirty(draft.dirty ?? true);
-    setRunId(draft.runId ?? null);
+    dispatch({ type: "restore", draft });
     void library()
       .then((items) => {
         if ("error" in items) setError(items.error);
@@ -94,47 +79,28 @@ export function useEditor() {
     return () => media.removeEventListener("change", sync);
   }, [setNodes, setEdges]);
 
-  useEffect(() => {
-    if (!ready) return;
-    const draft: LocalDraft = {
-      name,
-      version,
-      dirty,
-      runId,
-      nodes: nodes.map(({ id, data, position }) => ({
-        id,
-        data,
-        position,
-        type: "tile",
-      })),
-      edges: edges.map((e) =>
-        wire(e.source, e.target, e.sourceHandle ?? "out"),
-      ),
-    };
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(draft));
-      setSaved(true);
-    } catch {
-      setSaved(false);
-    }
-  }, [ready, nodes, edges, name, version, dirty, runId]);
-
+  const saved = useAutoSave({
+    ready,
+    nodes,
+    edges,
+    name,
+    version,
+    dirty,
+    runId,
+  });
   function changed() {
-    setDirty(true);
-    setRunId(null);
-    setResult(null);
+    dispatch({ type: "edit" });
     setError("");
   }
   function reset(sample: boolean) {
     if (nodes.length && !window.confirm("Replace the current local draft?"))
       return;
-    setName(sample ? "Example workflow" : "Untitled workflow");
-    setVersion(null);
+    dispatch({ type: "reset", sample });
     const draft = sample ? example(vertical) : { nodes: [], edges: [] };
     setNodes(draft.nodes);
     setEdges(draft.edges);
     select(draft.nodes[0]?.id ?? "");
-    changed();
+    setError("");
     fit();
   }
   function add(kind: PlaygroundKind) {
@@ -244,11 +210,7 @@ export function useEditor() {
       );
       setEdges(edges.map((e) => wire(e.source, e.target, e.sourcePort)));
       select(nodes[0]?.id ?? "");
-      setName(info.name);
-      setVersion(info);
-      setDirty(false);
-      setResult(null);
-      setRunId(runId);
+      dispatch({ type: "saved", version: info, runId });
       fit();
     });
   }
@@ -271,9 +233,7 @@ export function useEditor() {
       setError(response.error);
       return;
     }
-    setVersion(response);
-    setName(response.name);
-    setDirty(false);
+    dispatch({ type: "saved", version: response });
     setEntries((prev) => [
       { id: response.id, name: response.name },
       ...prev.filter((e) => e.id !== response.id),
@@ -286,7 +246,7 @@ export function useEditor() {
       setError(response.error);
       return;
     }
-    setVersion(response);
+    dispatch({ type: "saved", version: response });
   }
   async function execute() {
     if (!version?.published || dirty) return;
@@ -298,8 +258,11 @@ export function useEditor() {
       setError(response.error);
       return;
     }
-    setResult(null);
-    setRunId(response.runId);
+    dispatch({
+      type: "track",
+      runId: response.runId,
+      versionNo: version.versionNo,
+    });
     if (!response.dispatched)
       setError(
         "Run saved. Queue delivery unconfirmed. Retry delivery when Redis is online.",
@@ -319,8 +282,7 @@ export function useEditor() {
 
   async function run() {
     setBusy(true);
-    setRunId(null);
-    setResult(null);
+    dispatch({ type: "preview", result: null });
     setError("");
     try {
       const response = await executeGraph(serialize(nodes, edges));
@@ -328,7 +290,7 @@ export function useEditor() {
         setError(response.error);
         return;
       }
-      setResult(response);
+      dispatch({ type: "preview", result: response });
       const failed = response.attempts.find((a) => a.status === "failed");
       const leaf = Object.keys(response.output ?? {})[0];
       select(
@@ -350,7 +312,10 @@ export function useEditor() {
     nodes,
     select,
     name,
-    setName,
+    rename: (name: string) => {
+      dispatch({ type: "edit", name });
+      setError("");
+    },
     version,
     entries,
     setEntries,
@@ -387,9 +352,11 @@ export function useEditor() {
     kind,
     config,
     runId,
-    setRunId,
-    setResult,
-    setError,
+    trackRun: (id: string, versionNo: number) => {
+      if (!dirty && version?.published && version.versionNo === versionNo)
+        setError("");
+      dispatch({ type: "track", runId: id, versionNo });
+    },
   };
 }
 export type EditorState = ReturnType<typeof useEditor>;

@@ -8,7 +8,7 @@ import type { EditorState } from "./useEditor";
 export function EditorHeader({
   nodes,
   name,
-  setName,
+  rename,
   version,
   entries,
   setEntries,
@@ -17,7 +17,6 @@ export function EditorHeader({
   ready,
   saved,
   worker,
-  changed,
   perform,
   open,
   persist,
@@ -28,7 +27,7 @@ export function EditorHeader({
   EditorState,
   | "nodes"
   | "name"
-  | "setName"
+  | "rename"
   | "version"
   | "entries"
   | "setEntries"
@@ -37,7 +36,6 @@ export function EditorHeader({
   | "ready"
   | "saved"
   | "worker"
-  | "changed"
   | "perform"
   | "open"
   | "persist"
@@ -57,8 +55,7 @@ export function EditorHeader({
           value={name}
           disabled={busy || !ready}
           onChange={(e) => {
-            setName(e.target.value);
-            changed();
+            rename(e.target.value);
           }}
         />
         <small aria-live="polite">
