@@ -11,6 +11,7 @@ import {
 import { InitialWorkflows1797434000000 } from "./migrations/1797434000000-initial-workflows";
 import { WorkflowGraph1797438000000 } from "./migrations/1797438000000-workflow-graph";
 import { RunTransitions1797456000000 } from "./migrations/1797456000000-run-transitions";
+import { WorkerLeases1797460000000 } from "./migrations/1797460000000-worker-leases";
 import {
   UserEntity,
   WorkspaceEntity,
@@ -51,6 +52,7 @@ export function databaseOptions() {
       InitialWorkflows1797434000000,
       WorkflowGraph1797438000000,
       RunTransitions1797456000000,
+      WorkerLeases1797460000000,
     ],
     migrationsRun: true,
   };

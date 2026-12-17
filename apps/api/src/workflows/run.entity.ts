@@ -26,6 +26,10 @@ import { WorkflowNodeEntity, WorkflowVersionEntity } from "./workflow.entity";
 @Unique(["id", "versionId"])
 @Index("version_history", ["versionId", "queuedAt"])
 @Index("pending_runs", ["queuedAt", "id"], { where: "status = 'queued'" })
+@Index("expiring_worker_runs", ["leaseUntil", "id"], {
+  where: "lease_until IS NOT NULL",
+})
+@Check("recovery_count >= 0")
 @Check("published")
 @Check("started_at >= queued_at")
 @Check("finished_at >= coalesce(started_at, queued_at)")
@@ -44,6 +48,13 @@ export class WorkflowRunEntity {
     { name: "published", referencedColumnName: "published" },
   ])
   version!: Relation<WorkflowVersionEntity>;
+  @Column("uuid", { name: "worker_token", nullable: true }) workerToken!:
+    | string
+    | null;
+  @Column("timestamptz", { name: "lease_until", nullable: true })
+  leaseUntil!: Date | null;
+  @Column("integer", { name: "recovery_count", default: 0 })
+  recoveryCount!: number;
   @Column("uuid", { name: "requested_by", nullable: true }) requestedBy!:
     | string
     | null;

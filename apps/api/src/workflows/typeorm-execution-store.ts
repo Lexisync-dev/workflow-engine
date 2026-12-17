@@ -9,10 +9,22 @@ import { NodeAttemptEntity, WorkflowRunEntity } from "./run.entity";
 import { WorkflowRunTransitionEntity } from "./run-transition.entity";
 import { WorkflowNodeEntity } from "./workflow.entity";
 
+export interface WorkerLease {
+  token: string;
+  durationMs: number;
+  maxRecoveries: number;
+  replayableKinds: ReadonlySet<string>;
+}
+
+export class LeaseLostError extends Error {}
+
 export class TypeOrmExecutionStore
   implements ExecutionStore<WorkflowRunEntity>
 {
-  constructor(private readonly runs: Repository<WorkflowRunEntity>) {}
+  constructor(
+    private readonly runs: Repository<WorkflowRunEntity>,
+    private readonly lease?: WorkerLease,
+  ) {}
 
   create(run: Omit<RunRecord, "id">) {
     return this.runs.save(this.runs.create(run));
@@ -21,6 +33,7 @@ export class TypeOrmExecutionStore
   withRun<T>(
     runId: string,
     work: (tx: RunTransaction<WorkflowRunEntity>) => Promise<T>,
+    purpose?: "claim",
   ): Promise<T> {
     return this.runs.manager.transaction(async (manager) => {
       const run = await manager.findOne(WorkflowRunEntity, {
@@ -28,8 +41,45 @@ export class TypeOrmExecutionStore
         lock: { mode: "pessimistic_write" },
       });
       if (!run) throw new NotFoundException("Workflow run not found");
+      let recovery: RunTransaction<WorkflowRunEntity>["recovery"];
+      const lease = this.lease;
+      if (lease) {
+        const [{ now }] = await manager.query(
+          "SELECT clock_timestamp() AS now",
+        );
+        if (purpose === "claim") {
+          if (
+            run.status === "running" &&
+            run.leaseUntil &&
+            run.leaseUntil <= now
+          ) {
+            recovery = {
+              attempts: await manager.find(NodeAttemptEntity, {
+                where: { runId },
+              }),
+              exhausted: run.recoveryCount >= lease.maxRecoveries,
+              replayableKinds: lease.replayableKinds,
+            };
+            if (!recovery.exhausted) run.recoveryCount++;
+          }
+          if (run.status === "queued" || recovery) {
+            run.workerToken = lease.token;
+            run.leaseUntil = new Date(now.getTime() + lease.durationMs);
+            // Resuming preserves the running status and original start time.
+            if (recovery) await manager.save(run);
+          }
+        } else if (
+          run.status === "running" &&
+          (run.workerToken !== lease.token ||
+            !run.leaseUntil ||
+            run.leaseUntil <= now)
+        ) {
+          throw new LeaseLostError("Worker no longer owns this run.");
+        }
+      }
       return work({
         run,
+        recovery,
         nodes: () =>
           manager.find(WorkflowNodeEntity, {
             where: { versionId: run.versionId },
@@ -51,6 +101,10 @@ export class TypeOrmExecutionStore
           await manager.save(NodeAttemptEntity, attempt);
         },
         async saveRun(change) {
+          if (change.toStatus !== "running") {
+            run.workerToken = null;
+            run.leaseUntil = null;
+          }
           await manager.save(run);
           await manager.save(WorkflowRunTransitionEntity, change);
         },

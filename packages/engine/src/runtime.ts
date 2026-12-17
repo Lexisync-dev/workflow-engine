@@ -18,6 +18,7 @@ import {
   InvalidPlan,
   type Json,
   type Outputs,
+  type WorkflowNode,
 } from "./plan";
 
 export interface ExecutionOptions {
@@ -120,6 +121,44 @@ export class WorkflowRuntime<R extends RunRecord = RunRecord> {
   }
 }
 
+// Runs under the same lock as the lease takeover. A failed claim cannot leave
+// half the interrupted attempts closed.
+async function restoreAttempts<R extends RunRecord>(
+  tx: RunTransaction<R>,
+  nodes: readonly WorkflowNode[],
+  previous: Map<string, number>,
+) {
+  const { run, recovery } = tx;
+  const completed = new Map<string, Outputs>();
+  if (recovery) {
+    if (run.status !== "running") throw new Error("Invalid recovery claim.");
+    if (recovery.exhausted)
+      throw new InvalidPlan("Worker recovery limit reached.");
+    const kinds = new Map(nodes.map((node) => [node.nodeKey, node.kind]));
+    const at = new Date();
+    for (const attempt of recovery.attempts) {
+      const key = attempt.nodeKey;
+      previous.set(key, Math.max(previous.get(key) ?? 0, attempt.attempt));
+      if (attempt.status === "succeeded") {
+        if (!attempt.output)
+          throw new InvalidPlan("Missing saved node output.");
+        completed.set(key, attempt.output);
+      }
+      if (attempt.status === "running") {
+        const kind = kinds.get(key);
+        if (!kind || !recovery.replayableKinds.has(kind))
+          throw new InvalidPlan(
+            `Interrupted node requires manual review: ${key}.`,
+          );
+        Object.assign(attempt, transitionAttempt(attempt, "fail", at));
+        attempt.errorMessage = "Worker lease expired.";
+        await tx.saveAttempt(attempt);
+      }
+    }
+  }
+  return completed;
+}
+
 // Keep the persistent stream internal. Public execution always drains it, so a
 // consumer cannot abandon a database run between starting and finishing a node.
 export async function* runSteps<R extends RunRecord>(
@@ -136,23 +175,36 @@ export async function* runSteps<R extends RunRecord>(
     throw new RangeError("maxAttempts must be a positive 32-bit integer.");
   if (!Number.isSafeInteger(maxConcurrency) || maxConcurrency < 1)
     throw new RangeError("maxConcurrency must be a positive safe integer.");
-  const claimed = await store.withRun(runId, async (tx) => {
-    await change(tx, "start");
-    try {
-      const plan =
-        executors instanceof ExecutionPlan
-          ? executors
-          : new ExecutionPlan(await tx.nodes(), executors);
-      return { plan, run: tx.run };
-    } catch (error) {
-      if (!(error instanceof InvalidPlan || error instanceof GraphError))
-        throw error;
-      tx.run.errorMessage = error.message;
-      return { plan: null, run: await change(tx, "fail") };
-    }
-  });
-  if (!claimed.plan) return claimed.run;
-  const schedule = claimed.plan.schedule(runId, claimed.run.input as Json);
+  const previous = new Map<string, number>();
+  const claimed = await store.withRun(
+    runId,
+    async (tx) => {
+      const { run, recovery } = tx;
+      if (!recovery) await change(tx, "start");
+      try {
+        const nodes =
+          executors instanceof ExecutionPlan ? [] : await tx.nodes();
+        const completed = await restoreAttempts(tx, nodes, previous);
+        const plan =
+          executors instanceof ExecutionPlan
+            ? executors
+            : new ExecutionPlan(nodes, executors);
+        return {
+          schedule: plan.schedule(runId, run.input as Json, completed),
+          run,
+        };
+      } catch (error) {
+        if (!(error instanceof InvalidPlan || error instanceof GraphError))
+          throw error;
+        run.errorMessage = error.message;
+        return { schedule: null, run: await change(tx, "fail") };
+      }
+    },
+    "claim",
+  );
+  if (!claimed.schedule) return claimed.run;
+  const { schedule } = claimed;
+  const lastAttempt = (key: string) => (previous.get(key) ?? 0) + maxAttempts;
   type Step = NonNullable<ReturnType<typeof schedule.next>>;
   type Completion = { step: Step; attempt: AttemptRecord; output?: Outputs };
   // Only handlers overlap. One consumer serializes all routing and store writes.
@@ -165,7 +217,8 @@ export async function* runSteps<R extends RunRecord>(
     while (!exhausted && active < maxConcurrency) {
       const step: Step | undefined = retry?.step ?? schedule.next();
       if (!step) break;
-      const attemptNo: number = retry?.number ?? 1;
+      const attemptNo: number =
+        retry?.number ?? (previous.get(step.nodeKey) ?? 0) + 1;
       retry = undefined;
       const { nodeKey } = step;
       const started = await store.withRun(runId, async (tx) => {
@@ -191,7 +244,7 @@ export async function* runSteps<R extends RunRecord>(
       active++;
       step.invoke(attemptNo).then((output) => {
         // A failure may settle while earlier completions are still being saved.
-        if (!output && attemptNo === maxAttempts) exhausted = true;
+        if (!output && attemptNo === lastAttempt(nodeKey)) exhausted = true;
         completed.push({ step, attempt, output });
         wake?.();
       });
@@ -218,7 +271,7 @@ export async function* runSteps<R extends RunRecord>(
       attempt.output = output ? structuredClone(output) : null;
       attempt.errorMessage = output ? null : "Node execution failed.";
       await tx.saveAttempt(attempt);
-      if (!output && attempt.attempt === maxAttempts) {
+      if (!output && attempt.attempt === lastAttempt(nodeKey)) {
         run.errorMessage = `Node execution failed at ${nodeKey}.`;
         return change(tx, "fail", { nodeKey }, at);
       }

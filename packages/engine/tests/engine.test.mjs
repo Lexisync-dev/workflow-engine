@@ -434,3 +434,58 @@ test("a settled terminal failure prevents refilling a freed slot", async () => {
     ["b", "failed"],
   ]);
 });
+
+test("recovery rebuilds conditional routing, skipped parents and saved leaf outputs", async () => {
+  const run = {
+    id: "r",
+    versionId: "v",
+    status: "running",
+    input: null,
+    queuedAt: new Date(),
+    startedAt: new Date(),
+    finishedAt: null,
+  };
+  const nodes = [
+    node("switch", [edge("active", "yes"), edge("skip", "no")]),
+    node("active", [edge("join")]),
+    node("skip", [edge("join")]),
+    node("join"),
+    node("leaf"),
+  ];
+  const attempts = [
+    ["switch", { yes: 0 }],
+    ["leaf", { out: false }],
+    ["active", { out: 42 }],
+  ].map(([nodeKey, output]) => ({
+    nodeKey,
+    output,
+    status: "succeeded",
+    attempt: 1,
+  }));
+  const calls = [];
+  const runtime = new WorkflowRuntime({
+    withRun: async (_, work, purpose) =>
+      work({
+        run,
+        nodes: async () => nodes,
+        recovery:
+          purpose === "claim"
+            ? { attempts, exhausted: false, replayableKinds: new Set() }
+            : undefined,
+        saveRun: async () => {},
+        saveAttempt: async () => {},
+      }),
+  });
+  const handlers = Object.fromEntries(
+    nodes.map(({ kind }) => [
+      kind,
+      ({ inputs, nodeKey }) => {
+        calls.push(nodeKey);
+        return { out: inputs.map((i) => i.value) };
+      },
+    ]),
+  );
+  const end = await runtime.execute("r", handlers);
+  expect(calls).toEqual(["join"]);
+  expect(end.output).toEqual({ leaf: { out: false }, join: { out: [42] } });
+});

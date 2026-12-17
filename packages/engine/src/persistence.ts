@@ -33,6 +33,12 @@ export interface RunChange {
 
 export interface RunTransaction<R extends RunRecord> {
   run: R;
+  /** Present only when the store fenced an expired owner under the run lock. */
+  recovery?: {
+    attempts: AttemptRecord[];
+    exhausted: boolean;
+    replayableKinds: ReadonlySet<string>;
+  };
   nodes(): Promise<readonly WorkflowNode[]>;
   saveRun(change: RunChange): Promise<void>;
   saveAttempt(attempt: AttemptRecord): Promise<void>;
@@ -45,5 +51,6 @@ export interface ExecutionStore<R extends RunRecord = RunRecord> {
   withRun<T>(
     id: string,
     work: (tx: RunTransaction<R>) => Promise<T>,
+    purpose?: "claim",
   ): Promise<T>;
 }

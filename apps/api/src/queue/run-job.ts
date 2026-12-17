@@ -23,12 +23,12 @@ function canonicalId(id: unknown) {
   return id.toLowerCase();
 }
 
-export function runJob(id: string) {
+export function runJob(id: string, recovery?: number) {
   const runId = canonicalId(id);
   return {
     data: { runId },
     options: {
-      jobId: runId,
+      jobId: recovery === undefined ? runId : `${runId}-recover-${recovery}`,
       attempts: 3,
       backoff: { type: "exponential", delay: 1000 },
       removeOnComplete: true,
@@ -45,13 +45,21 @@ export async function processRun(
     job.name !== jobName ||
     !job.data ||
     Object.keys(job.data).length !== 1 ||
-    canonicalId(job.data.runId) !== job.id
+    typeof job.id !== "string"
+  )
+    throw new Error("Invalid workflow job.");
+  const runId = canonicalId(job.data.runId);
+  if (
+    job.id !== runId &&
+    !(
+      job.id.startsWith(runId) &&
+      /^-recover-\d+$/.test(job.id.slice(runId.length))
+    )
   )
     throw new Error("Invalid workflow job.");
   try {
-    // execute owns the locked queued -> running transition and its audit row.
-    // Never check status in a separate read or start the run twice.
-    await engine.execute(job.id, executors);
+    // Only the locked PostgreSQL claim can authorize a start or a takeover.
+    await engine.execute(runId, executors);
   } catch (error) {
     if (
       error instanceof InvalidTransitionError &&

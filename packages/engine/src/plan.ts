@@ -102,7 +102,11 @@ export class ExecutionPlan {
     });
   }
 
-  schedule(runId: string, input: Json) {
+  schedule(
+    runId: string,
+    input: Json,
+    completed: ReadonlyMap<string, Outputs> = new Map(),
+  ) {
     const ready = this.graph.roots();
     let cursor = 0;
     const remaining = new Map<string, number>();
@@ -129,7 +133,7 @@ export class ExecutionPlan {
     for (const root of ready) inputs.set(root, []);
     const rank = (key: string) => this.steps.get(key)?.rank ?? 0;
 
-    return {
+    const schedule = {
       next: () => {
         skipInactive();
         if (cursor === ready.length) return;
@@ -182,5 +186,26 @@ export class ExecutionPlan {
         };
       },
     };
+
+    if (!completed.size) return schedule;
+
+    // Rebuild port routing from committed results before invoking any handlers.
+    // A ready sibling can still be unfinished when another branch is cached.
+    const waiting: NonNullable<ReturnType<typeof schedule.next>>[] = [];
+    let restored = 0;
+    while (restored < completed.size) {
+      const step = schedule.next();
+      if (!step) throw new InvalidPlan("Unreachable saved node output.");
+      const output = completed.get(step.nodeKey);
+      if (!output) {
+        waiting.push(step);
+        continue;
+      }
+      if (step.complete(output))
+        throw new InvalidPlan("Running workflow has no unfinished nodes.");
+      restored++;
+    }
+    let index = 0;
+    return { next: () => waiting[index++] ?? schedule.next() };
   }
 }

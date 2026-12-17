@@ -43,6 +43,19 @@ await transitions.transition(runId, "start", { worker: "worker-1" });
 const history = await transitions.history(runId);
 ```
 
+## Worker leases
+
+The [lease migration](../../apps/api/src/database/migrations/1797460000000-worker-leases.ts) adds `worker_token`, `lease_until` and `recovery_count` to `workflow_runs`. An index covers leased runs by expiration. Unleased rows have a null token and deadline. The worker checks ownership under the row lock before each attempt write. Terminal transitions clear both lease fields.
+
+A takeover keeps the existing `running` state and original start time. The recovery count and interrupted attempts record the takeover. Use this query to find worker runs awaiting recovery.
+
+```sql
+SELECT id, started_at, lease_until, recovery_count
+FROM workflow_runs
+WHERE status = 'running' AND lease_until <= statement_timestamp()
+ORDER BY lease_until;
+```
+
 ## Graph publication and worker lifecycle
 
 1. An editor saves a two-prompt draft. Its nodes are `step-1` and `step-2`, connected from `out` to `in`. Coordinates control presentation. Edges control execution.

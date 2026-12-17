@@ -3,8 +3,8 @@ import { type Job, Worker } from "bullmq";
 import { DataSource } from "typeorm";
 import { databaseOptions } from "./database/options";
 import { redisConnection, workerConcurrency } from "./queue/config";
+import { executeLeased, recoverExpired, scanMs } from "./queue/recovery";
 import { processRun, queueName, type RunJob } from "./queue/run-job";
-import { ExecutionEngineService } from "./workflows/execution-engine.service";
 import { WorkflowRunEntity } from "./workflows/run.entity";
 
 async function main() {
@@ -16,12 +16,14 @@ async function main() {
     migrationsRun: false,
   }).initialize();
   try {
-    const engine = new ExecutionEngineService(
-      db.getRepository(WorkflowRunEntity),
-    );
+    const runs = db.getRepository(WorkflowRunEntity);
     const worker = new Worker<RunJob>(
       queueName,
-      (job: Job<RunJob>) => processRun(engine, job),
+      (job: Job<RunJob>) =>
+        processRun(
+          { execute: (id, handlers) => executeLeased(runs, id, handlers) },
+          job,
+        ),
       { connection, concurrency, autorun: false },
     );
     worker.on("error", () => console.error("Workflow worker error."));
@@ -30,8 +32,19 @@ async function main() {
       console.info(`Workflow worker ready (concurrency ${concurrency}).`),
     );
 
+    let scan: Promise<void> | undefined;
+    const sweep = () => {
+      scan ??= recoverExpired(runs)
+        .catch(() => console.error("Workflow recovery scan failed."))
+        .finally(() => {
+          scan = undefined;
+        });
+    };
+    const timer = setInterval(sweep, scanMs);
+    sweep();
     let closing: Promise<void> | undefined;
     const shutdown = () => {
+      clearInterval(timer);
       closing ??= worker.close();
     };
     process.on("SIGTERM", shutdown);
@@ -40,7 +53,7 @@ async function main() {
       await worker.run();
     } finally {
       shutdown();
-      await closing;
+      await Promise.all([closing, scan]);
       process.off("SIGTERM", shutdown);
       process.off("SIGINT", shutdown);
     }
