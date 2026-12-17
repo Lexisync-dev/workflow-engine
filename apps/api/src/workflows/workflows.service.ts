@@ -11,14 +11,14 @@ import {
   WorkflowInputSchema,
   WorkflowPatchSchema,
 } from "@workflow/contracts";
-import { type EntityManager, IsNull, Not, type Repository } from "typeorm";
-import { LOCAL_WORKSPACE_ID } from "../database/workspace.entity";
-import { insertPrompts, insertWorkflow, readPrompts } from "./prompt-graph";
 import {
+  LOCAL_WORKSPACE_ID,
   WorkflowEntity,
   WorkflowNodeEntity,
   WorkflowVersionEntity,
-} from "./workflow.entity";
+} from "@workflow/database";
+import { type EntityManager, IsNull, Not, type Repository } from "typeorm";
+import { insertPrompts, insertWorkflow, readPrompts } from "./prompt-graph";
 
 function validate(body: unknown, current?: Workflow): Required<WorkflowInput> {
   const patch = WorkflowPatchSchema.safeParse(body);

@@ -1,10 +1,7 @@
+import type { WorkflowRunEntity } from "@workflow/database";
+import { TypeOrmExecutionStore, type WorkerLease } from "@workflow/database";
 import { type Executors, WorkflowRuntime } from "@workflow/engine";
 import type { Repository } from "typeorm";
-import type { WorkflowRunEntity } from "../workflows/run.entity";
-import {
-  TypeOrmExecutionStore,
-  type WorkerLease,
-} from "../workflows/typeorm-execution-store";
 import { createProducer } from "./producer";
 import { jobName, runJob } from "./run-job";
 

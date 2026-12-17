@@ -1,13 +1,18 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { NodeAttemptEntity, WorkflowRunEntity } from "../workflows/run.entity";
-import { WorkflowRunTransitionEntity } from "../workflows/run-transition.entity";
+import { NodeAttemptEntity, WorkflowRunEntity } from "./entities/run.entity";
+import { WorkflowRunTransitionEntity } from "./entities/run-transition.entity";
 import {
   WorkflowEdgeEntity,
   WorkflowEntity,
   WorkflowNodeEntity,
   WorkflowVersionEntity,
-} from "../workflows/workflow.entity";
+} from "./entities/workflow.entity";
+import {
+  UserEntity,
+  WorkspaceEntity,
+  WorkspaceMemberEntity,
+} from "./entities/workspace.entity";
 import { InitialWorkflows1797434000000 } from "./migrations/1797434000000-initial-workflows";
 import { WorkflowGraph1797438000000 } from "./migrations/1797438000000-workflow-graph";
 import { RunTransitions1797456000000 } from "./migrations/1797456000000-run-transitions";
@@ -15,13 +20,8 @@ import { WorkerLeases1797460000000 } from "./migrations/1797460000000-worker-lea
 import { Playground1797470000000 } from "./migrations/1797470000000-playground";
 import { RunRetries1797480000000 } from "./migrations/1797480000000-run-retries";
 import { RunReruns1797490000000 } from "./migrations/1797490000000-run-reruns";
-import {
-  UserEntity,
-  WorkspaceEntity,
-  WorkspaceMemberEntity,
-} from "./workspace.entity";
 
-const envFile = resolve(__dirname, "../../../../.env");
+const envFile = resolve(__dirname, "../../../.env");
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 export function databaseOptions() {

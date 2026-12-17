@@ -5,17 +5,18 @@ import type {
   PlaygroundResult,
   PlaygroundVersion,
 } from "@workflow/contracts";
-import { type EntityManager, IsNull } from "typeorm";
-import { LOCAL_WORKSPACE_ID } from "../database/workspace.entity";
-import { reusedAttempts } from "./retry-outputs";
-import { NodeAttemptEntity, WorkflowRunEntity } from "./run.entity";
-import { RunTransitionsService } from "./run-transitions.service";
 import {
+  LOCAL_WORKSPACE_ID,
+  NodeAttemptEntity,
+  reusedAttempts,
   WorkflowEdgeEntity,
   WorkflowEntity,
   WorkflowNodeEntity,
+  WorkflowRunEntity,
   WorkflowVersionEntity,
-} from "./workflow.entity";
+} from "@workflow/database";
+import { type EntityManager, IsNull } from "typeorm";
+import { RunTransitionsService } from "./run-transitions.service";
 
 export const localPlayground = {
   workspaceId: LOCAL_WORKSPACE_ID,

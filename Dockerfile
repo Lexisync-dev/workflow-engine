@@ -7,6 +7,7 @@ COPY package.json bun.lock ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/types/package.json packages/types/
+COPY packages/database/package.json packages/database/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/engine/package.json packages/engine/
 COPY packages/fsm/package.json packages/fsm/
@@ -16,6 +17,7 @@ FROM workspace AS build
 RUN bun install --frozen-lockfile
 COPY tsconfig.base.json ./
 COPY packages/types/src packages/types/src
+COPY packages/database/src packages/database/src
 COPY packages/contracts packages/contracts
 COPY packages/graph/src packages/graph/src
 
@@ -38,6 +40,7 @@ ENV NODE_ENV=production API_HOST=0.0.0.0
 COPY --from=api-deps /app/ ./
 COPY --from=api-build /app/packages/contracts/src packages/contracts/src
 COPY --from=api-build /app/packages/types/src packages/types/src
+COPY --from=api-build /app/packages/database/src packages/database/src
 COPY --from=api-build /app/packages/engine/src packages/engine/src
 COPY --from=api-build /app/packages/fsm/src packages/fsm/src
 COPY --from=api-build /app/packages/graph/src packages/graph/src

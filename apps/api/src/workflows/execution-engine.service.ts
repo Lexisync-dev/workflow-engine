@@ -1,9 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
+import { TypeOrmExecutionStore, WorkflowRunEntity } from "@workflow/database";
 import { WorkflowRuntime } from "@workflow/engine";
 import type { Repository } from "typeorm";
-import { WorkflowRunEntity } from "./run.entity";
-import { TypeOrmExecutionStore } from "./typeorm-execution-store";
 
 @Injectable()
 export class ExecutionEngineService extends WorkflowRuntime<WorkflowRunEntity> {

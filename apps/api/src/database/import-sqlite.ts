@@ -2,9 +2,9 @@ import "reflect-metadata";
 import { Database } from "bun:sqlite";
 import { resolve } from "node:path";
 import type { Workflow } from "@workflow/contracts";
+import { databaseOptions } from "@workflow/database";
 import { DataSource } from "typeorm";
 import { insertWorkflow } from "../workflows/prompt-graph";
-import { databaseOptions } from "./options";
 
 async function main() {
   const filename =

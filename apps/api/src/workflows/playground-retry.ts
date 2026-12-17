@@ -1,10 +1,13 @@
 import { ConflictException } from "@nestjs/common";
+import {
+  NodeAttemptEntity,
+  WorkflowNodeEntity,
+  WorkflowRunEntity,
+  WorkflowRunTransitionEntity,
+} from "@workflow/database";
 import { type EntityManager, In } from "typeorm";
 import { handlers } from "./playground";
 import { lockPlaygroundRun } from "./playground-store";
-import { NodeAttemptEntity, WorkflowRunEntity } from "./run.entity";
-import { WorkflowRunTransitionEntity } from "./run-transition.entity";
-import { WorkflowNodeEntity } from "./workflow.entity";
 
 export async function failedNode(m: EntityManager, run: WorkflowRunEntity) {
   if (run.status !== "failed") return null;

@@ -1,11 +1,13 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
+import {
+  TypeOrmExecutionStore,
+  WorkflowRunEntity,
+  WorkflowRunTransitionEntity,
+} from "@workflow/database";
 import { WorkflowRuntime } from "@workflow/engine";
 import type { RunEvent } from "@workflow/fsm";
 import type { Repository } from "typeorm";
-import { WorkflowRunEntity } from "./run.entity";
-import { WorkflowRunTransitionEntity } from "./run-transition.entity";
-import { TypeOrmExecutionStore } from "./typeorm-execution-store";
 
 @Injectable()
 export class RunTransitionsService {

@@ -1,14 +1,13 @@
-import { NotFoundException } from "@nestjs/common";
 import type {
   ExecutionStore,
   RunRecord,
   RunTransaction,
 } from "@workflow/engine";
 import type { Repository } from "typeorm";
+import { NodeAttemptEntity, WorkflowRunEntity } from "../entities/run.entity";
+import { WorkflowRunTransitionEntity } from "../entities/run-transition.entity";
+import { WorkflowNodeEntity } from "../entities/workflow.entity";
 import { reusedAttempts } from "./retry-outputs";
-import { NodeAttemptEntity, WorkflowRunEntity } from "./run.entity";
-import { WorkflowRunTransitionEntity } from "./run-transition.entity";
-import { WorkflowNodeEntity } from "./workflow.entity";
 
 export interface WorkerLease {
   token: string;
@@ -41,7 +40,7 @@ export class TypeOrmExecutionStore
         where: { id: runId },
         lock: { mode: "pessimistic_write" },
       });
-      if (!run) throw new NotFoundException("Workflow run not found");
+      if (!run) throw new Error("Workflow run not found");
       let recovery: RunTransaction<WorkflowRunEntity>["recovery"];
       const lease = this.lease;
       if (lease) {

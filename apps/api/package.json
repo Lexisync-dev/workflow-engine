@@ -17,6 +17,7 @@
     "@nestjs/platform-express": "^11",
     "@nestjs/typeorm": "^12.0.3",
     "@workflow/contracts": "workspace:*",
+    "@workflow/database": "workspace:*",
     "@workflow/engine": "workspace:*",
     "@workflow/fsm": "workspace:*",
     "@workflow/graph": "workspace:*",

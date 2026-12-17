@@ -1,12 +1,11 @@
 import { Body, Controller, Inject, Post } from "@nestjs/common";
 import type { PlaygroundGraph, PlaygroundResult } from "@workflow/contracts";
+import { WorkflowRunEntity, WorkflowVersionEntity } from "@workflow/database";
 import { DataSource } from "typeorm";
 import { ExecutionEngineService } from "./execution-engine.service";
 import { handlers, validateGraph } from "./playground";
 import { resultFor, writeGraph } from "./playground-store";
 import { insertWorkflow } from "./prompt-graph";
-import { WorkflowRunEntity } from "./run.entity";
-import { WorkflowVersionEntity } from "./workflow.entity";
 
 @Controller("playground")
 export class PlaygroundController {

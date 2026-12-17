@@ -16,8 +16,14 @@ import {
 } from "@nestjs/common";
 import type { PlaygroundDraft, SavedPlayground } from "@workflow/contracts";
 import { RerunSchema, type Revision } from "@workflow/contracts";
+import {
+  LOCAL_WORKSPACE_ID,
+  WorkflowEntity,
+  WorkflowNodeEntity,
+  WorkflowRunEntity,
+  WorkflowVersionEntity,
+} from "@workflow/database";
 import { DataSource, type EntityManager, IsNull, Not } from "typeorm";
-import { LOCAL_WORKSPACE_ID } from "../database/workspace.entity";
 import { DispatchError, RunQueueService } from "../queue/run-queue.service";
 import { ExecutionEngineService } from "./execution-engine.service";
 import {
@@ -37,12 +43,6 @@ import {
   resultFor,
   writeGraph,
 } from "./playground-store";
-import { WorkflowRunEntity } from "./run.entity";
-import {
-  WorkflowEntity,
-  WorkflowNodeEntity,
-  WorkflowVersionEntity,
-} from "./workflow.entity";
 
 async function scopedRun(m: EntityManager, id: string) {
   const run = await m.findOneBy(WorkflowRunEntity, {

@@ -19,8 +19,8 @@ import {
   type Relation,
   Unique,
 } from "typeorm";
-import { UserEntity } from "../database/workspace.entity";
 import { WorkflowNodeEntity, WorkflowVersionEntity } from "./workflow.entity";
+import { UserEntity } from "./workspace.entity";
 
 @Entity("workflow_runs")
 @Unique(["id", "versionId"])

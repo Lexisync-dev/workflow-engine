@@ -12,7 +12,7 @@ import {
   type Relation,
   Unique,
 } from "typeorm";
-import { UserEntity, WorkspaceEntity } from "../database/workspace.entity";
+import { UserEntity, WorkspaceEntity } from "./workspace.entity";
 
 @Entity("workflows")
 @Index("active_workflows", ["workspaceId", "updatedAt", "id"], {

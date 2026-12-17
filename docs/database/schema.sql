@@ -1,5 +1,5 @@
 -- Read-only inspection after the TypeORM migrations have run.
--- The DDL is maintained in apps/api/src/database/migrations.
+-- The DDL is maintained in packages/database/src/migrations.
 SELECT table_name, column_name, data_type, is_nullable, column_default, generation_expression
 FROM information_schema.columns
 WHERE table_schema = current_schema()

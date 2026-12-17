@@ -2,35 +2,34 @@ import "reflect-metadata";
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { join } from "node:path";
 import { NestFactory } from "@nestjs/core";
+import {
+  databaseOptions,
+  InitialWorkflows1797434000000,
+  LeaseLostError,
+  NodeAttemptEntity,
+  Playground1797470000000,
+  RunReruns1797490000000,
+  RunRetries1797480000000,
+  RunTransitions1797456000000,
+  TypeOrmExecutionStore,
+  WorkerLeases1797460000000,
+  WorkflowEdgeEntity,
+  WorkflowEntity,
+  WorkflowGraph1797438000000,
+  WorkflowRunEntity,
+  WorkflowVersionEntity,
+  WorkspaceEntity,
+} from "@workflow/database";
 import { type NodeContext, WorkflowRuntime } from "@workflow/engine";
 import { DataSource } from "typeorm";
 import { AppModule } from "./app.module";
-import { InitialWorkflows1797434000000 } from "./database/migrations/1797434000000-initial-workflows";
-import { WorkflowGraph1797438000000 } from "./database/migrations/1797438000000-workflow-graph";
-import { RunTransitions1797456000000 } from "./database/migrations/1797456000000-run-transitions";
-import { WorkerLeases1797460000000 } from "./database/migrations/1797460000000-worker-leases";
-import { Playground1797470000000 } from "./database/migrations/1797470000000-playground";
-import { RunRetries1797480000000 } from "./database/migrations/1797480000000-run-retries";
-import { RunReruns1797490000000 } from "./database/migrations/1797490000000-run-reruns";
-import { databaseOptions } from "./database/options";
-import { WorkspaceEntity } from "./database/workspace.entity";
 import { executeLeased, freshLease, heartbeat } from "./queue/recovery";
 import { jobName, processRun, runJob } from "./queue/run-job";
 import { RunQueueService } from "./queue/run-queue.service";
 import { ExecutionEngineService } from "./workflows/execution-engine.service";
 import { handlers } from "./workflows/playground";
 import { insertWorkflow } from "./workflows/prompt-graph";
-import { NodeAttemptEntity, WorkflowRunEntity } from "./workflows/run.entity";
 import { RunTransitionsService } from "./workflows/run-transitions.service";
-import {
-  LeaseLostError,
-  TypeOrmExecutionStore,
-} from "./workflows/typeorm-execution-store";
-import {
-  WorkflowEdgeEntity,
-  WorkflowEntity,
-  WorkflowVersionEntity,
-} from "./workflows/workflow.entity";
 import { WorkflowsService } from "./workflows/workflows.service";
 
 const original = process.env.POSTGRES_DB;

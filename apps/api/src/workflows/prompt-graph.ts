@@ -1,14 +1,14 @@
 import { ConflictException } from "@nestjs/common";
 import type { Workflow } from "@workflow/contracts";
-import { chainEdges, orderChain } from "@workflow/graph";
-import type { EntityManager } from "typeorm";
-import { LOCAL_WORKSPACE_ID } from "../database/workspace.entity";
 import {
+  LOCAL_WORKSPACE_ID,
   WorkflowEdgeEntity,
   WorkflowEntity,
   WorkflowNodeEntity,
   WorkflowVersionEntity,
-} from "./workflow.entity";
+} from "@workflow/database";
+import { chainEdges, orderChain } from "@workflow/graph";
+import type { EntityManager } from "typeorm";
 
 export function readPrompts(version: WorkflowVersionEntity): string[] {
   const nodes = version.nodes.map((node) => ({ id: node.nodeKey, node }));

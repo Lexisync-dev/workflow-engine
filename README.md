@@ -91,7 +91,7 @@ Run `bun run --cwd apps/api test src/queue` for offline tests. Set `TEST_REDIS=1
 
 ### Worker crash recovery
 
-Start the updated API first to run the [lease migration](apps/api/src/database/migrations/1797460000000-worker-leases.ts). Drain old workers before deploying the new worker image. Each BullMQ execution gets a 30-second PostgreSQL lease renewed every 10 seconds. Workers check for expired runs at startup and every 10 seconds. Recovery requires a healthy worker, Redis and PostgreSQL.
+Start the updated API first to run the [lease migration](packages/database/src/migrations/1797460000000-worker-leases.ts). Drain old workers before deploying the new worker image. Each BullMQ execution gets a 30-second PostgreSQL lease renewed every 10 seconds. Workers check for expired runs at startup and every 10 seconds. Recovery requires a healthy worker, Redis and PostgreSQL.
 
 A replacement locks the run, changes the ownership token and resumes the same run ID. It reconstructs branches and joins from successful outputs. It marks interrupted attempts failed and assigns fresh attempt numbers. Late writes from the old worker are rejected. Recovery jobs use the run ID and recovery count for deduplication. A run can be taken over three times before it fails.
 
@@ -192,7 +192,7 @@ Only `name` is required on creation. Names accept up to 120 characters and descr
 
 ## TypeORM and PostgreSQL
 
-The API runs pending migrations at startup with schema synchronization disabled. Workflow versions store prompts in connected nodes with JSONB configuration. Runs reference a published version and track attempts per node. Register new migrations in `apps/api/src/database/options.ts`.
+The API runs pending migrations at startup with schema synchronization disabled. Workflow versions store prompts in connected nodes with JSONB configuration. Runs reference a published version and track attempts per node. Register new migrations in `packages/database/src/options.ts`.
 
 Run `bun run test` with the PostgreSQL service running. Tests create and drop a randomly named database using the configured role, which needs permission to create databases. The default local Compose role has this permission.
 

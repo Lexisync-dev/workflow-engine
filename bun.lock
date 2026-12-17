@@ -19,6 +19,7 @@
         "@nestjs/platform-express": "^11",
         "@nestjs/typeorm": "^12.0.3",
         "@workflow/contracts": "workspace:*",
+        "@workflow/database": "workspace:*",
         "@workflow/engine": "workspace:*",
         "@workflow/fsm": "workspace:*",
         "@workflow/graph": "workspace:*",
@@ -55,6 +56,20 @@
       "dependencies": {
         "@workflow/types": "workspace:*",
         "zod": "4",
+      },
+    },
+    "packages/database": {
+      "name": "@workflow/database",
+      "dependencies": {
+        "@workflow/engine": "workspace:*",
+        "@workflow/fsm": "workspace:*",
+        "pg": "^8.23.1",
+        "reflect-metadata": "^0.2.2",
+        "typeorm": "^1.1.4",
+      },
+      "devDependencies": {
+        "@types/bun": "^1",
+        "@types/node": "^24",
       },
     },
     "packages/engine": {
@@ -268,6 +283,8 @@
     "@workflow/api": ["@workflow/api@workspace:apps/api"],
 
     "@workflow/contracts": ["@workflow/contracts@workspace:packages/contracts"],
+
+    "@workflow/database": ["@workflow/database@workspace:packages/database"],
 
     "@workflow/engine": ["@workflow/engine@workspace:packages/engine"],
 
