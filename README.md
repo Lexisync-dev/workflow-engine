@@ -54,6 +54,8 @@ Open the [playground](http://localhost:3000/playground). Try **Load example** fo
 
 The [history inspector](apps/api/src/modules/executions/queries/run-history.query.ts) reconstructs inputs from the immutable trigger settings and successful upstream outputs for the recorded version. Each incoming value shows its source node and port. Only active branches contribute to merges. Viewing history never re-executes handlers.
 
+Set **Value mode** to **Expression** on Set Field, Math or Condition to map incoming data with `{{ $json.total }}`, reference upstream outputs or insert the execution ID. See the [expression guide](packages/expressions/README.md) for a complete example.
+
 **Set field** adds or replaces a top-level property. **Condition** routes an object through one of two ports. **Merge** combines objects from active branches, with later inputs overwriting earlier fields. All nodes must be reachable from a single manual trigger.
 
 The [preview endpoint](apps/api/src/modules/executions/playground.controller.ts) accepts up to 40 nodes and 80 edges at `POST /playground/execute`. It validates the graph and runs only the built-in local handlers. Preview records are rolled back in PostgreSQL after execution.

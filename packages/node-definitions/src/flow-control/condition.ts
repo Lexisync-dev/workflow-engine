@@ -1,22 +1,39 @@
 import type { NodeDefinition } from "../core/node-definition";
-import { field, value } from "../core/node-property";
-import { checkJson, invalid, parse, validateField } from "../core/validation";
+import { field, value, valueMode } from "../core/node-property";
+import {
+  checkJson,
+  invalid,
+  isExpression,
+  parse,
+  validateField,
+} from "../core/validation";
 
 const options = { gte: "≥ At least", lt: "< Less than", equals: "= Equals" };
 export const conditionDefinition = {
   type: "condition",
   category: "flow-control",
-  properties: [field, { key: "operator", label: "Operation", options }, value],
+  properties: [
+    field,
+    { key: "operator", label: "Operation", options },
+    valueMode,
+    value,
+  ],
   version: 1,
   ports: ["yes", "no"],
   name: "Condition",
   color: "#118269",
-  defaults: { field: "total", operator: "gte", value: "150" },
+  defaults: {
+    valueMode: "fixed",
+    field: "total",
+    operator: "gte",
+    value: "150",
+  },
   hint: "Route data to Yes or No. Use numbers for range comparisons.",
   validate(config) {
     validateField(config);
     if (!Object.hasOwn(options, config.operator))
       invalid("Choose a comparison.");
+    if (isExpression(config)) return;
     const v = parse(config.value);
     checkJson(v);
     if (

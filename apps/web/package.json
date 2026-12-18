@@ -17,7 +17,8 @@
     "next": "^16",
     "react": "^19",
     "react-dom": "^19",
-    "@workflow/ui": "workspace:*"
+    "@workflow/ui": "workspace:*",
+    "@workflow/expressions": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24",

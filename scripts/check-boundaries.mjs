@@ -4,7 +4,7 @@ import ts from "typescript";
 import { dependencies, workspaces } from "./workspaces.mjs";
 
 const browserSafe = new Set(
-  ["types", "contracts", "graph", "node-definitions", "ui"].map(
+  ["types", "contracts", "graph", "node-definitions", "ui", "expressions"].map(
     (name) => `@workflow/${name}`,
   ),
 );
@@ -34,13 +34,14 @@ const allowed = {
   graph: [],
   fsm: ["types"],
   contracts: ["types", "node-definitions"],
-  "node-definitions": ["types"],
+  expressions: ["types"],
+  "node-definitions": ["types", "expressions"],
   engine: ["types", "graph", "fsm"],
-  nodes: ["types", "engine", "node-definitions"],
+  nodes: ["types", "engine", "node-definitions", "expressions"],
   database: ["types", "engine", "fsm", "config"],
   queue: ["logger", "observability", "types", "config"],
   ui: ["types"],
-  web: ["types", "contracts", "graph", "node-definitions", "ui"],
+  web: ["types", "contracts", "graph", "node-definitions", "ui", "expressions"],
   orchestrator: [
     "logger",
     "observability",

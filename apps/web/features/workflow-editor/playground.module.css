@@ -382,3 +382,15 @@
 .tile[data-status="cancelled"] {
   border-color: #d3883d;
 }
+
+.settings textarea[aria-invalid="true"] {
+  border-color: #be2f48;
+}
+.expressionHelp {
+  display: block;
+  line-height: 1.5;
+  color: var(--sub);
+}
+.settings label:has(textarea[aria-invalid="true"]) + .expressionHelp {
+  color: #be2f48;
+}

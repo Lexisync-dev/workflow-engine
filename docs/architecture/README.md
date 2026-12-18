@@ -17,6 +17,7 @@
 | Shared JSON values, node kinds and lifecycle types  | `@workflow/types`                                                   |
 | HTTP request validation and response shapes         | `@workflow/contracts`                                               |
 | Editor defaults, configuration validation and ports | `@workflow/node-definitions`                                        |
+| Expression syntax, validation and interpolation     | [`@workflow/expressions`](../../packages/expressions/README.md)     |
 | Node handlers and replay policy                     | `@workflow/nodes`                                                   |
 | Graph algorithms, legal transitions and scheduling  | `@workflow/graph`, `@workflow/fsm`, `@workflow/engine` respectively |
 | Execution deadlines, ownership and heartbeat        | `@workflow/orchestrator`                                            |
@@ -31,7 +32,7 @@ When adding a node, update its kind, definition, editor controls and server hand
 
 ## Package boundaries and checks
 
-Use public package entry points and declare direct dependencies with `workspace:*`. Applications may consume packages. Only [integration tests](../../tests/integration) may reach across application source directories. The web app can use types, contracts, graph, node definitions and UI components. Run `bun run check:boundaries` from the root to check imports and the workspace dependency graph.
+Use public package entry points and declare direct dependencies with `workspace:*`. Applications may consume packages. Only [integration tests](../../tests/integration) may reach across application source directories. The web app can use types, contracts, graph, expressions, node definitions and UI components. Run `bun run check:boundaries` from the root to check imports and the workspace dependency graph.
 
 Use the [local setup](../../README.md#local-development) to start PostgreSQL and Redis. Run `TEST_REDIS=1 bun run test` to include Redis integration tests. CI also checks formatting, types, Compose configuration and builds.
 

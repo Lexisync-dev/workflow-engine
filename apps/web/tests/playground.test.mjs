@@ -15,7 +15,12 @@ test("the playground sends named ports and settings without UI state", () => {
   expect(graph.nodes[1]).toEqual({
     id: "check",
     kind: "condition",
-    config: { field: "total", operator: "gte", value: "150" },
+    config: {
+      field: "total",
+      operator: "gte",
+      value: "150",
+      valueMode: "fixed",
+    },
   });
   expect(graph.edges.map((e) => e.sourcePort)).toEqual(["out", "yes", "no"]);
   const result = {
@@ -42,4 +47,17 @@ test("connections allow branching and merges while rejecting cycles and occupied
   nodes.push(tile("merge", "second", 0, 0));
   edges.push(wire("join", "second"));
   expect(link("second", "join")).toBe(false);
+});
+
+test("expression mode and template survive graph serialization", () => {
+  const { nodes, edges } = example(false);
+  const config = nodes[1].data.config;
+  config.valueMode = "expression";
+  config.value = "{{ $json.threshold }}";
+  expect(serialize(nodes, edges).nodes[1].config).toEqual({
+    field: "total",
+    operator: "gte",
+    valueMode: "expression",
+    value: "{{ $json.threshold }}",
+  });
 });

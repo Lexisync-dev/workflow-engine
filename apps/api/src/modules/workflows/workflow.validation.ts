@@ -8,6 +8,7 @@ import { DraftMetadataSchema } from "@workflow/contracts";
 import { DirectedGraph, GraphError } from "@workflow/graph";
 import {
   checkJson,
+  isExpression,
   parse,
   ports,
   ValidationError,
@@ -92,6 +93,12 @@ export function validateGraph(graph: PlaygroundGraph, draft = false) {
       })),
     );
     dag.topologicalSort();
+    if (!draft) {
+      for (const node of graph.nodes) {
+        if (node.config.valueMode === "expression")
+          validated(() => isExpression(node.config, dag.ancestors(node.id)));
+      }
+    }
     if (!draft && dag.roots().length !== 1)
       invalid("Connect every node to the manual trigger.");
   } catch (error) {

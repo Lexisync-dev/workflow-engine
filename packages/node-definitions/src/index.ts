@@ -4,6 +4,7 @@ export type { NodeProperty } from "./core/node-property";
 export * from "./core/registry";
 export {
   checkJson,
+  isExpression,
   object,
   parse,
   ValidationError,

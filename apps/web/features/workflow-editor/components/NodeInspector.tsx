@@ -4,6 +4,7 @@ import type { EditorState } from "../hooks/useWorkflow";
 import styles from "../playground.module.css";
 import { catalog } from "../utils/graph";
 import { ConnectionEditor } from "./ConnectionEditor";
+import { ExpressionField } from "./ExpressionField";
 
 export function NodeInspector({
   nodes,
@@ -56,37 +57,47 @@ export function NodeInspector({
               onChange={(e) => update("label", e.target.value)}
             />
           </label>
-          {properties.map(({ key, label, multiline, options }) => (
-            <label key={key} htmlFor={`config-${key}`}>
-              {label}
-              {options ? (
-                <select
-                  id={`config-${key}`}
-                  value={config[key]}
-                  onChange={(e) => update(key, e.target.value)}
-                >
-                  {Object.entries(options).map(([id, text]) => (
-                    <option key={id} value={id}>
-                      {text}
-                    </option>
-                  ))}
-                </select>
-              ) : multiline ? (
-                <textarea
-                  rows={5}
-                  id={`config-${key}`}
-                  value={config[key]}
-                  onChange={(e) => update(key, e.target.value)}
+          {properties.map(
+            ({ key, label: propertyLabel, multiline, options }) =>
+              key === "value" && config.valueMode === "expression" ? (
+                <ExpressionField
+                  key={key}
+                  {...{ nodes, edges, selected, config, update, label }}
                 />
               ) : (
-                <input
-                  id={`config-${key}`}
-                  value={config[key]}
-                  onChange={(e) => update(key, e.target.value)}
-                />
-              )}
-            </label>
-          ))}
+                <label key={key} htmlFor={`config-${key}`}>
+                  {propertyLabel}
+                  {options ? (
+                    <select
+                      id={`config-${key}`}
+                      value={
+                        config[key] ?? (key === "valueMode" ? "fixed" : "")
+                      }
+                      onChange={(e) => update(key, e.target.value)}
+                    >
+                      {Object.entries(options).map(([id, text]) => (
+                        <option key={id} value={id}>
+                          {text}
+                        </option>
+                      ))}
+                    </select>
+                  ) : multiline ? (
+                    <textarea
+                      rows={5}
+                      id={`config-${key}`}
+                      value={config[key]}
+                      onChange={(e) => update(key, e.target.value)}
+                    />
+                  ) : (
+                    <input
+                      id={`config-${key}`}
+                      value={config[key]}
+                      onChange={(e) => update(key, e.target.value)}
+                    />
+                  )}
+                </label>
+              ),
+          )}
           <ConnectionEditor
             {...{ nodes, edges, selected, kind, connect, label, removeEdge }}
           />{" "}

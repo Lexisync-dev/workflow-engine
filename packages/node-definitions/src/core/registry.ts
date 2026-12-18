@@ -27,6 +27,13 @@ export function validateNode(
     !Object.hasOwn(definitions, kind)
   )
     invalid("Invalid node ID or unsupported node type.");
+  // Versions saved before expression support always use literal values.
+  if (
+    "valueMode" in definitions[kind].defaults &&
+    object(config) &&
+    !Object.hasOwn(config, "valueMode")
+  )
+    config = { ...config, valueMode: "fixed" };
   if (
     !object(config) ||
     Object.keys(config).length !==

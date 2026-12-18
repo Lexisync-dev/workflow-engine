@@ -543,3 +543,44 @@ test("a retry restores upstream outputs and prioritizes the failed node over rea
   expect(calls).toEqual(["failed", "sibling", "join"]);
   expect(result.output).toEqual({ join: { out: 24 } });
 });
+
+test("restored ancestors are readable in isolation while skipped nodes and siblings stay hidden", async () => {
+  const { ExecutionPlan } = await import("../src/planning/execution-plan");
+  const plan = new ExecutionPlan(
+    [
+      node("root", [edge("left"), edge("right"), edge("skipped", "other")]),
+      node("left", [edge("end")]),
+      node("right"),
+      node("skipped", [edge("end")]),
+      node("end"),
+    ],
+    {
+      root: () => ({}),
+      left: () => ({}),
+      right: () => ({}),
+      skipped: () => ({}),
+      end: ({ getNodeOutput }) => {
+        const copy = getNodeOutput("root");
+        copy.out.id = 9;
+        return {
+          out: {
+            id: getNodeOutput("root").out.id,
+            sibling: getNodeOutput("right") ?? null,
+            skipped: getNodeOutput("skipped") ?? null,
+          },
+        };
+      },
+    },
+  );
+  const saved = new Map([
+    ["root", { out: { id: 1 } }],
+    ["left", { out: 2 }],
+    ["right", { out: 3 }],
+  ]);
+  const step = plan.schedule("run", {}, saved, "end").next();
+  expect(step.nodeKey).toBe("end");
+  expect(await step.invoke(1)).toEqual({
+    out: { id: 1, sibling: null, skipped: null },
+  });
+  expect(saved.get("root").out.id).toBe(1);
+});

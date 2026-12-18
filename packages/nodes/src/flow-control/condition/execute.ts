@@ -1,10 +1,10 @@
 import type { NodeExecutor } from "@workflow/engine";
-import { parse } from "@workflow/node-definitions";
-import { data } from "../../input";
+import { data, resolveValue } from "../../input";
 export const execute: NodeExecutor = (ctx) => {
   const item = data(ctx);
   const actual = item[String(ctx.config.field)];
-  const expected = parse(String(ctx.config.value));
+  const expected = resolveValue(ctx);
+  if (expected !== null && typeof expected === "object") throw new TypeError();
   const op = ctx.config.operator;
   if (
     op !== "equals" &&

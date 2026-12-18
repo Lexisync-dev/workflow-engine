@@ -28,9 +28,15 @@ function snapshot(result: Outputs): Outputs {
   );
 }
 
-export async function invokeNode(execute: NodeExecutor, context: NodeContext) {
+export async function invokeNode(
+  execute: NodeExecutor,
+  context: NodeContext,
+  getNodeOutput: NodeContext["getNodeOutput"],
+) {
   try {
-    return snapshot(await execute(structuredClone(context)));
+    return snapshot(
+      await execute({ ...structuredClone(context), getNodeOutput }),
+    );
   } catch {
     // Handler exceptions can include secrets. Never persist their contents.
     return undefined;
