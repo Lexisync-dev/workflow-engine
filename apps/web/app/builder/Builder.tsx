@@ -144,6 +144,8 @@ function Workspace({ compact, saved, fresh }: { compact: boolean } & Source) {
   const busy = pending !== null;
   const [version, setVersion] = useState<PlaygroundVersion | undefined>(saved);
   const run = useRun(saved?.runId);
+  const [showHistory, setShowHistory] = useState(false);
+  const [historyRevision, refreshHistory] = useState(0);
   const [dirty, setDirty] = useState(false);
   const palette = usePanel(),
     inspector = usePanel(),
@@ -243,6 +245,7 @@ function Workspace({ compact, saved, fresh }: { compact: boolean } & Source) {
         );
         return;
       }
+      setShowHistory(false);
       results.expand();
       if (action === "test") {
         run.track(null);
@@ -264,6 +267,7 @@ function Workspace({ compact, saved, fresh }: { compact: boolean } & Source) {
         return;
       }
       run.track(response.runId, !response.dispatched);
+      refreshHistory((n) => n + 1);
     } catch {
       toast.error(
         "Could not confirm the request. Reopen the workflow to check its status.",
@@ -355,7 +359,15 @@ function Workspace({ compact, saved, fresh }: { compact: boolean } & Source) {
         maxSize="60%"
       >
         <Results
+          key={historyRevision}
           workflowId={version?.id}
+          showHistory={showHistory}
+          panelOpen={results.open}
+          onHistoryChange={setShowHistory}
+          onFirstHistoryOpen={() => {
+            const panel = results.props.panelRef.current;
+            if (panel && panel.getSize().asPercentage < 42) panel.resize("50%");
+          }}
           result={run.result}
           error={run.error}
           busy={

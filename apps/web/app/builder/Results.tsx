@@ -7,12 +7,17 @@ import {
   TabsList,
   TabsTrigger,
 } from "@workflow/ui";
-import { ChevronDown, SquareTerminal } from "lucide-react";
+import { ChevronDown, History, RefreshCw, SquareTerminal } from "lucide-react";
+import { useState } from "react";
 import s from "./builder.module.css";
 import type { Tile } from "./graph";
 import { RunHistory } from "./RunHistory";
 export function Results({
   workflowId,
+  showHistory,
+  panelOpen,
+  onHistoryChange,
+  onFirstHistoryOpen,
   result,
   runId,
   refresh,
@@ -24,6 +29,10 @@ export function Results({
 }: {
   result?: PlaygroundResult;
   workflowId?: string;
+  showHistory: boolean;
+  panelOpen: boolean;
+  onHistoryChange: (value: boolean) => void;
+  onFirstHistoryOpen: () => void;
   runId?: string | null;
   refresh?: () => void;
   retry?: () => void;
@@ -32,14 +41,46 @@ export function Results({
   close: () => void;
   nodes: Tile[];
 }) {
+  const [historyKey, setHistoryKey] = useState(showHistory ? 1 : 0);
   return (
-    <section className={s.results} aria-label="Execution results">
+    <Tabs
+      className={s.results}
+      value={showHistory ? "history" : "results"}
+      onValueChange={(value) => {
+        const history = value === "history";
+        if (history && !historyKey) {
+          setHistoryKey(1);
+          onFirstHistoryOpen();
+        }
+        onHistoryChange(history);
+      }}
+    >
       <div className={s.heading}>
-        <h2>
-          <SquareTerminal size={18} />
-          Execution results
-        </h2>
-        {workflowId && <RunHistory workflowId={workflowId} />}
+        <TabsList
+          variant="line"
+          aria-label="Execution views"
+          className={s.views}
+        >
+          <TabsTrigger value="results">
+            <SquareTerminal />
+            Execution results
+          </TabsTrigger>
+          <TabsTrigger value="history">
+            <History />
+            History
+          </TabsTrigger>
+        </TabsList>
+        {showHistory && workflowId && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Refresh history"
+            title="Refresh history"
+            onClick={() => setHistoryKey((n) => n + 1)}
+          >
+            <RefreshCw />
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="icon-sm"
@@ -49,7 +90,12 @@ export function Results({
           <ChevronDown />
         </Button>
       </div>
-      <div className={s.body} aria-live="polite">
+      <TabsContent
+        forceMount
+        value="results"
+        className={s.body}
+        aria-live="polite"
+      >
         {busy ? (
           <div className={s.empty}>
             <Spinner />
@@ -131,7 +177,22 @@ export function Results({
             </span>
           </div>
         )}
-      </div>
-    </section>
+      </TabsContent>
+      <TabsContent forceMount value="history" className={s.history}>
+        {!workflowId ? (
+          <div className={s.empty}>
+            Save this workflow to start tracking worker runs.
+          </div>
+        ) : (
+          historyKey > 0 && (
+            <RunHistory
+              key={historyKey}
+              workflowId={workflowId}
+              active={showHistory && panelOpen}
+            />
+          )
+        )}
+      </TabsContent>
+    </Tabs>
   );
 }

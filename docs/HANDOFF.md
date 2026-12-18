@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-18.** The execution history UI is in the working tree on `rebuild-frontend` after `1544cab`. The old workflow screens are available at `ff5e1d5`.
+**Snapshot taken 2026-12-18.** The inline history tab is in the working tree on `rebuild-frontend` after `442d281`. The old workflow screens are available at `ff5e1d5`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-The [Next.js web workspace](../apps/web) has a [home page](../apps/web/app/page.tsx) and a searchable [design system gallery](../apps/web/app/design-system) with 52 examples at `/design-system`. The [builder](../apps/web/app/builder) at `/builder` opens an order-routing example or the last manually saved browser draft. Resize or collapse the palette, inspector and results. At 920px and below the side panels become sheets. Test workflow uses a temporary API preview with the caller’s credentials. Save persists to PostgreSQL. Publish freezes the saved revision and Run dispatches its version to the queue. The folder menu opens saved workflows or a new graph. Reloading `/builder?workflow=<id>` loads the current version and its latest worker result. Open **Execution results → History** to view older runs across all published versions. Select a run and expand a node to inspect incoming values and attempts. Active selections refresh every two seconds.
+The [Next.js web workspace](../apps/web) has a [home page](../apps/web/app/page.tsx) and a searchable [design system gallery](../apps/web/app/design-system) with 52 examples at `/design-system`. The [builder](../apps/web/app/builder) at `/builder` opens an order-routing example or the last manually saved browser draft. Resize or collapse the palette, inspector and results. At 920px and below the side panels become sheets. Test workflow uses a temporary API preview with the caller’s credentials. Save persists to PostgreSQL. Publish freezes the saved revision and Run dispatches its version to the queue. The folder menu opens saved workflows or a new graph. Reloading `/builder?workflow=<id>` loads the current version and its latest worker result. Open the **History** tab next to **Execution results** to view older runs across all published versions. Select a run and expand a node to inspect incoming values and attempts. Active selections refresh every two seconds while History is visible. Switching tabs keeps the selected run and expanded node. Starting a test or run switches to Execution results.
 
 Four branches were renamed locally and on GitHub without changing their tips. Their current names are `restructure-codebase`, `workflow-execution-engine`, `workflow-expressions` and `workflow-run-transition-history`. Use descriptive kebab-case names for new branches and follow the branch rule in [AGENTS.md](../AGENTS.md).
 
@@ -33,11 +33,11 @@ Never stage these incidentally. No application secrets or environment values are
 
 ## Verification
 
-Web type checking, production build, lint, workspace boundaries and 15 web tests passed. The local Podman API returned five saved demo runs. Read-only checks with the builder actions verified cursor navigation, routed values, outputs and skipped branches across versions 1 and 2 of Order routing · Worker demo. Browser interaction checks were unavailable. The separate preview uses port 3024. The running Podman web image still needs a rebuild for History.
+Web type checking, production build, lint, workspace boundaries and 15 web tests passed. The local Podman API returned five saved demo runs. Read-only checks with the builder actions verified cursor navigation, routed values, outputs and skipped branches across versions 1 and 2 of Order routing · Worker demo. Browser interaction checks were unavailable. The separate tabs preview uses port 3025. The running Podman web image still needs a rebuild for History.
 
 ## First next action
 
-Open the worker demo in a browser, compare the two versions in History and confirm closing it leaves the edited canvas unchanged. Verify mobile sheets and the gallery on both themes. Reuse the [UI kit](../packages/ui/README.md) and consult the [API contracts](ARCHITECTURE.md#http-contracts). Restore feature-specific dependencies only as needed. The server still uses the `/playground` API prefix. The former browser code is available in Git at `ff5e1d5`.
+Open the worker demo in a browser, compare the two versions in History and switch to Execution results and back to confirm the run and node selection persist. Verify mobile sheets and the gallery on both themes. Reuse the [UI kit](../packages/ui/README.md) and consult the [API contracts](ARCHITECTURE.md#http-contracts). Restore feature-specific dependencies only as needed. The server still uses the `/playground` API prefix. The former browser code is available in Git at `ff5e1d5`.
 
 ## Refresh this file at the next stopping point
 

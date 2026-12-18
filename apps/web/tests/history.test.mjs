@@ -37,11 +37,27 @@ function inspect(overrides) {
   );
 }
 
-test("history is available for saved workflows even without a latest result", () => {
-  const render = (workflowId) =>
-    renderToStaticMarkup(createElement(Results, { workflowId, nodes: [] }));
-  expect(render("saved")).toContain('aria-label="Execution history"');
-  expect(render(undefined)).not.toContain('aria-label="Execution history"');
+test("results and history are sibling tabs with no dialog trigger", () => {
+  const render = (workflowId, showHistory) =>
+    renderToStaticMarkup(
+      createElement(Results, {
+        workflowId,
+        showHistory,
+        panelOpen: true,
+        nodes: [],
+      }),
+    );
+  const results = render("saved", false);
+  expect(results.match(/role="tab"/g)).toHaveLength(2);
+  expect(results).toContain("Execution results");
+  expect(results).toContain("History");
+  expect(results).not.toContain('aria-haspopup="dialog"');
+  expect(results).not.toContain('aria-label="Workflow runs"');
+  const history = render("saved", true);
+  expect(history).toContain('aria-label="Workflow runs"');
+  expect(history).toContain('aria-label="Refresh history"');
+  expect(history).not.toContain('role="dialog"');
+  expect(render(undefined, true)).toContain("Save this workflow");
 });
 
 test("history renders historical input sources, distinct attempts, output and reuse", () => {

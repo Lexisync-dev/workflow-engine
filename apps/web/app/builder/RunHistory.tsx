@@ -1,15 +1,6 @@
 import type { RunDetail, RunPage, RunSummary } from "@workflow/contracts";
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-  Spinner,
-  StatusBadge,
-} from "@workflow/ui";
-import { ChevronDown, History, RefreshCw } from "lucide-react";
+import { Button, Spinner, StatusBadge } from "@workflow/ui";
+import { ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { inspectRun, runHistory } from "./actions";
 import s from "./history.module.css";
@@ -26,46 +17,13 @@ function duration(start: string, end: string) {
   return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(2)} s`;
 }
 
-export function RunHistory({ workflowId }: { workflowId: string }) {
-  const [revision, refresh] = useState(0);
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-label="Execution history"
-          title="Execution history"
-        >
-          <History />
-          <span className="hidden sm:inline">History</span>
-        </Button>
-      </DialogTrigger>
-      <DialogContent className={s.dialog}>
-        <header className={s.header}>
-          <div>
-            <DialogTitle>Execution history</DialogTitle>
-            <DialogDescription>
-              Worker runs across all published versions
-            </DialogDescription>
-          </div>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="Refresh history"
-            title="Refresh history"
-            onClick={() => refresh((n) => n + 1)}
-          >
-            <RefreshCw />
-          </Button>
-        </header>
-        <RunList key={revision} workflowId={workflowId} />
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function RunList({ workflowId }: { workflowId: string }) {
+export function RunHistory({
+  workflowId,
+  active,
+}: {
+  workflowId: string;
+  active: boolean;
+}) {
   const [page, setPage] = useState<RunPage>({ runs: [], next: null });
   const [query, load] = useState<{ before?: string }>({});
   const [selected, select] = useState<string>();
@@ -172,6 +130,7 @@ function RunList({ workflowId }: { workflowId: string }) {
       {selected && (
         <SelectedRun
           key={selected}
+          active={active}
           workflowId={workflowId}
           runId={selected}
           update={update}
@@ -182,17 +141,20 @@ function RunList({ workflowId }: { workflowId: string }) {
 }
 
 function SelectedRun({
+  active,
   workflowId,
   runId,
   update,
 }: {
   workflowId: string;
   runId: string;
+  active: boolean;
   update: (run: RunSummary) => void;
 }) {
   const [detail, setDetail] = useState<RunDetail>();
   const [error, setError] = useState("");
   useEffect(() => {
+    if (!active) return;
     let closed = false;
     let timer: ReturnType<typeof setTimeout>;
     async function fetchDetail() {
@@ -203,6 +165,7 @@ function SelectedRun({
           setError(response.error);
           return;
         }
+        setError("");
         setDetail(response);
         update(response);
         if (response.status === "queued" || response.status === "running")
@@ -217,7 +180,7 @@ function SelectedRun({
       closed = true;
       clearTimeout(timer);
     };
-  }, [workflowId, runId, update]);
+  }, [active, workflowId, runId, update]);
   if (error)
     return (
       <p className={s.message} role="alert">
