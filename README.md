@@ -117,6 +117,8 @@ Queue mode requires manual redispatch for queued rows that never reached Redis. 
 
 ## Visualize executions
 
+Open **History** in the playground and select a run. The **Logs** and **Traces** views show that run’s events and span timings. **Full trace** opens the Grafana waterfall with correlated logs.
+
 Compose starts the OpenTelemetry Collector, Loki, Prometheus, Tempo and Grafana. Open [Workflow executions](http://localhost:3002/d/workflow-executions/workflow-executions), paste a run ID from playground history and select a trace ID to see its waterfall and correlated logs. Read the [local observability guide](packages/observability/README.md) for retention, settings and checks. Grafana is a loopback-only anonymous viewer on `GRAFANA_PORT` (default 3002).
 
 ## Run with rootless Podman on Linux

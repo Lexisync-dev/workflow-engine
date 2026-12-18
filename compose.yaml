@@ -121,6 +121,9 @@ services:
       start_period: 5s
     environment:
       API_URL: http://api:3001
+      GRAFANA_INTERNAL_URL: http://grafana:3000
+      GRAFANA_PORT: ${GRAFANA_PORT:-3002}
+      GRAFANA_PUBLIC_URL: ${GRAFANA_PUBLIC_URL:-}
       WORKFLOW_ENV: ${WORKFLOW_ENV:-local}
     depends_on:
       api:

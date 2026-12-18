@@ -1,5 +1,13 @@
 # @workflow/observability
 
+## Playground execution history
+
+Select a saved workflow and open **History**. Switch between **Nodes**, **Logs** and **Traces**. Selecting another run keeps the current view. The web server checks access with the workflow API and queries Grafana on demand using the persisted run ID and timestamps. Polling runs every five seconds during execution and for the first 30 seconds after completion. Use **Refresh telemetry** for delayed exports.
+
+**Logs** shows up to 200 recent structured events tagged with the run ID. **Traces** shows up to 20 matching traces and 100 spans per trace. **Full trace** includes parent HTTP spans and other context that may lack the run ID. Empty results are normal for runs created before collection, expired data and some cancellations. The node inspector works independently of Grafana.
+
+Compose uses `GRAFANA_INTERNAL_URL=http://grafana:3000` for server requests. Browser links use `GRAFANA_PUBLIC_URL` or default to localhost on `GRAFANA_PORT`. For a host web process, set these variables in the process environment if Grafana is elsewhere. Use the bundled read-only Grafana instance or a compatible deployment with the same data source UIDs and dashboards. API credentials are never forwarded to Grafana.
+
 ## Local dashboard
 
 Run `bun run podman:up` at the repository root. The [Compose configuration](../../compose.yaml) automatically starts and connects the API and worker to the [Collector](../../infrastructure/observability/collector.yaml). The app logs JSON to stdout and exports the same filtered records over OTLP. No container socket or host log directory is mounted.

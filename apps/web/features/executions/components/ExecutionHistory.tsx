@@ -1,6 +1,6 @@
 import type { PlaygroundEntry } from "@workflow/contracts";
 import { History, RefreshCw, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import styles from "../history.module.css";
 import { useExecutionHistory } from "../hooks/useExecutionHistory";
 import { ExecutionDetails } from "./ExecutionDetails";
@@ -14,6 +14,7 @@ export function ExecutionHistory({
   close: () => void;
   onNewRun: (id: string, version: number) => void;
 }) {
+  const [view, setView] = useState<"Nodes" | "Logs" | "Traces">("Nodes");
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     dialog.current?.showModal();
@@ -86,6 +87,9 @@ export function ExecutionHistory({
             <ExecutionDetails
               key={id}
               run={detail}
+              workflowId={workflow.id}
+              view={view}
+              setView={setView}
               retry={() => void start("retry")}
               rerun={(text) => void start("rerun", text)}
               cancel={cancel}

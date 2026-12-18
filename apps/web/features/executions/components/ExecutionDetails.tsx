@@ -1,20 +1,27 @@
 import type { RunDetail } from "@workflow/contracts";
-import { Play } from "lucide-react";
+import { Boxes, ChartGantt, Logs, Play } from "lucide-react";
 import { useState } from "react";
 import { catalog } from "../../../lib/node-catalog";
 import styles from "../history.module.css";
 import { ExecutionActions } from "./ExecutionActions";
 import { NodeExecutionDetails } from "./NodeExecutionDetails";
 import { RerunForm } from "./RerunForm";
+import { RunTelemetryPanel } from "./RunTelemetryPanel";
 import { duration, Status, timestamp } from "./run-format";
 export function ExecutionDetails({
   run,
+  workflowId,
+  view,
+  setView,
   retry,
   rerun,
   cancel,
   busy,
 }: {
   run: RunDetail;
+  workflowId: string;
+  view: "Nodes" | "Logs" | "Traces";
+  setView: (view: "Nodes" | "Logs" | "Traces") => void;
   retry: () => void;
   rerun: (text?: string) => void;
   cancel: () => void;
@@ -72,35 +79,60 @@ export function ExecutionDetails({
         )}
         {run.errorMessage && <p role="alert">{run.errorMessage}</p>}
         <ExecutionActions {...{ run, cancel, retry, busy }} />
-      </div>
-      <div className={styles.nodes}>
-        <h4>Nodes</h4>
-        {run.nodes.map((n) => {
-          const { icon: Icon, color } = catalog[n.kind];
-          const status =
-            n.attempts.at(-1)?.status ??
-            (!run.finishedAt
-              ? "waiting"
-              : run.status === "succeeded"
-                ? "skipped"
-                : "not run");
-          return (
+        <fieldset className={styles.views} aria-label="Run details">
+          {(
+            [
+              ["Nodes", Boxes],
+              ["Logs", Logs],
+              ["Traces", ChartGantt],
+            ] as const
+          ).map(([label, Icon]) => (
             <button
-              key={n.id}
               type="button"
-              aria-pressed={node?.id === n.id}
-              onClick={() => select(n.id)}
+              key={label}
+              aria-pressed={view === label}
+              onClick={() => setView(label)}
             >
-              <Icon size={17} color={color} />
-              <span>
-                {n.label || n.id}
-                <Status status={n.reusedFrom ? "reused" : status} />
-              </span>
+              <Icon size={15} />
+              {label}
             </button>
-          );
-        })}
+          ))}
+        </fieldset>
       </div>
-      {node && <NodeExecutionDetails key={node.id} node={node} run={run} />}
+      {view === "Nodes" ? (
+        <>
+          <div className={styles.nodes}>
+            <h4>Nodes</h4>
+            {run.nodes.map((n) => {
+              const { icon: Icon, color } = catalog[n.kind];
+              const status =
+                n.attempts.at(-1)?.status ??
+                (!run.finishedAt
+                  ? "waiting"
+                  : run.status === "succeeded"
+                    ? "skipped"
+                    : "not run");
+              return (
+                <button
+                  key={n.id}
+                  type="button"
+                  aria-pressed={node?.id === n.id}
+                  onClick={() => select(n.id)}
+                >
+                  <Icon size={17} color={color} />
+                  <span>
+                    {n.label || n.id}
+                    <Status status={n.reusedFrom ? "reused" : status} />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {node && <NodeExecutionDetails key={node.id} node={node} run={run} />}
+        </>
+      ) : (
+        <RunTelemetryPanel workflowId={workflowId} run={run} view={view} />
+      )}
     </div>
   );
 }

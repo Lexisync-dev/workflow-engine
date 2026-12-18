@@ -4,7 +4,6 @@ const runId = process.argv[2];
 if (runId && !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(runId))
   throw Error("Expected a full run UUID.");
 const grafana = new URL(
-  // biome-ignore lint/suspicious/noUndeclaredEnvVars: Standalone Bun check reads the Compose port outside Turbo.
   `http://127.0.0.1:${Number(process.env.GRAFANA_PORT || 3002)}`,
 );
 async function get(path, params = {}) {
