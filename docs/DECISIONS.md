@@ -41,3 +41,7 @@ These accepted decisions summarize implemented behavior or explicit project dire
 ## D10 · Operational scope
 
 **Accepted project direction.** Rootless Podman is the normal local workflow. Keep Compose usable under Docker for CI. Preserve named volumes and back up before database changes. Rebuild on source changes and use access-mode scripts for configuration-only switches. New scaling infrastructure, search engines and broad caching were explicitly deferred. Preserve existing worker reliability features. The [scaling notes](../apps/api/docs/scaling.md) and [node search proposal](../apps/api/docs/node-search.md) are plans.
+
+## D11 · Workflow library and creation
+
+Use shadcn/ui primitives in `@workflow/ui` with Material Design 3 styling in the web app. Scope Tailwind utilities to the new UI and omit its global reset to preserve canvas styles. Keep library filtering client-side while the API returns only names and IDs. Give every new workflow its own browser draft so the existing scratch workflow stays recoverable. Explicit Save remains the first server write.

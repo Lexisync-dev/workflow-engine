@@ -54,7 +54,7 @@ export function WorkflowCanvas({
     <div className={styles.canvas}>
       <div className={styles.toolbar}>
         {direct ? (
-          <Link href="/playground">Open playground</Link>
+          <Link href="/workflows">Workflows</Link>
         ) : (
           <>
             {" "}

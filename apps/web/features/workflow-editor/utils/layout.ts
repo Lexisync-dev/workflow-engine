@@ -50,3 +50,48 @@ export function example(vertical: boolean): Draft {
     ],
   };
 }
+
+import { type Template, templates } from "./drafts";
+
+export function starter(vertical: boolean, template?: Template) {
+  if (!template) return { nodes: [], edges: [] };
+  const name = templates[template];
+  if (template === "orders") return { name, ...example(vertical) };
+  const totals = template === "totals";
+  const input = tile(
+    "manual",
+    "input",
+    0,
+    0,
+    totals ? "Order received" : "Customer received",
+  );
+  input.data.config.json = JSON.stringify(
+    totals ? { total: 45, quantity: 3 } : { customer: { name: "Sam" } },
+    null,
+    2,
+  );
+  const transform = tile(
+    totals ? "math" : "set",
+    "transform",
+    vertical ? 0 : 280,
+    vertical ? 160 : 0,
+    totals ? "Multiply by quantity" : "Set display name",
+  );
+  transform.data.config = {
+    ...transform.data.config,
+    field: totals ? "total" : "displayName",
+    valueMode: "expression",
+    value: totals ? "{{ $json.quantity }}" : "{{ $json.customer.name }}",
+  };
+  const output = tile(
+    "output",
+    "result",
+    vertical ? 0 : 560,
+    vertical ? 320 : 0,
+  );
+  return {
+    name,
+    nodes: [input, transform, output],
+    edges: [wire(input.id, transform.id), wire(transform.id, output.id)],
+  };
+}

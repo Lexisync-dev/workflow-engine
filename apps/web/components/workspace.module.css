@@ -1,0 +1,152 @@
+.shell {
+  background: var(--surface);
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  padding: 0 16px 16px 0;
+}
+.top {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 80px;
+  color: var(--sub);
+}
+.brand,
+.actions,
+.brand a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.brand {
+  width: 220px;
+  padding-left: 16px;
+}
+.brand a {
+  font-size: 23px;
+  letter-spacing: -0.6px;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 500;
+  gap: 9px;
+}
+.search {
+  flex: 1;
+  max-width: 660px;
+}
+.actions {
+  margin-left: auto;
+  padding-right: 10px;
+  gap: 18px;
+}
+.avatar {
+  border-radius: 50%;
+  background: #d9ccff;
+  color: #46258a;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  font-weight: 500;
+}
+.rail {
+  padding: 18px 14px;
+}
+.rail a {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  color: #414753;
+  font-weight: 500;
+  min-height: 52px;
+  border-radius: 40px;
+  text-decoration: none;
+  padding: 0 20px;
+}
+.rail a:hover {
+  background: var(--surface-container);
+}
+.rail a[aria-current] {
+  background: var(--color-secondary);
+  color: var(--color-secondary-foreground);
+}
+.rail span {
+  margin-left: auto;
+  font-size: 13px;
+}
+.panel {
+  height: auto;
+  background: white;
+  border-radius: 26px;
+  padding: 30px clamp(24px, 3vw, 54px);
+  min-width: 0;
+}
+.shell[data-expanded="false"] {
+  grid-template-columns: 1fr;
+  padding-left: 16px;
+}
+@media (max-width: 960px) {
+  .shell {
+    display: flex;
+    flex-direction: column;
+    padding: 0 12px 12px;
+  }
+  .brand {
+    padding: 0;
+    width: auto;
+  }
+  .actions {
+    padding: 0;
+  }
+  .rail {
+    display: flex;
+    padding: 0 0 14px;
+    gap: 6px;
+  }
+  .rail[hidden] {
+    display: none;
+  }
+  .rail a {
+    min-height: 42px;
+    gap: 8px;
+    padding: 0 14px;
+  }
+  .panel {
+    flex: 1;
+  }
+}
+@media (max-width: 640px) {
+  .shell,
+  .shell[data-expanded="false"] {
+    padding: 0 0 8px;
+  }
+  .top {
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .search {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .rail {
+    padding: 0 10px 12px;
+    overflow: auto;
+  }
+  .rail a {
+    white-space: nowrap;
+    font-size: 13px;
+    padding: 0 11px;
+    gap: 6px;
+  }
+  .rail svg {
+    width: 17px;
+  }
+  .panel {
+    padding: 20px 16px;
+  }
+}

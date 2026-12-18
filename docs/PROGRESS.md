@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-18 at `e0f3215`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Frontend phase 1 · 2026-12-18
+
+On `frontend-workflow-library` based on `b748162`, the [library](../apps/web/features/workflow-library) includes URL search and sorting, list and grid views, browser-local stars and draft recovery, execution links, three quick starts and loading, empty and retry states. [New workflow](../apps/web/app/workflows/new/page.tsx) starts blank and switches to a saved workflow URL on first successful save. The editor redesign is pending.
+
 ## Delivered milestones
 
 | History                                                      | Shipped in the repository                                                                                                                                                                                                                    |

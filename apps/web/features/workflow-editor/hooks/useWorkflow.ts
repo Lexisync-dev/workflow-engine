@@ -16,6 +16,12 @@ import { useExecution } from "../../executions/hooks/useExecution";
 import { library, openWorkflow, publishDraft, saveDraft } from "../actions";
 import { initialSession, sessionReducer } from "../store/editor.store";
 import {
+  type Creation,
+  type LocalDraft,
+  readDraft,
+  storageKey,
+} from "../utils/drafts";
+import {
   catalog,
   example,
   serialize,
@@ -23,12 +29,18 @@ import {
   tile,
   wire,
 } from "../utils/graph";
-import { type LocalDraft, storageKey, useAutoSave } from "./useAutoSave";
+import { starter } from "../utils/layout";
+import { useAutoSave } from "./useAutoSave";
 import { useConnections } from "./useConnections";
 export const fitOptions = { padding: "7%" as const, maxZoom: 1.12 };
-export function useWorkflow(initial?: SavedPlayground, showHistory = false) {
+export function useWorkflow(
+  initial?: SavedPlayground,
+  showHistory = false,
+  creation?: Creation,
+) {
   const router = useRouter();
-  const draftKey = initial ? `${storageKey}:${initial.id}` : storageKey;
+  const draftKey =
+    creation?.key ?? (initial ? `${storageKey}:${initial.id}` : storageKey);
   const flow = useReactFlow<Tile>();
   const [nodes, setNodes, onNodesChange] = useNodesState<Tile>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
@@ -59,20 +71,19 @@ export function useWorkflow(initial?: SavedPlayground, showHistory = false) {
     media.addEventListener("change", sync);
     let draft: LocalDraft = initial
       ? fromSaved(initial)
-      : example(media.matches);
-    try {
-      const text = localStorage.getItem(draftKey);
-      if (text) {
-        const value = JSON.parse(text) as LocalDraft;
+      : creation
+        ? (creation.restored ?? starter(media.matches, creation.template))
+        : example(media.matches);
+    if (!creation) {
+      try {
+        const value = readDraft(localStorage.getItem(draftKey));
         if (
-          (!initial || (value.version?.id === initial.id && value.dirty)) &&
-          Array.isArray(value.nodes) &&
-          Array.isArray(value.edges) &&
-          value.nodes.every((n) => Object.hasOwn(catalog, n.data.kind))
+          value &&
+          (!initial || (value.version?.id === initial.id && value.dirty))
         )
           draft = value;
-      }
-    } catch {}
+      } catch {}
+    }
     dispatch({ type: "restore", draft });
     void library()
       .then((items) => {
@@ -85,7 +96,7 @@ export function useWorkflow(initial?: SavedPlayground, showHistory = false) {
     select(draft.nodes[0]?.id ?? "");
     setReady(true);
     return () => media.removeEventListener("change", sync);
-  }, [setNodes, setEdges, initial, draftKey]);
+  }, [setNodes, setEdges, initial, draftKey, creation]);
 
   const saved = useAutoSave({
     draftKey,
@@ -192,7 +203,7 @@ export function useWorkflow(initial?: SavedPlayground, showHistory = false) {
         ))
     )
       return;
-    if (initial && initial.id !== id) {
+    if (creation || (initial && initial.id !== id)) {
       router.push(`/workflows/${id}`);
       return;
     }
@@ -230,6 +241,15 @@ export function useWorkflow(initial?: SavedPlayground, showHistory = false) {
       return;
     }
     dispatch({ type: "saved", version: response });
+    if (creation) {
+      try {
+        localStorage.removeItem(draftKey);
+      } catch {
+        /* A successful server save still takes precedence. */
+      }
+      router.replace(`/workflows/${response.id}`);
+      return;
+    }
     setEntries((prev) => [
       { id: response.id, name: response.name },
       ...prev.filter((e) => e.id !== response.id),
@@ -348,7 +368,7 @@ export function useWorkflow(initial?: SavedPlayground, showHistory = false) {
     kind,
     config,
     runId,
-    direct: !!initial,
+    direct: !!initial || !!creation,
     trackRun: (id: string, versionNo: number) => {
       if (!dirty && version?.published && version.versionNo === versionNo)
         setError("");

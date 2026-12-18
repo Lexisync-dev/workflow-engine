@@ -1,6 +1,6 @@
 # Development roadmap
 
-Baseline `e0f3215`. The original restructuring and initial expressions package are merged. See [progress](PROGRESS.md) for existing functionality and [decisions](DECISIONS.md) for constraints. This is a prioritized proposal, not an instruction to build every package or start a deployment. No next implementation has been assigned. Follow the next user request first.
+Baseline `e0f3215`. The original restructuring and initial expressions package are merged. See [progress](PROGRESS.md) for existing functionality and [decisions](DECISIONS.md) for constraints. This is a prioritized proposal, not an instruction to build every package or start a deployment. The next frontend milestone is the [phase 2 builder](FRONTEND_PLAN.md#next-implementation-task). Phase 1 is implemented on the library branch. The sections below track the remaining platform work.
 
 ## 1. Finish the expression editing experience
 

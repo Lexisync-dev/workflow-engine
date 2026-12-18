@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-18.** Last verified application revision `e0f3215` on `main`, merge of GitHub PR #5. The feature branch is now named `workflow-expressions`. The feature commit was `9491a6b`. Local main and its remote-tracking ref matched after the pull. These are historical facts. Check the checkout before acting.
+**Snapshot taken 2026-12-18.** Phase 1 is on `frontend-workflow-library`, based on `b748162`. The previous application revision was `e0f3215`. Check the current branch and status before editing.
 
 ## Resume in five minutes
 
@@ -18,18 +18,25 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-**Development stopped after the expressions feature merged and main was updated.** The previous feature branch was already pushed and merged. Do not push it again or open another PR for that work. This documentation pass added the seven project memory files. No application, infrastructure, dependency or migration changes were made. No feature implementation is in progress.
+[Frontend phase 1](FRONTEND_PLAN.md) is implemented locally. The new library, quick starts and blank creation route reuse the existing API and editor. The design direction is Material 3 with shadcn/ui.
 
 Four branches were renamed locally and on GitHub without changing their tips. Their current names are `restructure-codebase`, `workflow-execution-engine`, `workflow-expressions` and `workflow-run-transition-history`. Use descriptive kebab-case names for new branches and follow the branch rule in [AGENTS.md](../AGENTS.md).
 
-Two pre-existing working-tree changes were present before the documentation pass.
+Three unrelated local changes were present during frontend planning.
+
+- `Phases.md` is an untracked platform checklist. It predates the current status of expressions and is separate from frontend delivery phases. Preserve it.
 
 - `apps/api/reminder.md` was deleted locally but still tracked at the baseline. Its earlier reliability checklist is available via Git history. Leave the deletion alone.
 - `future.md` was an untracked user note. It raises a possible V8-based expression backend and a separate browser-preview question. It may be absent on a fresh clone. The substance is preserved in [the roadmap](ROADMAP.md#1-finish-the-expression-editing-experience). Leave the file alone.
 
 Never stage these incidentally. No application secrets or environment values are required to read this handoff. Do not copy a populated environment between machines. A new checkout needs its own local configuration.
 
-## Last working environment and evidence
+## Phase 1 verification
+
+- All 11 web tests passed with local sockets enabled. Sandbox restrictions prevented three Bun mock servers from listening on the first attempt. All 19 workspace type checks passed, including 17 cache hits. Boundary checks, targeted Biome checks and the Next production build passed.
+- Browser checks covered desktop and mobile library views, search, blank creation, manual trigger, reload, first save, library refresh and switching to a different saved workflow. One unpublished local draft named `Library smoke test` was created. No live worker execution was needed. Legacy recovery was covered with test fixtures. The subsequent local Podman rebuild started all ten services. The library and creation routes returned HTTP 200, and execution links matched all six workflows returned by the API.
+
+## Earlier environment and evidence
 
 - The local Podman stack was rebuilt with the expression changes before merging. A read-only check at handoff found all ten services running. API, web, Grafana, PostgreSQL and Redis reported healthy. The API's local OpenAPI route responded. This does not guarantee future service health. Check `bun run podman:ps` first. Use `bun run podman:up` when a rebuild is wanted. Mode-switch commands reuse old images.
 - PostgreSQL catalog inspection showed 11 app tables, TypeORM tracking tables and all 7 registered migrations. OpenAPI exposed 15 paths and 17 operations. See [the schema](ARCHITECTURE.md#postgresql-schema) and [HTTP contracts](ARCHITECTURE.md#http-contracts).
@@ -43,7 +50,7 @@ bun test packages/expressions/tests packages/engine/tests apps/web/tests/playgro
 
 ## First next action
 
-No outstanding user-approved implementation is pending. If asked to continue with expressions, start with the [quoted-key defect](PROGRESS.md#reproduced-at-this-baseline). Add a failing test for a key containing two closing braces, fix or explicitly constrain tokenization, then check the editor's first-insertion behavior. Discuss the required language and isolation guarantees before replacing the evaluator. If the user instead wants the next platform capability, start with the [credential and HTTP integration design](ROADMAP.md#2-make-external-integrations-possible). Scaling remains deferred.
+Start [phase 2](FRONTEND_PLAN.md#next-implementation-task) with the editor action bar and version state. Preserve local recovery, published-version safety and existing API routes.
 
 ## Refresh this file at the next stopping point
 

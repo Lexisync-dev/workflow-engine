@@ -1,4 +1,10 @@
 {
+  "overrides": [
+    {
+      "includes": ["apps/web/app/material.css"],
+      "css": { "parser": { "tailwindDirectives": true } }
+    }
+  ],
   "javascript": { "parser": { "unsafeParameterDecoratorsEnabled": true } },
   "files": {
     "includes": [

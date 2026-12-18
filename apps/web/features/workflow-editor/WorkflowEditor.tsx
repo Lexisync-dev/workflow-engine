@@ -1,7 +1,13 @@
 "use client";
 import type { SavedPlayground } from "@workflow/contracts";
 
-type EditorProps = { initial?: SavedPlayground; showHistory?: boolean };
+import type { Creation } from "./utils/drafts";
+
+type EditorProps = {
+  creation?: Creation;
+  initial?: SavedPlayground;
+  showHistory?: boolean;
+};
 
 import { ReactFlowProvider } from "@xyflow/react";
 import { ExecutionHistory } from "../executions/components/ExecutionHistory";
@@ -18,8 +24,8 @@ export default function WorkflowEditor(props: EditorProps) {
   );
 }
 
-function Editor({ initial, showHistory }: EditorProps) {
-  const editor = useWorkflow(initial, showHistory);
+function Editor({ initial, showHistory, creation }: EditorProps) {
+  const editor = useWorkflow(initial, showHistory, creation);
   const { history, version, setHistory, trackRun, busy } = editor;
   return (
     <main>

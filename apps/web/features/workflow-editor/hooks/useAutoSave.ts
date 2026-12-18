@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import type { EditorSession } from "../store/editor.store";
+import { type EditorSession, initialSession } from "../store/editor.store";
+import { type LocalDraft, newPrefix } from "../utils/drafts";
 import { type Draft, wire } from "../utils/graph";
-export const storageKey = "workflow-playground-v1";
-export type LocalDraft = Draft & Partial<Omit<EditorSession, "preview">>;
 export function useAutoSave({
   draftKey,
   ready,
@@ -33,7 +32,26 @@ export function useAutoSave({
       ),
     };
     try {
+      const creating = draftKey.startsWith(newPrefix);
+      if (
+        creating &&
+        (!dirty ||
+          (!nodes.length &&
+            name === initialSession.name &&
+            !localStorage.getItem(draftKey)))
+      )
+        return;
       localStorage.setItem(draftKey, JSON.stringify(draft));
+      if (
+        creating &&
+        !new URLSearchParams(window.location.search).has("draft")
+      ) {
+        window.history.replaceState(
+          null,
+          "",
+          `/workflows/new?draft=${draftKey.slice(newPrefix.length)}`,
+        );
+      }
       setSaved(true);
     } catch {
       setSaved(false);
