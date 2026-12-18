@@ -61,6 +61,7 @@ import {
   wire,
 } from "./graph";
 import { Inspector, Palette } from "./Nodes";
+import { orderStarter } from "./order-starter";
 import { Results } from "./Results";
 import { useRun } from "./useRun";
 import { WorkflowMenu } from "./WorkflowMenu";
@@ -82,7 +83,7 @@ function usePanel() {
     },
   };
 }
-type Source = { saved?: SavedPlayground; fresh?: boolean };
+type Source = { saved?: SavedPlayground; starter?: "new" | "order-starter" };
 export function Builder(source: Source) {
   const [compact, setCompact] = useState<boolean>();
   useEffect(() => {
@@ -101,17 +102,18 @@ export function Builder(source: Source) {
   return (
     <ReactFlowProvider>
       <Workspace
-        key={source.saved?.id ?? String(source.fresh)}
+        key={source.saved?.id ?? source.starter ?? "local"}
         compact={compact}
         {...source}
       />
     </ReactFlowProvider>
   );
 }
-function Workspace({ compact, saved, fresh }: { compact: boolean } & Source) {
+function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
   const [initial] = useState(() => {
     if (saved) return fromDraft(saved);
-    if (fresh)
+    if (starter === "order-starter") return orderStarter();
+    if (starter === "new")
       return {
         name: "Untitled workflow",
         nodes: [tile("manual", "trigger", 0, 0)],

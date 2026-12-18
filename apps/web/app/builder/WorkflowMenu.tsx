@@ -8,9 +8,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@workflow/ui";
-import { Cloud, FilePlus, FolderOpen, HardDrive } from "lucide-react";
+import {
+  Cloud,
+  FilePlus,
+  FolderOpen,
+  HardDrive,
+  PackageOpen,
+} from "lucide-react";
 import { useState } from "react";
 import { listWorkflows } from "./actions";
+import { orderStarterName } from "./order-starter";
 
 export function WorkflowMenu({
   disabled,
@@ -63,6 +70,12 @@ export function WorkflowMenu({
         <DropdownMenuItem onSelect={localSave}>
           <HardDrive />
           Save a browser copy
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>Starter templates</DropdownMenuLabel>
+        <DropdownMenuItem onSelect={() => open("order-starter")}>
+          <PackageOpen />
+          {orderStarterName}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuLabel>Saved workflows</DropdownMenuLabel>
