@@ -1,0 +1,198 @@
+import type { PlaygroundResult } from "@workflow/contracts";
+import {
+  Button,
+  Spinner,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@workflow/ui";
+import { ChevronDown, History, RefreshCw, SquareTerminal } from "lucide-react";
+import { useState } from "react";
+import s from "./builder.module.css";
+import type { Tile } from "./graph";
+import { RunHistory } from "./RunHistory";
+export function Results({
+  workflowId,
+  showHistory,
+  panelOpen,
+  onHistoryChange,
+  onFirstHistoryOpen,
+  result,
+  runId,
+  refresh,
+  retry,
+  error,
+  busy,
+  close,
+  nodes,
+}: {
+  result?: PlaygroundResult;
+  workflowId?: string;
+  showHistory: boolean;
+  panelOpen: boolean;
+  onHistoryChange: (value: boolean) => void;
+  onFirstHistoryOpen: () => void;
+  runId?: string | null;
+  refresh?: () => void;
+  retry?: () => void;
+  error: string;
+  busy: boolean;
+  close: () => void;
+  nodes: Tile[];
+}) {
+  const [historyKey, setHistoryKey] = useState(showHistory ? 1 : 0);
+  return (
+    <Tabs
+      className={s.results}
+      value={showHistory ? "history" : "results"}
+      onValueChange={(value) => {
+        const history = value === "history";
+        if (history && !historyKey) {
+          setHistoryKey(1);
+          onFirstHistoryOpen();
+        }
+        onHistoryChange(history);
+      }}
+    >
+      <div className={s.heading}>
+        <TabsList
+          variant="line"
+          aria-label="Execution views"
+          className={s.views}
+        >
+          <TabsTrigger value="results">
+            <SquareTerminal />
+            Execution results
+          </TabsTrigger>
+          <TabsTrigger value="history">
+            <History />
+            History
+          </TabsTrigger>
+        </TabsList>
+        {showHistory && workflowId && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Refresh history"
+            title="Refresh history"
+            onClick={() => setHistoryKey((n) => n + 1)}
+          >
+            <RefreshCw />
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Collapse results"
+          onClick={close}
+        >
+          <ChevronDown />
+        </Button>
+      </div>
+      <TabsContent
+        forceMount
+        value="results"
+        className={s.body}
+        aria-live="polite"
+      >
+        {busy ? (
+          <div className={s.empty}>
+            <Spinner />
+            Sending request…
+          </div>
+        ) : error ? (
+          <div role="alert" className="p-4 text-sm text-destructive">
+            {error}{" "}
+            {runId && (
+              <Button size="sm" variant="outline" onClick={refresh}>
+                Refresh status
+              </Button>
+            )}
+          </div>
+        ) : runId && !result ? (
+          <div className={s.empty}>
+            <Spinner />
+            Checking worker run…
+          </div>
+        ) : result ? (
+          <Tabs defaultValue="output" className="px-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <TabsList variant="line">
+                <TabsTrigger value="output">Output</TabsTrigger>
+                <TabsTrigger value="steps">
+                  Steps ({result.attempts.length})
+                </TabsTrigger>
+              </TabsList>
+              <span
+                className="text-sm capitalize"
+                title={runId ?? "Temporary preview"}
+              >
+                {runId ? `Run ${runId.slice(0, 8)}` : "Preview"} ·{" "}
+                {result.status} · {result.durationMs} ms
+              </span>
+            </div>
+            {retry && (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                Delivery unconfirmed.
+                <Button size="sm" variant="outline" onClick={retry}>
+                  Retry delivery
+                </Button>
+              </div>
+            )}
+            {result.errorMessage && (
+              <p className="text-sm text-destructive">{result.errorMessage}</p>
+            )}
+            <TabsContent value="output">
+              {result.status === "queued" || result.status === "running" ? (
+                <p className="flex items-center gap-2 text-sm">
+                  <Spinner />
+                  {result.status === "queued"
+                    ? "Waiting for a worker…"
+                    : "Worker is executing the workflow…"}
+                </p>
+              ) : (
+                <pre>{JSON.stringify(result.output, null, 2)}</pre>
+              )}
+            </TabsContent>
+            <TabsContent value="steps">
+              {result.attempts.map((attempt) => (
+                <details className="mb-2 text-sm" key={attempt.nodeKey}>
+                  <summary className="cursor-pointer">
+                    {nodes.find((node) => node.id === attempt.nodeKey)?.data
+                      .label || attempt.nodeKey}{" "}
+                    · {attempt.status}
+                  </summary>
+                  <pre>{JSON.stringify(attempt.output, null, 2)}</pre>
+                </details>
+              ))}
+            </TabsContent>
+          </Tabs>
+        ) : (
+          <div className={s.empty}>
+            <SquareTerminal size={28} />
+            <strong>No results yet</strong>
+            <span>
+              Test a draft or run a published workflow to see results.
+            </span>
+          </div>
+        )}
+      </TabsContent>
+      <TabsContent forceMount value="history" className={s.history}>
+        {!workflowId ? (
+          <div className={s.empty}>
+            Save this workflow to start tracking worker runs.
+          </div>
+        ) : (
+          historyKey > 0 && (
+            <RunHistory
+              key={historyKey}
+              workflowId={workflowId}
+              active={showHistory && panelOpen}
+            />
+          )
+        )}
+      </TabsContent>
+    </Tabs>
+  );
+}

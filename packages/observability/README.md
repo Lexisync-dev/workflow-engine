@@ -1,26 +1,16 @@
 # @workflow/observability
 
-## Playground execution history
-
-Select a saved workflow and open **History**. Switch between **Nodes**, **Logs** and **Traces**. Selecting another run keeps the current view. The web server checks access with the workflow API and queries Loki and Tempo on demand using the persisted run ID and timestamps. Polling runs every five seconds during execution and for the first 30 seconds after completion. Use **Refresh telemetry** for delayed exports.
-
-**Logs** shows up to 200 recent structured events tagged with the run ID. **Traces** shows up to 20 matching traces and 100 spans per trace. Select **Trace** beside a matching log for an inline waterfall. Each span shows duration and start offset from the beginning of the trace. Only spans tagged with that run ID are included. Empty results are normal for runs created before collection, expired data and some cancellations. The node inspector works independently of Grafana.
-
-Compose sets the server-only `LOKI_URL=http://loki:3100` and `TEMPO_URL=http://tempo:3200`. Set both for a standalone production web server. Keep these endpoints on a private network. The server constructs fixed queries and forwards no workflow credentials. A missing or unavailable store affects only its corresponding view.
-
 ## Production access
 
 Set `WORKFLOW_ENV=production` and supply a separate random `GRAFANA_ADMIN_PASSWORD` of at least 32 characters to Compose through your secret manager. Grafana refuses to start without it. The initial login is `admin`. Production accounts use `production.db` in the Grafana volume. Changing the bootstrap secret after initialization does not rotate the stored password. Rotate it inside Grafana.
 
-Keep port 3002 on loopback and use a private tunnel for remote administration. Create individual Grafana accounts for trusted developers who need access across runs. Anonymous access and self-registration are disabled. Workflow tokens grant no Grafana access. The playground uses the existing workspace access policy and returns no dashboard URLs in production.
+Keep port 3002 on loopback and use a private tunnel for remote administration. Create individual Grafana accounts for trusted developers who need access across runs. Anonymous access and self-registration are disabled. Workflow tokens grant no Grafana access.
 
 ## Local dashboard
 
-Local developer links use `GRAFANA_PUBLIC_URL` or localhost on `GRAFANA_PORT`. **Full trace** opens the complete distributed trace, including parent spans. When running the web server directly on the host without store URLs, local mode uses the bundled Grafana proxy at `GRAFANA_INTERNAL_URL` or the local dashboard URL.
-
 Run `bun run podman:up` at the repository root. The [Compose configuration](../../compose.yaml) automatically starts and connects the API and worker to the [Collector](../../infrastructure/observability/collector.yaml). The app logs JSON to stdout and exports the same filtered records over OTLP. No container socket or host log directory is mounted.
 
-1. In the [playground](http://localhost:3000/playground), save and publish a workflow, then choose **Run workflow**. Copy the run ID from History.
+1. Start a published workflow through the [API](../../apps/api/README.md) and copy the returned run ID.
 2. Open [Workflow executions](http://localhost:3002/d/workflow-executions/workflow-executions). Paste the ID or its prefix in the run filter and press Enter. This filters traces and logs. The counters and time series cover all workflows.
 3. Select a trace ID for the span waterfall and matching logs. Expand node spans for kind, attempt and outcome. The trace ID is also returned in the API's `X-Trace-Id` header.
 

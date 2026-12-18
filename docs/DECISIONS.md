@@ -24,7 +24,7 @@ These accepted decisions summarize implemented behavior or explicit project dire
 
 ## D06 · Separate previews from published execution
 
-**Accepted.** Test runs use a rollback-only transaction and a separate handler allowlist. Published runs persist, even during broker outages. Keep editor previews separate from durable history in the session reducer. The transaction cannot retract network traffic. New external nodes must default to excluded or use a safe stub in preview.
+**Accepted.** Test runs use a rollback-only transaction and a separate handler allowlist. Published runs persist, even during broker outages. Keep editor previews separate from durable history. The transaction cannot retract network traffic. New external nodes must default to excluded or use a safe stub in preview.
 
 ## D07 · Single workspace with environment-specific access
 
@@ -32,7 +32,7 @@ These accepted decisions summarize implemented behavior or explicit project dire
 
 ## D08 · Native user diagnostics, internal operations dashboards
 
-**Accepted.** Keep operational collection enabled in both modes. The playground checks run access before querying private Loki and Tempo endpoints server-side. Production users get scoped events and traces without Grafana links. Admins and trusted developers use separately authenticated Grafana. Local dashboard shortcuts remain useful for debugging. This supersedes the earlier universal Grafana proxy approach in `dabc963`. See `3da2cea` and [telemetry reader](../apps/web/features/executions/telemetry.ts).
+**Design direction.** Keep operational collection enabled in both modes. The former frontend checked run access before querying private stores. Future user-facing diagnostics must enforce run scope and keep operational dashboards private. See `ff5e1d5` for the removed reader.
 
 ## D09 · Explicit, restricted expressions
 
@@ -41,3 +41,11 @@ These accepted decisions summarize implemented behavior or explicit project dire
 ## D10 · Operational scope
 
 **Accepted project direction.** Rootless Podman is the normal local workflow. Keep Compose usable under Docker for CI. Preserve named volumes and back up before database changes. Rebuild on source changes and use access-mode scripts for configuration-only switches. New scaling infrastructure, search engines and broad caching were explicitly deferred. Preserve existing worker reliability features. The [scaling notes](../apps/api/docs/scaling.md) and [node search proposal](../apps/api/docs/node-search.md) are plans.
+
+## D11 · Fresh frontend foundation
+
+Start again in the existing Next.js workspace. Use the shared [UI kit](../packages/ui/README.md) for components and theme tokens. Preserve the production authentication proxy and container health endpoint. Workflow-specific client features and their direct dependencies were removed so future screens can be developed independently of the previous editor.
+
+## D12 · Separate draft testing from published execution
+
+Keep Test available for temporary previews. Enable Run only for a clean published version so edits cannot silently execute an older graph. Use the workflow revision for save and publish, the immutable version ID for execution and the persisted run ID for delivery retries. This keeps the existing worker and queue responsible for durable execution and prevents a delivery retry from creating a second run.

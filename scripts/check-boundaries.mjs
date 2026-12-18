@@ -90,10 +90,14 @@ for (const [name, pkg] of workspaces) {
         !resolve(dirname(file), id).startsWith(resolve(pkg.dir) + sep)
       )
         throw new Error(`${file} imports outside its workspace: ${id}`);
+      // Resolve the owning workspace for exported component subpaths.
+      const workspaceId = /^@workflow\/ui\/components\/[a-z-]+$/.test(id)
+        ? "@workflow/ui"
+        : id;
       if (
         id.startsWith("@workflow/") &&
-        (!workspaces.has(id) ||
-          !pkg.dependencies?.[id]?.startsWith("workspace:"))
+        (!workspaces.has(workspaceId) ||
+          !pkg.dependencies?.[workspaceId]?.startsWith("workspace:"))
       )
         throw new Error(
           `${file} must use a declared workspace's public entry point: ${id}`,

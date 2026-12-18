@@ -27,34 +27,15 @@ See the [architecture guide](docs/architecture/README.md) for package boundaries
 
 **Upgrading from the prompt-list schema?** Stop the old API and back up PostgreSQL before starting the new API. The [graph migration](docs/database/README.md#upgrade) verifies the conversion and removes the old `steps` column. The HTTP contract stays the same.
 
-See the [development guide](docs/development/README.md) for feature locations and [execution guide](docs/execution-engine/README.md) for scheduling and recovery. Browse [saved workflows](http://localhost:3000/workflows) to open an editor or execution history directly.
+See the [development guide](docs/development/README.md) for feature locations and [execution guide](docs/execution-engine/README.md) for scheduling and recovery.
 
 Read the [API guide](apps/api/README.md) for production credentials, Swagger and Compodoc.
 
 ## Build and run a workflow
 
-Open the [playground](http://localhost:3000/playground). Try **Load example** for a branching workflow or **New** to start with a blank canvas. The browser keeps the current canvas locally. Saved definitions and worker outputs persist in PostgreSQL. Keep secrets out of both.
-
-1. Add **Manual trigger** and enter a JSON object such as `{"total":12}`.
-2. Add **Math**, leave the field as `total`, and set the multiplier to `4`. Add **Output**.
-3. Drag between ports to connect Manual trigger → Math → Output, or select each source node and use its connection picker.
-4. Choose **Test workflow**. Inspect Output to verify that `total` is 48. Select another node to inspect its output. Select a connection and press Delete or use the disconnect control in node settings.
-
-5. Name the workflow and choose **Save**. You can save unfinished graphs. **Open saved…** loads the latest draft or published version from the local workspace.
-6. Choose **Publish** to validate and freeze the saved version. Saving further edits creates the next draft. If another tab has changed the workflow, reopen it before continuing.
-7. With Redis and a [worker](#distributed-execution-with-bullmq) running, choose **Run workflow**. Inspect the run status and select nodes for their outputs. Refreshing the page resumes tracking. Reopening a published version displays its latest run. If queue delivery fails, **Retry delivery** submits the same queued run ID.
-
-8. Open **History** on the canvas to browse worker runs across all published versions, newest first. Select a run, then a node to inspect its input, output, timing and errors. Use the attempt selector for retries. Closing history preserves the current canvas, including unsaved edits. Temporary tests do not appear in history.
-
-9. Select a failed worker run and choose **Retry from failed node**. History opens the new run and marks successful upstream results as **Reused**. The worker uses the original published version and input, runs the failed node first, then finishes remaining work. The original failure stays in history. If settings caused the error, edit the workflow, publish a new version and run it normally. **Retry delivery** resubmits an existing queued job when Redis was unavailable.
-
-10. In **History**, select a queued or running execution, choose **Cancel run** and confirm. Completed node outputs stay available. Cancellation closes active attempts and prevents later nodes from starting. A handler already in progress can finish, but the worker discards its result. Cancellation cannot undo external side effects.
-
-11. Select any execution in **History** and choose **Rerun**. Review the original trigger JSON and select **Run with same input**, or change the JSON object and select **Run with edited input**. **Reset input** restores the selected run’s input. Each rerun uses the selected published version, starts from the manual trigger and executes every active node again. Your draft, published settings and previous results stay unchanged.
+Open the [workflow builder](http://localhost:3000/builder) to edit the sample or start a [new workflow](http://localhost:3000/builder?workflow=new). **Save** persists the draft in PostgreSQL. **Publish** validates and freezes the saved version. **Run** queues that version and shows its status, output and steps. **Test** previews the current graph without queuing a worker run. Choose the **History** tab beside **Execution results** to inspect earlier runs across versions. Select a run and expand a node to compare its routed inputs and recorded outputs. Temporary tests do not appear in history. Open the folder menu to switch workflows or save a browser copy. Keep secrets out of drafts. The [design system](http://localhost:3000/design-system) previews the shared components. Use [Swagger](http://localhost:3001/docs) in local mode to create, preview, save and publish graphs. The existing `/playground` API routes remain available.
 
 The [history inspector](apps/api/src/modules/executions/queries/run-history.query.ts) reconstructs inputs from the immutable trigger settings and successful upstream outputs for the recorded version. Each incoming value shows its source node and port. Only active branches contribute to merges. Viewing history never re-executes handlers.
-
-Set **Value mode** to **Expression** on Set Field, Math or Condition to map incoming data with `{{ $json.total }}`, reference upstream outputs or insert the execution ID. See the [expression guide](packages/expressions/README.md) for a complete example.
 
 **Set field** adds or replaces a top-level property. **Condition** routes an object through one of two ports. **Merge** combines objects from active branches, with later inputs overwriting earlier fields. All nodes must be reachable from a single manual trigger.
 
@@ -62,7 +43,7 @@ The [preview endpoint](apps/api/src/modules/executions/playground.controller.ts)
 
 ## Execute a published workflow
 
-Use **Run** in the editor or send `POST /playground/versions/:id/runs` with a published version ID. Inspect `GET /playground/runs/:id` with the returned run ID. The [orchestrator](packages/orchestrator/src) coordinates execution for previews, local runs and workers.
+Send `POST /playground/versions/:id/runs` with a published version ID. Inspect `GET /playground/runs/:id` with the returned run ID. The [orchestrator](packages/orchestrator/src) coordinates execution for previews, local runs and workers.
 
 | Root environment setting    | Behavior                                                                                                                                |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -119,9 +100,7 @@ Queue mode requires manual redispatch for queued rows that never reached Redis. 
 
 ## Visualize executions
 
-Open **History** in the playground and select a run. The **Logs** and **Traces** views show that run’s events and span timings. Choose **Trace** beside a matching log to inspect its waterfall inside the playground.
-
-Compose starts the OpenTelemetry Collector, Loki, Prometheus, Tempo and Grafana. Open [Workflow executions](http://localhost:3002/d/workflow-executions/workflow-executions), paste a run ID from playground history and select a trace ID to see its waterfall and correlated logs. Read the [local observability guide](packages/observability/README.md) for retention, settings and checks. Grafana listens on loopback on `GRAFANA_PORT` (default 3002). Local development allows anonymous viewing. With `WORKFLOW_ENV=production`, the playground omits dashboard links and Grafana requires a separate login. Set a unique `GRAFANA_ADMIN_PASSWORD` of at least 32 characters before starting production Compose.
+Compose starts the OpenTelemetry Collector, Loki, Prometheus, Tempo and Grafana. Open [Workflow executions](http://localhost:3002/d/workflow-executions/workflow-executions), paste a run ID from the API and select a trace ID to see its waterfall and correlated logs. Read the [local observability guide](packages/observability/README.md) for retention, settings and checks. Grafana listens on loopback on `GRAFANA_PORT` (default 3002). Local development allows anonymous viewing. With `WORKFLOW_ENV=production`, Grafana requires a separate login. Set a unique `GRAFANA_ADMIN_PASSWORD` of at least 32 characters before starting production Compose.
 
 ## Run with rootless Podman on Linux
 
@@ -133,19 +112,19 @@ On a fresh checkout, copy `.env.example` to `.env` and set a random `POSTGRES_PA
 bun run podman:up
 ```
 
-Without Bun, run `./scripts/podman.sh` directly. This builds the API, worker and web targets from [individual Dockerfiles](infrastructure/containers), starts the services in the background and waits for health checks. Open [the workflow library](http://localhost:3000), [API health](http://localhost:3001/health) or [Grafana](http://localhost:3002). PostgreSQL listens on localhost port 5433. Set `WEB_PORT`, `API_PORT`, `REDIS_PORT` or `POSTGRES_PORT` in `.env` to override host ports.
+Without Bun, run `./scripts/podman.sh` directly. This builds the API, worker and web targets from [individual Dockerfiles](infrastructure/containers), starts the services in the background and waits for health checks. Open [the web starter](http://localhost:3000), [API health](http://localhost:3001/health) or [Grafana](http://localhost:3002). PostgreSQL listens on localhost port 5433. Set `WEB_PORT`, `API_PORT`, `REDIS_PORT` or `POSTGRES_PORT` in `.env` to override host ports.
 
 | Command                                       | Action                                                                    |
 | --------------------------------------------- | ------------------------------------------------------------------------- |
-| `bun run podman:local`                        | Switch to local access with developer dashboard links                     |
-| `bun run podman:production`                   | Require authentication and hide dashboard links                           |
+| `bun run podman:local`                        | Switch to local API and web access                                        |
+| `bun run podman:production`                   | Require API, web and Grafana authentication                               |
 | `bun run podman:ps`                           | Show service status                                                       |
 | `bun run podman:logs`                         | Follow logs for all services                                              |
 | `./scripts/podman.sh backup`                  | Save a PostgreSQL archive under `backups/` and verify the archive listing |
 | `bun run podman:down`                         | Remove project containers and keep the named database volume              |
 | `./scripts/podman.sh up -d --no-build --wait` | Start the last built images without rebuilding                            |
 
-Both mode switches reuse the images built by `bun run podman:up`, preserve volumes and save `WORKFLOW_ENV` in `.env` after the services pass their health checks. Refresh the playground after switching. For production, configure distinct `WORKFLOW_TOKEN` and `GRAFANA_ADMIN_PASSWORD` values of at least 32 characters in `.env`. Sign in to the playground as `workflow` using the workflow token as your password.
+Both mode switches reuse the images built by `bun run podman:up`, preserve volumes and save `WORKFLOW_ENV` in `.env` after the services pass their health checks. Refresh the web app after switching. For production, configure distinct `WORKFLOW_TOKEN` and `GRAFANA_ADMIN_PASSWORD` values of at least 32 characters in `.env`. Sign in to the web app as `workflow` using the workflow token as your password.
 
 Before upgrading an existing prompt-list database, run `./scripts/podman.sh stop api web`, ensure PostgreSQL is running, then run `./scripts/podman.sh backup`. Keep the backup private. Avoid `down -v` unless you intend to delete the database.
 
@@ -181,7 +160,7 @@ Run `bun install --frozen-lockfile` at the repository root to activate Husky. Be
 | `bun run lint`             | Check formatting, imports, and lint rules with Biome |
 | `bun run format`           | Format source files                                  |
 | `bun run typecheck`        | Check all workspaces                                 |
-| `bun run test`             | Test the engine, FSM, graph, editor, queue and API   |
+| `bun run test`             | Test the engine, FSM, graph, UI, queue and API       |
 | `bun run build`            | Build the API, worker and web app                    |
 | `bun run start`            | Start all three apps after a successful build        |
 

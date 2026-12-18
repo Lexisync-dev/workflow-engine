@@ -1,0 +1,255 @@
+.top {
+  background: var(--card);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+.bar,
+.main {
+  width: min(1312px, 92%);
+  margin: auto;
+}
+.bar,
+.home,
+.crumb,
+.search,
+.caption,
+.filters {
+  display: flex;
+  align-items: center;
+}
+.bar {
+  min-height: 76px;
+  gap: 20px;
+}
+.home {
+  font-size: 20px;
+  letter-spacing: -0.6px;
+  font-weight: 550;
+  gap: 10px;
+  white-space: nowrap;
+}
+.crumb {
+  gap: 18px;
+  font-size: 15px;
+  color: var(--muted-foreground);
+}
+.search {
+  margin-left: auto;
+  background: var(--background);
+  color: var(--muted-foreground);
+  border: 1px solid var(--muted);
+  width: min(32vw, 368px);
+  border-radius: 32px;
+  height: 44px;
+  padding: 0 13px 0 17px;
+  gap: 10px;
+}
+.search:focus-within {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+.search input,
+.search input:focus-visible {
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  outline: none;
+}
+.search kbd {
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.main {
+  padding: 32px 0 68px;
+}
+.banner {
+  background: linear-gradient(110deg, #e6efff, #e0ecff 60%, #d8e6ff);
+  color: #102959;
+  position: relative;
+  overflow: hidden;
+  min-height: 194px;
+  border-radius: 28px;
+  display: flex;
+  align-items: center;
+  padding: 34px 4%;
+}
+:global(.dark) .banner {
+  background: linear-gradient(110deg, #1d304e, #233e67);
+  color: #e2ecff;
+}
+.banner h1 {
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  font-size: clamp(40px, 4vw, 60px);
+  line-height: 1.1;
+}
+.banner p {
+  margin-top: 14px;
+  font-size: 17px;
+  line-height: 1.6;
+}
+.banner code {
+  font-size: 0.88em;
+  font-weight: 500;
+}
+.art {
+  position: absolute;
+  right: 3%;
+  width: 42%;
+  height: 100%;
+}
+.filters {
+  gap: 9px;
+  padding: 26px 2px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.filters button {
+  padding: 0 18px;
+  border-color: var(--border);
+  background-color: var(--card);
+}
+.filters button[aria-pressed="true"] {
+  background-color: var(--primary);
+}
+.filters button[aria-pressed="false"]:hover {
+  background: var(--ui-accent);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.tile {
+  background: var(--card);
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--border) 62%, transparent);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  scroll-margin-top: 108px;
+}
+.stage {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px 18px;
+  min-height: 164px;
+  border-radius: 20px 20px 0 0;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--border) 40%, transparent) 0.85px,
+    transparent 0.95px
+  );
+  background-size: 14px 14px;
+  background-position: center;
+  isolation: isolate;
+}
+.caption {
+  border-top: 1px solid var(--muted);
+  justify-content: space-between;
+  padding: 14px 16px 14px 22px;
+}
+.caption h2 {
+  font-size: 16px;
+  font-weight: 550;
+  letter-spacing: -0.25px;
+}
+.caption p,
+.caption button {
+  color: var(--muted-foreground);
+}
+.caption p {
+  font-size: 13px;
+  margin-top: 2px;
+}
+@media (max-width: 1120px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filters button {
+    padding: 0 13px;
+  }
+  .art {
+    right: 1%;
+  }
+}
+@media (max-width: 900px) {
+  .crumb {
+    display: none;
+  }
+  .banner p {
+    max-width: 340px;
+  }
+  .filters {
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .filters button {
+    height: 36px;
+  }
+}
+@media (max-width: 730px) {
+  .grid {
+    grid-template-columns: 100%;
+  }
+  .main {
+    padding-top: 18px;
+  }
+  .bar {
+    flex-wrap: wrap;
+    padding: 12px 0;
+    gap: 8px;
+  }
+  .home {
+    margin-right: auto;
+  }
+  .search {
+    width: 100%;
+    order: 3;
+  }
+  .banner {
+    padding: 24px;
+    min-height: 152px;
+  }
+  .banner h1 {
+    font-size: 34px;
+  }
+  .banner p {
+    font-size: 15px;
+    margin-top: 8px;
+    max-width: 235px;
+  }
+  .filters {
+    padding: 18px 2px;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+  .tile {
+    scroll-margin-top: 140px;
+  }
+}
+@media (max-width: 515px) {
+  .art {
+    width: 42%;
+    right: -5%;
+    top: 0;
+    height: 70%;
+  }
+  .banner h1 {
+    font-size: clamp(25px, 7vw, 34px);
+  }
+  .banner p {
+    max-width: 65%;
+  }
+  .banner {
+    padding: 22px 18px;
+  }
+  .stage {
+    padding-inline: 12px;
+  }
+}

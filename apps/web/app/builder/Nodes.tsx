@@ -1,0 +1,216 @@
+import type { PlaygroundKind } from "@workflow/contracts";
+import { definitions, type NodeDefinition } from "@workflow/node-definitions";
+import {
+  Button,
+  Input,
+  Label,
+  NativeSelect,
+  NativeSelectOption,
+  Textarea,
+} from "@workflow/ui";
+import {
+  Braces,
+  Calculator,
+  GitBranch,
+  Merge,
+  MousePointerClick,
+  Plus,
+  Search,
+  Trash2,
+  Variable,
+  X,
+} from "lucide-react";
+import { useState } from "react";
+import s from "./builder.module.css";
+import type { Tile } from "./graph";
+
+const icons = {
+  manual: MousePointerClick,
+  set: Variable,
+  math: Calculator,
+  condition: GitBranch,
+  merge: Merge,
+  output: Braces,
+};
+const descriptions = {
+  manual: "Start with JSON",
+  set: "Set a value",
+  math: "Calculate a value",
+  condition: "Split by rule",
+  merge: "Combine branches",
+  output: "Return data",
+};
+const groups = {
+  triggers: "Triggers",
+  transformations: "Transformations",
+  "flow-control": "Flow control",
+  outputs: "Outputs",
+};
+
+export function Glyph({ kind }: { kind: PlaygroundKind }) {
+  const Icon = icons[kind];
+  return (
+    <span className={s.glyph} data-kind={kind}>
+      <Icon size={20} />
+    </span>
+  );
+}
+export function Palette({
+  add,
+  close,
+}: {
+  add: (kind: PlaygroundKind) => void;
+  close: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  const matches = Object.values(definitions).filter(({ name, type }) =>
+    `${name} ${descriptions[type]}`
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
+  );
+  return (
+    <section aria-label="Node palette" className={s.side}>
+      <div className={s.heading}>
+        <h2>Nodes</h2>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label="Close nodes"
+          onClick={close}
+        >
+          <X />
+        </Button>
+      </div>
+      <div className={s.search}>
+        <Search size={17} />
+        <Input
+          placeholder="Search nodes"
+          aria-label="Search nodes"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </div>
+      {Object.entries(groups).map(([key, title]) => {
+        const nodes = matches.filter((node) => node.category === key);
+        return (
+          nodes.length > 0 && (
+            <div className={s.group} key={key}>
+              <h3>{title}</h3>
+              {nodes.map(({ type, name }) => (
+                <button
+                  key={type}
+                  type="button"
+                  className={s.choice}
+                  onClick={() => add(type)}
+                  aria-label={`Add ${name}`}
+                >
+                  <Glyph kind={type} />
+                  <span>{name}</span>
+                  <Plus size={16} />
+                </button>
+              ))}
+            </div>
+          )
+        );
+      })}
+      {!matches.length && <p className={s.hint}>No matching nodes</p>}
+    </section>
+  );
+}
+
+export function Inspector({
+  node,
+  update,
+  remove,
+  close,
+}: {
+  node?: Tile;
+  update: (data: Tile["data"]) => void;
+  remove: () => void;
+  close: () => void;
+}) {
+  const data = node?.data;
+  const definition: NodeDefinition | undefined = data && definitions[data.kind];
+  return (
+    <section aria-label="Inspector" className={s.side}>
+      <div className={s.heading}>
+        <h2>Inspector</h2>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Close inspector"
+          onClick={close}
+        >
+          <X />
+        </Button>
+      </div>
+      {data && definition ? (
+        <div className={s.settings}>
+          <div className={s.summary}>
+            <Glyph kind={data.kind} />
+            <div>
+              <h3>{definition.name}</h3>
+              <small>{descriptions[data.kind]}</small>
+            </div>
+          </div>
+          <div className={s.field}>
+            <Label htmlFor="node-name">Node name</Label>
+            <Input
+              id="node-name"
+              maxLength={120}
+              value={data.label}
+              onChange={(e) => update({ ...data, label: e.target.value })}
+            />
+          </div>
+          <h4>Configuration</h4>
+          {definition.properties.map(({ key, label, options, multiline }) => {
+            const props = {
+              id: `setting-${key}`,
+              value: data.config[key] ?? "",
+              onChange: (
+                e: React.ChangeEvent<
+                  HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+                >,
+              ) =>
+                update({
+                  ...data,
+                  config: { ...data.config, [key]: e.target.value },
+                }),
+            };
+            return (
+              <div key={key} className={s.field}>
+                <Label htmlFor={props.id}>{label}</Label>
+                {options ? (
+                  <NativeSelect {...props} className="w-full">
+                    {Object.entries(options).map(([value, text]) => (
+                      <NativeSelectOption value={value} key={value}>
+                        {text}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                ) : multiline ? (
+                  <Textarea className="min-h-36 font-mono" {...props} />
+                ) : (
+                  <Input {...props} />
+                )}
+              </div>
+            );
+          })}
+          <p className={s.hint}>{definition.hint}</p>
+          <Button
+            variant="ghost"
+            className="justify-self-start text-destructive"
+            onClick={remove}
+          >
+            <Trash2 />
+            Delete node
+          </Button>
+        </div>
+      ) : (
+        <p className={s.hint}>
+          Select a node on the canvas to edit its settings.
+        </p>
+      )}
+    </section>
+  );
+}

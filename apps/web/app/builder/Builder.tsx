@@ -1,0 +1,590 @@
+"use client";
+import type {
+  ApiError,
+  DispatchResponse,
+  PlaygroundKind,
+  PlaygroundVersion,
+  SavedPlayground,
+} from "@workflow/contracts";
+import {
+  Button,
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  toast,
+  useDefaultLayout,
+  usePanelRef,
+} from "@workflow/ui";
+import {
+  ReactFlowProvider,
+  useEdgesState,
+  useNodesState,
+  useReactFlow,
+} from "@xyflow/react";
+import {
+  ArrowLeft,
+  CloudUpload,
+  FlaskConical,
+  PanelBottom,
+  PanelLeft,
+  PanelRight,
+  Pencil,
+  Play,
+  Save,
+} from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { ThemeToggle } from "../../components/ThemeToggle";
+import {
+  executeWorkflow,
+  publishWorkflow,
+  retryDelivery,
+  saveWorkflow,
+  testWorkflow,
+} from "./actions";
+import s from "./builder.module.css";
+import { Canvas, fitOptions } from "./Canvas";
+import {
+  cleanDraft,
+  draftKey,
+  example,
+  fromDraft,
+  restore,
+  serialize,
+  type Tile,
+  tile,
+  toDraft,
+  wire,
+} from "./graph";
+import { Inspector, Palette } from "./Nodes";
+import { Results } from "./Results";
+import { useRun } from "./useRun";
+import { WorkflowMenu } from "./WorkflowMenu";
+
+function usePanel() {
+  const ref = usePanelRef();
+  const [open, setOpen] = useState(true);
+  const expand = () => ref.current?.expand();
+  const collapse = () => ref.current?.collapse();
+  return {
+    open,
+    expand,
+    collapse,
+    toggle: () => (open ? collapse() : expand()),
+    props: {
+      panelRef: ref,
+      collapsible: true,
+      onResize: ({ inPixels }: { inPixels: number }) => setOpen(inPixels > 0),
+    },
+  };
+}
+type Source = { saved?: SavedPlayground; fresh?: boolean };
+export function Builder(source: Source) {
+  const [compact, setCompact] = useState<boolean>();
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 920px)");
+    const sync = () => setCompact(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+  if (compact === undefined)
+    return (
+      <main className="grid min-h-dvh place-items-center" aria-busy="true">
+        Opening builder…
+      </main>
+    );
+  return (
+    <ReactFlowProvider>
+      <Workspace
+        key={source.saved?.id ?? String(source.fresh)}
+        compact={compact}
+        {...source}
+      />
+    </ReactFlowProvider>
+  );
+}
+function Workspace({ compact, saved, fresh }: { compact: boolean } & Source) {
+  const [initial] = useState(() => {
+    if (saved) return fromDraft(saved);
+    if (fresh)
+      return {
+        name: "Untitled workflow",
+        nodes: [tile("manual", "trigger", 0, 0)],
+        edges: [],
+      };
+    try {
+      const text = localStorage.getItem(draftKey);
+      if (text) return restore(text);
+    } catch {
+      return null;
+    }
+    return example();
+  });
+  const [recoveryFailed, setRecoveryFailed] = useState(!initial);
+  const [name, rename] = useState(initial?.name ?? "Order routing");
+  const [nodes, setNodes, onNodesChange] = useNodesState<Tile>(
+    initial?.nodes ?? example().nodes,
+  );
+  const [edges, setEdges, onEdgesChange] = useEdgesState(
+    initial?.edges ?? example().edges,
+  );
+  const [selected, select] = useState(
+    nodes.find((n) => n.data.kind === "condition")?.id ?? nodes[0]?.id,
+  );
+  const current = nodes.find((n) => n.id === selected);
+  const [sheet, setSheet] = useState<"nodes" | "inspector" | null>(null);
+  const [pending, setPending] = useState<
+    "save" | "publish" | "run" | "test" | "dispatch" | null
+  >(null);
+  const busy = pending !== null;
+  const [version, setVersion] = useState<PlaygroundVersion | undefined>(saved);
+  const run = useRun(saved?.runId);
+  const [showHistory, setShowHistory] = useState(false);
+  const [historyRevision, refreshHistory] = useState(0);
+  const [dirty, setDirty] = useState(false);
+  const palette = usePanel(),
+    inspector = usePanel(),
+    results = usePanel();
+  const columns = useDefaultLayout({ id: "builder-columns-v1" });
+  const rows = useDefaultLayout({ id: "builder-rows-v1" });
+  const flow = useReactFlow<Tile>();
+  function changed() {
+    setDirty(true);
+    if (run.runId || run.result || run.error) run.track(null);
+  }
+  function choose(id: string) {
+    select(id);
+    if (compact) setSheet("inspector");
+    else inspector.expand();
+  }
+  function add(kind: PlaygroundKind) {
+    if (kind === "manual" && nodes.some((n) => n.data.kind === kind)) {
+      toast.info("A workflow has one manual trigger.");
+      return;
+    }
+    if (nodes.length >= 40) {
+      toast.error("This workflow already has 40 nodes.");
+      return;
+    }
+    const id = crypto.randomUUID();
+    const anchor = current ?? nodes.at(-1);
+    const x = anchor ? anchor.position.x + 254 : 0;
+    let y = anchor?.position.y ?? 0;
+    while (
+      nodes.some(
+        (n) =>
+          Math.abs(n.position.x - x) < 210 && Math.abs(n.position.y - y) < 110,
+      )
+    )
+      y += 128;
+    setNodes((prev) => [...prev, tile(kind, id, x, y)]);
+    choose(id);
+    changed();
+    requestAnimationFrame(() => void flow.fitView(fitOptions));
+  }
+  function localSave() {
+    if (
+      recoveryFailed &&
+      !window.confirm(
+        "The saved browser draft could not be opened. Overwrite it?",
+      )
+    )
+      return;
+    try {
+      localStorage.setItem(
+        draftKey,
+        JSON.stringify(cleanDraft({ name, nodes, edges })),
+      );
+      setRecoveryFailed(false);
+      if (!version) setDirty(false);
+      toast.success("Draft saved in this browser");
+    } catch {
+      toast.error("Browser storage unavailable. Draft not saved.");
+    }
+  }
+  const savedCurrent = !!version && !dirty;
+  const canRun = savedCurrent && version.published && !run.active;
+  function mayLeave() {
+    return !busy && (!dirty || window.confirm("Discard unsaved changes?"));
+  }
+  async function perform(action: NonNullable<typeof pending>) {
+    if (busy) return;
+    setPending(action);
+    try {
+      if (action === "save" || action === "publish") {
+        let response: PlaygroundVersion | ApiError;
+        if (action === "publish") {
+          if (!savedCurrent || version.published) return;
+          response = await publishWorkflow(version.id, version.revision);
+        } else {
+          if (savedCurrent || !name.trim()) return;
+          response = await saveWorkflow(
+            toDraft({ name, nodes, edges }),
+            version && { id: version.id, revision: version.revision },
+          );
+        }
+        if ("error" in response) {
+          toast.error(response.error);
+          return;
+        }
+        setVersion(response);
+        rename(response.name);
+        setDirty(false);
+        window.history.replaceState(
+          null,
+          "",
+          `/builder?workflow=${response.id}`,
+        );
+        toast.success(
+          `${response.published ? "Published" : "Saved draft"} · v${response.versionNo}`,
+        );
+        return;
+      }
+      setShowHistory(false);
+      results.expand();
+      if (action === "test") {
+        run.track(null);
+        const response = await testWorkflow(serialize({ name, nodes, edges }));
+        if ("error" in response) run.setError(response.error);
+        else run.setResult(response);
+        return;
+      }
+      let response: DispatchResponse | ApiError;
+      if (action === "dispatch") {
+        if (!run.runId) return;
+        response = await retryDelivery(run.runId);
+      } else {
+        if (!canRun) return;
+        response = await executeWorkflow(version.versionId);
+      }
+      if ("error" in response) {
+        toast.error(response.error);
+        return;
+      }
+      run.track(response.runId, !response.dispatched);
+      refreshHistory((n) => n + 1);
+    } catch {
+      toast.error(
+        "Could not confirm the request. Reopen the workflow to check its status.",
+      );
+    } finally {
+      setPending(null);
+    }
+  }
+  const left = (
+    <Palette
+      add={add}
+      close={() => (compact ? setSheet(null) : palette.collapse())}
+    />
+  );
+  const right = (
+    <Inspector
+      node={current}
+      close={() => (compact ? setSheet(null) : inspector.collapse())}
+      update={(data) => {
+        setNodes((prev) =>
+          prev.map((n) => (n.id === selected ? { ...n, data } : n)),
+        );
+        changed();
+      }}
+      remove={() => {
+        setNodes((prev) => prev.filter((n) => n.id !== selected));
+        setEdges((prev) =>
+          prev.filter((e) => e.source !== selected && e.target !== selected),
+        );
+        select("");
+        setSheet(null);
+        changed();
+      }}
+    />
+  );
+  const center = (
+    <ResizablePanelGroup
+      id="builder-rows"
+      orientation="vertical"
+      defaultLayout={rows.defaultLayout}
+      onLayoutChanged={rows.onLayoutChanged}
+    >
+      <ResizablePanel id="canvas" minSize="40%">
+        <div inert={busy} className="h-full">
+          <Canvas
+            nodes={nodes.map((n) => ({ ...n, selected: n.id === selected }))}
+            edges={edges}
+            onNodesChange={(changes) => {
+              if (
+                changes.getByType("position").length ||
+                changes.getByType("remove").length
+              )
+                changed();
+              onNodesChange(changes);
+            }}
+            onEdgesChange={(changes) => {
+              if (changes.getByType("remove").length) changed();
+              onEdgesChange(changes);
+            }}
+            onNodeClick={(_, n) => choose(n.id)}
+            onPaneClick={() => select("")}
+            onEdgeClick={() => select("")}
+            onConnect={({ source, target, sourceHandle }) => {
+              if (
+                source === target ||
+                edges.some(
+                  (e) =>
+                    e.source === source &&
+                    e.target === target &&
+                    e.sourceHandle === sourceHandle,
+                )
+              )
+                return;
+              setEdges((prev) => [
+                ...prev,
+                wire(source, target, sourceHandle ?? "out"),
+              ]);
+              changed();
+            }}
+          />
+        </div>
+      </ResizablePanel>
+      <ResizableHandle withHandle aria-label="Resize execution results" />
+      <ResizablePanel
+        id="results"
+        {...results.props}
+        minSize="18%"
+        defaultSize="28%"
+        maxSize="60%"
+      >
+        <Results
+          key={historyRevision}
+          workflowId={version?.id}
+          showHistory={showHistory}
+          panelOpen={results.open}
+          onHistoryChange={setShowHistory}
+          onFirstHistoryOpen={() => {
+            const panel = results.props.panelRef.current;
+            if (panel && panel.getSize().asPercentage < 42) panel.resize("50%");
+          }}
+          result={run.result}
+          error={run.error}
+          busy={
+            pending === "test" || pending === "run" || pending === "dispatch"
+          }
+          runId={run.runId}
+          retry={run.uncertain ? () => perform("dispatch") : undefined}
+          refresh={run.refresh}
+          close={results.collapse}
+          nodes={nodes}
+        />
+      </ResizablePanel>
+    </ResizablePanelGroup>
+  );
+
+  return (
+    <main className={s.builder}>
+      <header className={s.toolbar}>
+        <Button variant="ghost" size="icon" asChild>
+          <Link
+            href="/"
+            aria-label="Back home"
+            onClick={(e) => {
+              if (!mayLeave()) e.preventDefault();
+            }}
+          >
+            <ArrowLeft className="size-5" />
+          </Link>
+        </Button>
+        <WorkflowMenu
+          disabled={busy}
+          localSave={localSave}
+          open={(id) => {
+            if (mayLeave())
+              window.location.assign(
+                id ? `/builder?workflow=${encodeURIComponent(id)}` : "/builder",
+              );
+          }}
+        />
+        <label className={s.title}>
+          <input
+            aria-label="Workflow name"
+            disabled={busy}
+            value={name}
+            maxLength={120}
+            placeholder="Untitled workflow"
+            onChange={(e) => {
+              rename(e.target.value);
+              changed();
+            }}
+          />
+          <Pencil size={14} />
+        </label>
+        <span
+          className={s.draft}
+          data-published={savedCurrent && version.published}
+          aria-live="polite"
+        >
+          {dirty
+            ? "Unsaved changes"
+            : version
+              ? `v${version.versionNo} · ${version.published ? "Published" : "Draft"}`
+              : recoveryFailed
+                ? "Recovery failed"
+                : "Local draft"}
+        </span>
+        <div className={s.controls}>
+          {[
+            {
+              label: "Nodes",
+              Icon: PanelLeft,
+              pressed: compact ? sheet === "nodes" : palette.open,
+              action: compact ? () => setSheet("nodes") : palette.toggle,
+            },
+            {
+              label: "Execution results",
+              Icon: PanelBottom,
+              pressed: results.open,
+              action: results.toggle,
+            },
+            {
+              label: "Inspector",
+              Icon: PanelRight,
+              pressed: compact ? sheet === "inspector" : inspector.open,
+              action: compact ? () => setSheet("inspector") : inspector.toggle,
+            },
+          ].map(({ label, Icon, pressed, action }) => (
+            <Button
+              key={label}
+              size="icon-sm"
+              variant={pressed ? "secondary" : "ghost"}
+              aria-pressed={pressed}
+              title={label}
+              aria-label={label}
+              onClick={action}
+            >
+              <Icon className="size-[18px]" />
+            </Button>
+          ))}
+        </div>
+        <ThemeToggle />
+        <div className={s.actions}>
+          <Button
+            variant="ghost"
+            title="Temporary test without a worker"
+            aria-label="Test workflow"
+            disabled={busy || !nodes.length || run.active}
+            onClick={() => perform("test")}
+          >
+            <FlaskConical />
+            <span>Test</span>
+          </Button>
+          <Button
+            variant="outline"
+            aria-label="Save workflow"
+            title="Save workflow to the server"
+            disabled={busy || savedCurrent || !name.trim()}
+            onClick={() => perform("save")}
+          >
+            <Save />
+            <span>{pending === "save" ? "Saving…" : "Save"}</span>
+          </Button>
+          <Button
+            variant="secondary"
+            aria-label="Publish workflow"
+            title={
+              savedCurrent
+                ? "Publish saved version"
+                : "Save changes before publishing"
+            }
+            disabled={busy || !savedCurrent || version.published}
+            onClick={() => perform("publish")}
+          >
+            <CloudUpload />
+            <span>{pending === "publish" ? "Publishing…" : "Publish"}</span>
+          </Button>
+          <Button
+            aria-label="Run workflow"
+            title={
+              canRun
+                ? "Run published version on a worker"
+                : "Save and publish before running"
+            }
+            disabled={busy || !canRun}
+            onClick={() => perform("run")}
+          >
+            <Play fill="currentColor" />
+            <span>{pending === "run" || run.active ? "Running…" : "Run"}</span>
+          </Button>
+        </div>
+      </header>
+      <div className={s.workspace}>
+        {compact ? (
+          <>
+            {center}
+            <Sheet
+              open={!!sheet}
+              onOpenChange={(open) => {
+                if (!open) setSheet(null);
+              }}
+            >
+              <SheetContent
+                side={sheet === "nodes" ? "left" : "right"}
+                showCloseButton={false}
+                className="w-[min(90vw,340px)]"
+              >
+                <SheetTitle className="sr-only">
+                  {sheet === "nodes" ? "Nodes" : "Inspector"}
+                </SheetTitle>
+                <SheetDescription className="sr-only">
+                  Edit workflow nodes
+                </SheetDescription>
+                <div className="min-h-0 flex-1" inert={busy}>
+                  {sheet === "nodes" ? left : right}
+                </div>
+              </SheetContent>
+            </Sheet>
+          </>
+        ) : (
+          <ResizablePanelGroup
+            orientation="horizontal"
+            id="builder-columns"
+            defaultLayout={columns.defaultLayout}
+            onLayoutChanged={columns.onLayoutChanged}
+          >
+            <ResizablePanel
+              id="palette"
+              {...palette.props}
+              defaultSize={248}
+              minSize={205}
+              maxSize="32%"
+              groupResizeBehavior="preserve-pixel-size"
+            >
+              <div className="h-full" inert={busy}>
+                {left}
+              </div>
+            </ResizablePanel>
+            <ResizableHandle withHandle aria-label="Resize node palette" />
+            <ResizablePanel id="workspace" minSize={355}>
+              {center}
+            </ResizablePanel>
+            <ResizableHandle withHandle aria-label="Resize inspector" />
+            <ResizablePanel
+              id="inspector"
+              {...inspector.props}
+              defaultSize={300}
+              minSize={240}
+              maxSize="40%"
+              groupResizeBehavior="preserve-pixel-size"
+            >
+              <div className="h-full" inert={busy}>
+                {right}
+              </div>
+            </ResizablePanel>
+          </ResizablePanelGroup>
+        )}
+      </div>
+    </main>
+  );
+}
