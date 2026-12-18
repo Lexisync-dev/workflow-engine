@@ -2,7 +2,6 @@ FROM docker.io/oven/bun:1.4.2 AS bun
 FROM docker.io/library/node:24-bookworm-slim AS base
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /app
-ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json bun.lock ./
 
 FROM base AS manifests

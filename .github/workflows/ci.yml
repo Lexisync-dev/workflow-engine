@@ -21,7 +21,6 @@ jobs:
     env:
       HUSKY: "0"
       TURBO_TELEMETRY_DISABLED: "1"
-      NEXT_TELEMETRY_DISABLED: "1"
       # Disposable credentials for this runner's PostgreSQL service only.
       POSTGRES_HOST: 127.0.0.1
       POSTGRES_PORT: "5433"
@@ -80,11 +79,11 @@ jobs:
       - name: Type-check workspaces
         run: bun run typecheck
 
-      - name: Test FSM, graph, engine, editor, API and PostgreSQL migrations
+      - name: Test FSM, graph, engine, API and PostgreSQL migrations
         run: bun run test
 
-      - name: Build API, worker and web app
+      - name: Build API and worker
         run: bun run build
 
       - name: Build production images
-        run: docker compose build api worker web
+        run: docker compose build api worker

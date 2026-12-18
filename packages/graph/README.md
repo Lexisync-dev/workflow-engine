@@ -1,6 +1,6 @@
 # @workflow/graph
 
-A dependency-free TypeScript workspace for directed workflow graphs. Both the NestJS API and React Flow editor use it. To use it from another workspace, add `"@workflow/graph": "workspace:*"` to that workspace's dependencies and run `bun install` at the repository root.
+A dependency-free TypeScript workspace for directed workflow graphs. The NestJS API and workflow engine use it. To use it from another workspace, add `"@workflow/graph": "workspace:*"` to that workspace's dependencies and run `bun install` at the repository root.
 
 ## Plan a workflow
 

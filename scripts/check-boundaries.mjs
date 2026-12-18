@@ -4,14 +4,13 @@ import ts from "typescript";
 import { dependencies, workspaces } from "./workspaces.mjs";
 
 const browserSafe = new Set(
-  ["types", "contracts", "graph", "node-definitions", "ui", "expressions"].map(
+  ["types", "contracts", "graph", "node-definitions", "expressions"].map(
     (name) => `@workflow/${name}`,
   ),
 );
 const serverOnly = /^(?:@nestjs|typeorm|bullmq|pg|ioredis)(?:\/|$)/;
 const ignored = new Set([
   "node_modules",
-  ".next",
   ".turbo",
   "dist",
   "coverage",
@@ -40,8 +39,6 @@ const allowed = {
   nodes: ["types", "engine", "node-definitions", "expressions"],
   database: ["types", "engine", "fsm", "config"],
   queue: ["logger", "observability", "types", "config"],
-  ui: ["types"],
-  web: ["types", "contracts", "graph", "node-definitions", "ui", "expressions"],
   orchestrator: [
     "logger",
     "observability",
@@ -70,7 +67,7 @@ for (const [name, pkg] of workspaces) {
     if (permitted && !permitted.includes(id.slice("@workflow/".length)))
       throw new Error(`${name} cannot depend on ${id}`);
   }
-  const browser = name === "@workflow/web" || browserSafe.has(name);
+  const browser = browserSafe.has(name);
   for (const dep of dependencies(name)) {
     if (!workspaces.get(dep).dir.startsWith("packages/"))
       throw new Error(`${name} depends on ${dep}`);
