@@ -135,11 +135,15 @@ Without Bun, run `./scripts/podman.sh` directly. This builds the API, worker and
 
 | Command                                       | Action                                                                    |
 | --------------------------------------------- | ------------------------------------------------------------------------- |
+| `bun run podman:local`                        | Switch to local access with developer dashboard links                     |
+| `bun run podman:production`                   | Require authentication and hide dashboard links                           |
 | `bun run podman:ps`                           | Show service status                                                       |
 | `bun run podman:logs`                         | Follow logs for all services                                              |
 | `./scripts/podman.sh backup`                  | Save a PostgreSQL archive under `backups/` and verify the archive listing |
 | `bun run podman:down`                         | Remove project containers and keep the named database volume              |
 | `./scripts/podman.sh up -d --no-build --wait` | Start the last built images without rebuilding                            |
+
+Both mode switches reuse the images built by `bun run podman:up`, preserve volumes and save `WORKFLOW_ENV` in `.env` after the services pass their health checks. Refresh the playground after switching. For production, configure distinct `WORKFLOW_TOKEN` and `GRAFANA_ADMIN_PASSWORD` values of at least 32 characters in `.env`. Sign in to the playground as `workflow` using the workflow token as your password.
 
 Before upgrading an existing prompt-list database, run `./scripts/podman.sh stop api web`, ensure PostgreSQL is running, then run `./scripts/podman.sh backup`. Keep the backup private. Avoid `down -v` unless you intend to delete the database.
 

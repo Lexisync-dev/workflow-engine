@@ -18,6 +18,8 @@
     "lint": "biome check .",
     "format": "biome format --write .",
     "podman:up": "./scripts/podman.sh",
+    "podman:local": "bun scripts/podman-mode.mjs local",
+    "podman:production": "bun scripts/podman-mode.mjs production",
     "podman:ps": "./scripts/podman.sh ps",
     "podman:logs": "./scripts/podman.sh logs -f",
     "podman:down": "./scripts/podman.sh down",
