@@ -1,0 +1,108 @@
+{
+  "uid": "workflow-trace",
+  "title": "Workflow trace",
+  "tags": ["workflows", "observability"],
+  "version": 1,
+  "schemaVersion": 41,
+  "editable": false,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "templating": {
+    "list": [
+      {
+        "name": "trace",
+        "type": "textbox",
+        "label": "Trace ID",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        }
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "All executions",
+      "type": "link",
+      "url": "/d/workflow-executions/workflow-executions",
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Execution timeline",
+      "description": "Expand a span to see its operation, run ID, outcome and timing. Node spans include kind and attempt.",
+      "type": "traces",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 14
+      },
+      "datasource": {
+        "uid": "workflow-tempo",
+        "type": "tempo"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "uid": "workflow-tempo",
+            "type": "tempo"
+          },
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "${trace}"
+        }
+      ],
+      "options": {}
+    },
+    {
+      "title": "Logs for this trace",
+      "type": "logs",
+      "description": "All records sharing the trace ID across API and worker services.",
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "uid": "workflow-loki",
+        "type": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "workflow-loki",
+            "type": "loki"
+          },
+          "expr": "{service_name=~\"workflow-api|workflow-worker\"} |= \"${trace}\"",
+          "queryType": "range",
+          "editorMode": "code",
+          "maxLines": 300,
+          "direction": "backward"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true,
+        "prettifyLogMessage": false,
+        "dedupStrategy": "none"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "id": 2
+    }
+  ]
+}

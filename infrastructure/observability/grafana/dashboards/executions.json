@@ -1,0 +1,478 @@
+{
+  "title": "Workflow executions",
+  "uid": "workflow-executions",
+  "tags": ["workflows", "observability"],
+  "description": "Workflow outcomes, latency and throughput with correlated traces and structured logs.",
+  "editable": false,
+  "schemaVersion": 41,
+  "version": 1,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "refresh": "15s",
+  "templating": {
+    "list": [
+      {
+        "name": "run",
+        "label": "Run ID · traces and logs",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "title": "Succeeded",
+      "type": "stat",
+      "description": "Successful durable workflow executions in the selected time range.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "uid": "workflow-loki",
+        "type": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "workflow-loki",
+            "type": "loki"
+          },
+          "expr": "sum(count_over_time({service_name=~\"workflow-api|workflow-worker\"} |= `\"event\":\"workflow.execute\"` | json mode=\"mode\", status=\"status\" | mode=~\"queue|in-process\" | __error__=\"\" | status=\"succeeded\" [$__range])) or vector(0)",
+          "queryType": "instant",
+          "editorMode": "code",
+          "maxLines": 300,
+          "direction": "backward"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false,
+          "fields": ""
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "id": 1
+    },
+    {
+      "title": "Failed",
+      "type": "stat",
+      "description": "Workflows with a failed business outcome. Delivery interruptions appear separately.",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "uid": "workflow-loki",
+        "type": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "workflow-loki",
+            "type": "loki"
+          },
+          "expr": "sum(count_over_time({service_name=~\"workflow-api|workflow-worker\"} |= `\"event\":\"workflow.execute\"` | json mode=\"mode\", status=\"status\" | mode=~\"queue|in-process\" | __error__=\"\" | status=\"failed\" [$__range])) or vector(0)",
+          "queryType": "instant",
+          "editorMode": "code",
+          "maxLines": 300,
+          "direction": "backward"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false,
+          "fields": ""
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "—",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "id": 2
+    },
+    {
+      "title": "Interrupted",
+      "type": "stat",
+      "description": "Execution attempts interrupted before the worker received a terminal outcome.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "uid": "workflow-loki",
+        "type": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "workflow-loki",
+            "type": "loki"
+          },
+          "expr": "sum(count_over_time({service_name=~\"workflow-api|workflow-worker\"} |= `\"event\":\"workflow.execute\"` | json mode=\"mode\", status=\"status\" | mode=~\"queue|in-process\" | __error__=\"\" | status=\"interrupted\" [$__range])) or vector(0)",
+          "queryType": "instant",
+          "editorMode": "code",
+          "maxLines": 300,
+          "direction": "backward"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false,
+          "fields": ""
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "—",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "id": 3
+    },
+    {
+      "title": "P95 execution time",
+      "type": "stat",
+      "description": "95th percentile of completed execution durations. Excludes time waiting in Redis.",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "uid": "workflow-loki",
+        "type": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "workflow-loki",
+            "type": "loki"
+          },
+          "expr": "quantile_over_time(0.95, {service_name=~\"workflow-api|workflow-worker\"} |= `\"event\":\"workflow.execute\"` | json mode=\"mode\", status=\"status\", durationMs=\"durationMs\" | mode=~\"queue|in-process\" | __error__=\"\" | status=~\"succeeded|failed|cancelled\" | unwrap durationMs | __error__=\"\" [$__range]) by ()",
+          "queryType": "instant",
+          "editorMode": "code",
+          "maxLines": 300,
+          "direction": "backward"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false,
+          "fields": ""
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "id": 4
+    },
+    {
+      "title": "Operations per minute",
+      "type": "timeseries",
+      "description": "Throughput across the API and worker. Rates require two scrapes.",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "uid": "workflow-prometheus",
+        "type": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "workflow-prometheus",
+            "type": "prometheus"
+          },
+          "expr": "sum by (operation) (rate(workflow_operations_total{operation=~\"queue.publish|queue.consume|workflow.execute|node.execute\"}[$__rate_interval])) * 60",
+          "legendFormat": "{{operation}}",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["lastNotNull"]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto",
+            "pointSize": 4
+          }
+        },
+        "overrides": []
+      },
+      "id": 5
+    },
+    {
+      "title": "Average duration by operation",
+      "type": "timeseries",
+      "description": "Mean duration from cumulative histogram samples since each service started.",
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "uid": "workflow-prometheus",
+        "type": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "workflow-prometheus",
+            "type": "prometheus"
+          },
+          "expr": "sum by (operation) (workflow_operation_duration_milliseconds_sum{operation=~\"queue.publish|queue.consume|workflow.execute|node.execute\"}) / sum by (operation) (workflow_operation_duration_milliseconds_count{operation=~\"queue.publish|queue.consume|workflow.execute|node.execute\"})",
+          "legendFormat": "{{operation}}",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["lastNotNull"]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto",
+            "pointSize": 4
+          }
+        },
+        "overrides": []
+      },
+      "id": 6
+    },
+    {
+      "title": "Execution traces",
+      "type": "table",
+      "description": "Select a trace to inspect the request, queue delivery and individual node timings. Filter with a run ID or its prefix.",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 7
+      },
+      "datasource": {
+        "uid": "workflow-tempo",
+        "type": "tempo"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "workflow-tempo",
+            "type": "tempo"
+          },
+          "query": "{ resource.service.name =~ \"workflow-api|workflow-worker\" && name = \"workflow.execute\" && span.workflow.run.id =~ \"${run:regex}.*\" }",
+          "queryType": "traceql",
+          "limit": 40,
+          "tableType": "traces"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Trace ID"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Inspect trace",
+                    "url": "/d/workflow-trace/workflow-trace?var-trace=${__value.raw}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "id": 7
+    },
+    {
+      "title": "API and worker logs",
+      "type": "logs",
+      "description": "Expand a JSON log line and follow View trace to inspect the same execution. The run ID filter applies to traces and logs only.",
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "uid": "workflow-loki",
+        "type": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "workflow-loki",
+            "type": "loki"
+          },
+          "expr": "{service_name=~\"workflow-api|workflow-worker\"} |= \"${run}\" != `\"route\":\"/health\"`",
+          "queryType": "range",
+          "editorMode": "code",
+          "maxLines": 300,
+          "direction": "backward"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true,
+        "prettifyLogMessage": false,
+        "dedupStrategy": "none"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "id": 8
+    }
+  ]
+}

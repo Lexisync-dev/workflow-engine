@@ -4,6 +4,11 @@ const levels = { debug: 10, info: 20, warn: 30, error: 40 };
 type Level = keyof typeof levels;
 let service = "workflow";
 let threshold = levels.info;
+let exportLine: ((line: string, level: Level) => void) | undefined;
+
+export function setLogExporter(sink: typeof exportLine) {
+  exportLine = sink;
+}
 export function configureLogger(
   name: string,
   level = process.env.LOG_LEVEL ?? "info",
@@ -53,7 +58,9 @@ export function createLogger(
         else if (typeof value === "number" && Number.isFinite(value))
           record[key] = value;
       }
-      write(JSON.stringify(record));
+      const line = JSON.stringify(record);
+      write(line);
+      exportLine?.(line, level);
     } catch {
       // A broken log sink must not interrupt a transaction or cause job redelivery.
     }

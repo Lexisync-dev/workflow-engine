@@ -115,6 +115,10 @@ Only interrupted handlers on the [replay allowlist](packages/nodes/src/registry.
 
 Queue mode requires manual redispatch for queued rows that never reached Redis. Neither mode reclaims running rows without a lease. Inspect the [lease fields and attempt history](docs/database/README.md#worker-leases) before intervening.
 
+## Visualize executions
+
+Compose starts the OpenTelemetry Collector, Loki, Prometheus, Tempo and Grafana. Open [Workflow executions](http://localhost:3002/d/workflow-executions/workflow-executions), paste a run ID from playground history and select a trace ID to see its waterfall and correlated logs. Read the [local observability guide](packages/observability/README.md) for retention, settings and checks. Grafana is a loopback-only anonymous viewer on `GRAFANA_PORT` (default 3002).
+
 ## Run with rootless Podman on Linux
 
 Use Podman, a systemd user session and the Docker Compose v2 or newer CLI plugin. The project script starts the user Podman socket when needed and selects it only for its own commands. Docker Desktop can stay stopped.
@@ -125,7 +129,7 @@ On a fresh checkout, copy `.env.example` to `.env` and set a random `POSTGRES_PA
 bun run podman:up
 ```
 
-Without Bun, run `./scripts/podman.sh` directly. This builds the API, worker and web targets from [individual Dockerfiles](infrastructure/containers), starts the services in the background and waits for health checks. Open [the workflow library](http://localhost:3000) or [API health](http://localhost:3001/health). PostgreSQL listens on localhost port 5433. Set `WEB_PORT`, `API_PORT`, `REDIS_PORT` or `POSTGRES_PORT` in `.env` to override host ports.
+Without Bun, run `./scripts/podman.sh` directly. This builds the API, worker and web targets from [individual Dockerfiles](infrastructure/containers), starts the services in the background and waits for health checks. Open [the workflow library](http://localhost:3000), [API health](http://localhost:3001/health) or [Grafana](http://localhost:3002). PostgreSQL listens on localhost port 5433. Set `WEB_PORT`, `API_PORT`, `REDIS_PORT` or `POSTGRES_PORT` in `.env` to override host ports.
 
 | Command                                       | Action                                                                    |
 | --------------------------------------------- | ------------------------------------------------------------------------- |

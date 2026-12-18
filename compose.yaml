@@ -39,6 +39,7 @@ services:
       timeout: 3s
       retries: 20
   api:
+    networks: [default, telemetry]
     image: localhost/workflow-engine-api:latest
     build:
       context: .
@@ -47,7 +48,7 @@ services:
     environment:
       <<: *database
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
       EXECUTION_MODE: ${EXECUTION_MODE:-queue}
       RUN_TIMEOUT_MS: ${RUN_TIMEOUT_MS:-300000}
       REDIS_HOST: redis
@@ -60,6 +61,8 @@ services:
       WORKFLOW_TOKEN: ${WORKFLOW_TOKEN:-}
       WORKFLOW_READ_TOKEN: ${WORKFLOW_READ_TOKEN:-}
     depends_on:
+      otel-collector:
+        condition: service_started
       postgres:
         condition: service_healthy
     ports:
@@ -76,6 +79,7 @@ services:
       timeout: 3s
       retries: 12
   worker:
+    networks: [default, telemetry]
     image: localhost/workflow-engine-worker:latest
     build:
       context: .
@@ -84,7 +88,7 @@ services:
     environment:
       <<: *database
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
       EXECUTION_MODE: ${EXECUTION_MODE:-queue}
       RUN_TIMEOUT_MS: ${RUN_TIMEOUT_MS:-300000}
       REDIS_HOST: redis
@@ -123,6 +127,85 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:3000"
+  otel-collector:
+    image: docker.io/otel/opentelemetry-collector-contrib:0.141.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./infrastructure/observability/collector.yaml:/etc/otelcol/config.yaml:ro,Z
+    depends_on: [loki, tempo]
+    networks: [telemetry]
+    restart: unless-stopped
+  prometheus:
+    image: docker.io/prom/prometheus:v3.8.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./infrastructure/observability/prometheus.yaml:/etc/prometheus/prometheus.yml:ro,Z
+      - prometheus-data:/prometheus
+    networks: [telemetry]
+    restart: unless-stopped
+  loki:
+    image: docker.io/grafana/loki:3.6.2
+    command: ["-config.file=/etc/loki/workflow.yaml"]
+    volumes:
+      - ./infrastructure/observability/loki.yaml:/etc/loki/workflow.yaml:ro,Z
+      - loki-data:/loki
+    networks: [telemetry]
+    restart: unless-stopped
+  tempo:
+    image: docker.io/grafana/tempo:2.9.0
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./infrastructure/observability/tempo.yaml:/etc/tempo.yaml:ro,Z
+      - tempo-data:/var/tempo
+    networks: [telemetry]
+    restart: unless-stopped
+  grafana:
+    image: docker.io/grafana/grafana:12.3.1
+    depends_on: [loki, tempo, prometheus]
+    networks: [default, telemetry]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/workflow/executions.json
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./infrastructure/observability/grafana/provisioning:/etc/grafana/provisioning:ro,Z
+      - ./infrastructure/observability/grafana/dashboards:/etc/grafana/workflow:ro,Z
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3002}:3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-q",
+          "-O",
+          "/dev/null",
+          "http://127.0.0.1:3000/api/health",
+        ]
+      interval: 10s
+      timeout: 4s
+      retries: 10
+      start_period: 15s
+    restart: unless-stopped
+networks:
+  telemetry:
+    internal: true
 volumes:
+  grafana-data:
+  prometheus-data:
+  loki-data:
+  tempo-data:
   pgdata:
   redisdata:

@@ -1,12 +1,35 @@
 # @workflow/observability
 
-The API and worker start OpenTelemetry once per process. With the default settings, trace IDs appear in JSON logs and the API returns `X-Trace-Id`. No network export or telemetry database is required. Use `./scripts/podman.sh logs -f api worker` to follow events. Set `LOG_LEVEL=debug` to include successful node invocations and health requests.
+## Local dashboard
 
-## Export to a collector
+Run `bun run podman:up` at the repository root. The [Compose configuration](../../compose.yaml) automatically starts and connects the API and worker to the [Collector](../../infrastructure/observability/collector.yaml). The app logs JSON to stdout and exports the same filtered records over OTLP. No container socket or host log directory is mounted.
 
-Set `OTEL_EXPORTER_OTLP_ENDPOINT` to a collector base URL reachable from both processes and restart them. For host processes with a local collector, use `http://127.0.0.1:4318`. Inside Podman, use a reachable service address. Use HTTPS for remote collectors. Credentials and query parameters in the base URL are rejected.
+1. In the [playground](http://localhost:3000/playground), save and publish a workflow, then choose **Run workflow**. Copy the run ID from History.
+2. Open [Workflow executions](http://localhost:3002/d/workflow-executions/workflow-executions). Paste the ID or its prefix in the run filter and press Enter. This filters traces and logs. The counters and time series cover all workflows.
+3. Select a trace ID for the span waterfall and matching logs. Expand node spans for kind, attempt and outcome. The trace ID is also returned in the API's `X-Trace-Id` header.
 
-The SDK batches OTLP HTTP JSON spans at `/v1/traces` and sends metrics to `/v1/metrics` every 15 seconds. Graceful shutdown flushes pending data. No collector or dashboards are provisioned by Compose.
+The dashboard refreshes every 15 seconds. Outcome counts and P95 use Loki execution logs for durable runs in the selected interval. P95 excludes queue wait. Leave `LOG_LEVEL=info` or use `debug` for node successes and health requests. Higher thresholds omit successful execution logs. Prometheus charts include preview operations and need up to 30 seconds for new samples. A rate requires at least two scrapes and can be zero for the first run on a new series.
+
+Run `bun scripts/check-observability.mjs` to verify both dashboards, all three data sources and the Collector scrape. Append a full run UUID from the last hour to check its Loki log, Tempo execution span and aggregate Prometheus metrics. This check is read-only. Inspect startup problems with `./scripts/podman.sh logs --tail 50 otel-collector grafana prometheus tempo loki`.
+
+## Storage and access
+
+| Service    | Data                                              | Local retention             |
+| ---------- | ------------------------------------------------- | --------------------------- |
+| Loki       | Structured logs                                   | 7 days                      |
+| Tempo      | Distributed traces                                | 72 hours                    |
+| Prometheus | Metrics scraped every 10 seconds                  | 7 days                      |
+| Grafana    | Local settings and provisioned dashboard database | Until the volume is removed |
+
+Named volumes survive `bun run podman:down`. Files under [Grafana provisioning](../../infrastructure/observability/grafana) define the data sources and dashboards. Edit dashboard JSON there. Restart Grafana after changing data source provisioning.
+
+The telemetry network is private. Grafana binds to `127.0.0.1` on `GRAFANA_PORT` (default 3002) and grants anonymous viewer access. Local users can query all telemetry, including run and trace IDs. Keep this development configuration on a trusted machine. Configure authentication before sharing it.
+
+## Export settings
+
+Compose defaults to `http://otel-collector:4318`. The bundled receiver is internal to Compose. Host processes export only when `OTEL_EXPORTER_OTLP_ENDPOINT` points to a reachable receiver. Overriding the Compose endpoint redirects all three signals away from the bundled Collector. Use HTTPS for a remote receiver. Credentials and query parameters in the base URL are rejected.
+
+The SDK batches JSON over HTTP to `/v1/traces`, `/v1/logs` and `/v1/metrics`. Metric export runs every 15 seconds. Graceful shutdown flushes pending data. Collector buffers are in memory, so an outage may lose telemetry.
 
 ## Follow a run
 

@@ -54,6 +54,16 @@ test("OTLP exports linked spans, trace-correlated logs and bounded metrics witho
     await stop();
     collector.stop(true);
   }
+  const records = JSON.parse(bodies.get("/v1/logs") ?? "{}").resourceLogs[0]
+    .scopeLogs[0].logRecords;
+  expect(records).toContainEqual(
+    expect.objectContaining({
+      traceId: root,
+      body: { stringValue: logs[0] },
+      severityText: "INFO",
+    }),
+  );
+  expect(JSON.stringify(records)).not.toContain("private payload");
   const metrics = bodies.get("/v1/metrics") ?? "";
   const spans = bodies.get("/v1/traces") ?? "";
   expect(metrics).toContain("workflow.operations");

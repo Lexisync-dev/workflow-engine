@@ -1,15 +1,25 @@
 import { context, propagation, trace } from "@opentelemetry/api";
+import { SeverityNumber } from "@opentelemetry/api-logs";
 import { W3CTraceContextPropagator } from "@opentelemetry/core";
+import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-http";
 import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { resourceFromAttributes } from "@opentelemetry/resources";
+import {
+  BatchLogRecordProcessor,
+  LoggerProvider,
+} from "@opentelemetry/sdk-logs";
 import {
   MeterProvider,
   PeriodicExportingMetricReader,
 } from "@opentelemetry/sdk-metrics";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace-base";
 import { NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
-import { configureLogger, createLogger } from "@workflow/logger";
+import {
+  configureLogger,
+  createLogger,
+  setLogExporter,
+} from "@workflow/logger";
 
 export function startTelemetry(
   service: string,
@@ -29,6 +39,36 @@ export function startTelemetry(
     endpoint = url.href.replace(/\/$/, "");
   }
   const resource = resourceFromAttributes({ "service.name": service });
+  const logs = new LoggerProvider({
+    resource,
+    processors: endpoint
+      ? [
+          new BatchLogRecordProcessor(
+            new OTLPLogExporter({
+              url: `${endpoint}/v1/logs`,
+              timeoutMillis: 3000,
+            }),
+            { scheduledDelayMillis: 1000 },
+          ),
+        ]
+      : [],
+  });
+  if (endpoint) {
+    const logger = logs.getLogger("workflow");
+    const severity = {
+      debug: SeverityNumber.DEBUG,
+      info: SeverityNumber.INFO,
+      warn: SeverityNumber.WARN,
+      error: SeverityNumber.ERROR,
+    };
+    setLogExporter((body, level) =>
+      logger.emit({
+        body,
+        severityNumber: severity[level],
+        severityText: level.toUpperCase(),
+      }),
+    );
+  }
   const traces = new NodeTracerProvider({
     resource,
     spanProcessors: endpoint
@@ -68,10 +108,12 @@ export function startTelemetry(
   };
   return async () => {
     record = undefined;
+    setLogExporter(undefined);
     trace.disable();
     propagation.disable();
     context.disable();
     const results = await Promise.allSettled([
+      logs.shutdown(),
       metrics.shutdown(),
       traces.shutdown(),
     ]);
