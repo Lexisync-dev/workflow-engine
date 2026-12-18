@@ -45,3 +45,7 @@ These accepted decisions summarize implemented behavior or explicit project dire
 ## D11 · Fresh frontend foundation
 
 Start again in the existing Next.js workspace. Use the shared [UI kit](../packages/ui/README.md) for components and theme tokens. Preserve the production authentication proxy and container health endpoint. Workflow-specific client features and their direct dependencies were removed so future screens can be developed independently of the previous editor.
+
+## D12 · Separate draft testing from published execution
+
+Keep Test available for temporary previews. Enable Run only for a clean published version so edits cannot silently execute an older graph. Use the workflow revision for save and publish, the immutable version ID for execution and the persisted run ID for delivery retries. This keeps the existing worker and queue responsible for durable execution and prevents a delivery retry from creating a second run.

@@ -33,7 +33,7 @@ Read the [API guide](apps/api/README.md) for production credentials, Swagger and
 
 ## Build and run a workflow
 
-Open the [workflow builder](http://localhost:3000/builder) to edit the sample graph, save one browser-local draft and test it with a temporary API preview. Keep secrets out of drafts. The [design system](http://localhost:3000/design-system) previews the shared components. Use [Swagger](http://localhost:3001/docs) in local mode to create, preview, save and publish graphs. The existing `/playground` API routes remain available.
+Open the [workflow builder](http://localhost:3000/builder) to edit the sample or start a [new workflow](http://localhost:3000/builder?workflow=new). **Save** persists the draft in PostgreSQL. **Publish** validates and freezes the saved version. **Run** queues that version and shows its status, output and steps. **Test** previews the current graph without queuing a worker run. Open the folder menu to switch workflows or save a browser copy. Keep secrets out of drafts. The [design system](http://localhost:3000/design-system) previews the shared components. Use [Swagger](http://localhost:3001/docs) in local mode to create, preview, save and publish graphs. The existing `/playground` API routes remain available.
 
 The [history inspector](apps/api/src/modules/executions/queries/run-history.query.ts) reconstructs inputs from the immutable trigger settings and successful upstream outputs for the recorded version. Each incoming value shows its source node and port. Only active branches contribute to merges. Viewing history never re-executes handlers.
 

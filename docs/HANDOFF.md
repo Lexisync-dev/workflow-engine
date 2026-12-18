@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-18.** The workflow builder is in the working tree on `rebuild-frontend` after `abcae39`. The old workflow screens are available at `ff5e1d5`.
+**Snapshot taken 2026-12-18.** The builder backend integration is in the working tree on `rebuild-frontend` after `c76d2de`. The old workflow screens are available at `ff5e1d5`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-The [Next.js web workspace](../apps/web) has a [home page](../apps/web/app/page.tsx) and a searchable [design system gallery](../apps/web/app/design-system) with 52 examples at `/design-system`. The [builder](../apps/web/app/builder) at `/builder` opens an order-routing example or the last manually saved browser draft. Resize or collapse the palette, inspector and results. At 920px and below the side panels become sheets. Test workflow uses a temporary API preview with the caller’s credentials. The library, durable saves, publishing and worker history remain outside this scaffold.
+The [Next.js web workspace](../apps/web) has a [home page](../apps/web/app/page.tsx) and a searchable [design system gallery](../apps/web/app/design-system) with 52 examples at `/design-system`. The [builder](../apps/web/app/builder) at `/builder` opens an order-routing example or the last manually saved browser draft. Resize or collapse the palette, inspector and results. At 920px and below the side panels become sheets. Test workflow uses a temporary API preview with the caller’s credentials. Save persists to PostgreSQL. Publish freezes the saved revision and Run dispatches its version to the queue. The folder menu opens saved workflows or a new graph. Reloading `/builder?workflow=<id>` loads the current version and its latest worker result. The full execution history UI remains pending.
 
 Four branches were renamed locally and on GitHub without changing their tips. Their current names are `restructure-codebase`, `workflow-execution-engine`, `workflow-expressions` and `workflow-run-transition-history`. Use descriptive kebab-case names for new branches and follow the branch rule in [AGENTS.md](../AGENTS.md).
 
@@ -33,11 +33,11 @@ Never stage these incidentally. No application secrets or environment values are
 
 ## Verification
 
-Web type checking, production build, lint, workspace boundaries, eight web tests and four UI tests passed. HTTP checks confirmed the home link, gallery, builder shell and compiled styles on a separate Next.js preview. Direct temporary API previews succeeded for both order branches. No browser was available for interaction checks. The running Compose stack was unchanged.
+Web type checking, production build, lint, workspace boundaries and 12 web tests passed. Invoked the builder actions with synthetic request headers against the local Podman API in queue mode. The worker succeeded on both published versions of Order routing · Worker demo. Stale saves and publication were rejected and the original result remained available. A separate Next.js preview on port 3023 served the saved demo, new workflow and invalid ID fallback over HTTP. Browser interaction checks were unavailable. The Podman web image still contains the previous builder.
 
 ## First next action
 
-In a browser, resize and reopen each panel, add and connect a node, save and reload the draft, then test the workflow. Verify mobile sheets and the gallery on both themes. Reuse the [UI kit](../packages/ui/README.md) and consult the [API contracts](ARCHITECTURE.md#http-contracts). Restore feature-specific dependencies only as needed. The server still uses the `/playground` API prefix. The former browser code is available in Git at `ff5e1d5`.
+In a browser, open a new workflow, add a node, save, publish and run. Verify that refreshing shows the latest result, and that editing requires saving and republishing before another run. Verify mobile sheets and the gallery on both themes. Reuse the [UI kit](../packages/ui/README.md) and consult the [API contracts](ARCHITECTURE.md#http-contracts). Restore feature-specific dependencies only as needed. The server still uses the `/playground` API prefix. The former browser code is available in Git at `ff5e1d5`.
 
 ## Refresh this file at the next stopping point
 

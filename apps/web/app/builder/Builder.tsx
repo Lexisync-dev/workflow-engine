@@ -1,5 +1,11 @@
 "use client";
-import type { PlaygroundKind, PlaygroundResult } from "@workflow/contracts";
+import type {
+  ApiError,
+  DispatchResponse,
+  PlaygroundKind,
+  PlaygroundVersion,
+  SavedPlayground,
+} from "@workflow/contracts";
 import {
   Button,
   ResizableHandle,
@@ -21,6 +27,8 @@ import {
 } from "@xyflow/react";
 import {
   ArrowLeft,
+  CloudUpload,
+  FlaskConical,
   PanelBottom,
   PanelLeft,
   PanelRight,
@@ -31,21 +39,31 @@ import {
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ThemeToggle } from "../../components/ThemeToggle";
-import { testWorkflow } from "./actions";
+import {
+  executeWorkflow,
+  publishWorkflow,
+  retryDelivery,
+  saveWorkflow,
+  testWorkflow,
+} from "./actions";
 import s from "./builder.module.css";
 import { Canvas, fitOptions } from "./Canvas";
 import {
   cleanDraft,
   draftKey,
   example,
+  fromDraft,
   restore,
   serialize,
   type Tile,
   tile,
+  toDraft,
   wire,
 } from "./graph";
 import { Inspector, Palette } from "./Nodes";
 import { Results } from "./Results";
+import { useRun } from "./useRun";
+import { WorkflowMenu } from "./WorkflowMenu";
 
 function usePanel() {
   const ref = usePanelRef();
@@ -64,7 +82,8 @@ function usePanel() {
     },
   };
 }
-export function Builder() {
+type Source = { saved?: SavedPlayground; fresh?: boolean };
+export function Builder(source: Source) {
   const [compact, setCompact] = useState<boolean>();
   useEffect(() => {
     const media = window.matchMedia("(max-width: 920px)");
@@ -81,12 +100,23 @@ export function Builder() {
     );
   return (
     <ReactFlowProvider>
-      <Workspace compact={compact} />
+      <Workspace
+        key={source.saved?.id ?? String(source.fresh)}
+        compact={compact}
+        {...source}
+      />
     </ReactFlowProvider>
   );
 }
-function Workspace({ compact }: { compact: boolean }) {
+function Workspace({ compact, saved, fresh }: { compact: boolean } & Source) {
   const [initial] = useState(() => {
+    if (saved) return fromDraft(saved);
+    if (fresh)
+      return {
+        name: "Untitled workflow",
+        nodes: [tile("manual", "trigger", 0, 0)],
+        edges: [],
+      };
     try {
       const text = localStorage.getItem(draftKey);
       if (text) return restore(text);
@@ -108,9 +138,12 @@ function Workspace({ compact }: { compact: boolean }) {
   );
   const current = nodes.find((n) => n.id === selected);
   const [sheet, setSheet] = useState<"nodes" | "inspector" | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [result, setResult] = useState<PlaygroundResult>();
+  const [pending, setPending] = useState<
+    "save" | "publish" | "run" | "test" | "dispatch" | null
+  >(null);
+  const busy = pending !== null;
+  const [version, setVersion] = useState<PlaygroundVersion | undefined>(saved);
+  const run = useRun(saved?.runId);
   const [dirty, setDirty] = useState(false);
   const palette = usePanel(),
     inspector = usePanel(),
@@ -120,8 +153,7 @@ function Workspace({ compact }: { compact: boolean }) {
   const flow = useReactFlow<Tile>();
   function changed() {
     setDirty(true);
-    setResult(undefined);
-    setError("");
+    if (run.runId || run.result || run.error) run.track(null);
   }
   function choose(id: string) {
     select(id);
@@ -153,7 +185,7 @@ function Workspace({ compact }: { compact: boolean }) {
     changed();
     requestAnimationFrame(() => void flow.fitView(fitOptions));
   }
-  function save() {
+  function localSave() {
     if (
       recoveryFailed &&
       !window.confirm(
@@ -167,25 +199,77 @@ function Workspace({ compact }: { compact: boolean }) {
         JSON.stringify(cleanDraft({ name, nodes, edges })),
       );
       setRecoveryFailed(false);
-      setDirty(false);
+      if (!version) setDirty(false);
       toast.success("Draft saved in this browser");
     } catch {
       toast.error("Browser storage unavailable. Draft not saved.");
     }
   }
-  async function test() {
-    results.expand();
-    setResult(undefined);
-    setError("");
-    setBusy(true);
+  const savedCurrent = !!version && !dirty;
+  const canRun = savedCurrent && version.published && !run.active;
+  function mayLeave() {
+    return !busy && (!dirty || window.confirm("Discard unsaved changes?"));
+  }
+  async function perform(action: NonNullable<typeof pending>) {
+    if (busy) return;
+    setPending(action);
     try {
-      const response = await testWorkflow(serialize({ name, nodes, edges }));
-      if ("error" in response) setError(response.error);
-      else setResult(response);
+      if (action === "save" || action === "publish") {
+        let response: PlaygroundVersion | ApiError;
+        if (action === "publish") {
+          if (!savedCurrent || version.published) return;
+          response = await publishWorkflow(version.id, version.revision);
+        } else {
+          if (savedCurrent || !name.trim()) return;
+          response = await saveWorkflow(
+            toDraft({ name, nodes, edges }),
+            version && { id: version.id, revision: version.revision },
+          );
+        }
+        if ("error" in response) {
+          toast.error(response.error);
+          return;
+        }
+        setVersion(response);
+        rename(response.name);
+        setDirty(false);
+        window.history.replaceState(
+          null,
+          "",
+          `/builder?workflow=${response.id}`,
+        );
+        toast.success(
+          `${response.published ? "Published" : "Saved draft"} · v${response.versionNo}`,
+        );
+        return;
+      }
+      results.expand();
+      if (action === "test") {
+        run.track(null);
+        const response = await testWorkflow(serialize({ name, nodes, edges }));
+        if ("error" in response) run.setError(response.error);
+        else run.setResult(response);
+        return;
+      }
+      let response: DispatchResponse | ApiError;
+      if (action === "dispatch") {
+        if (!run.runId) return;
+        response = await retryDelivery(run.runId);
+      } else {
+        if (!canRun) return;
+        response = await executeWorkflow(version.versionId);
+      }
+      if ("error" in response) {
+        toast.error(response.error);
+        return;
+      }
+      run.track(response.runId, !response.dispatched);
     } catch {
-      setError("Could not reach the preview service.");
+      toast.error(
+        "Could not confirm the request. Reopen the workflow to check its status.",
+      );
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
   const left = (
@@ -271,9 +355,14 @@ function Workspace({ compact }: { compact: boolean }) {
         maxSize="60%"
       >
         <Results
-          result={result}
-          error={error}
-          busy={busy}
+          result={run.result}
+          error={run.error}
+          busy={
+            pending === "test" || pending === "run" || pending === "dispatch"
+          }
+          runId={run.runId}
+          retry={run.uncertain ? () => perform("dispatch") : undefined}
+          refresh={run.refresh}
           close={results.collapse}
           nodes={nodes}
         />
@@ -285,29 +374,52 @@ function Workspace({ compact }: { compact: boolean }) {
     <main className={s.builder}>
       <header className={s.toolbar}>
         <Button variant="ghost" size="icon" asChild>
-          <Link href="/" aria-label="Back home">
+          <Link
+            href="/"
+            aria-label="Back home"
+            onClick={(e) => {
+              if (!mayLeave()) e.preventDefault();
+            }}
+          >
             <ArrowLeft className="size-5" />
           </Link>
         </Button>
+        <WorkflowMenu
+          disabled={busy}
+          localSave={localSave}
+          open={(id) => {
+            if (mayLeave())
+              window.location.assign(
+                id ? `/builder?workflow=${encodeURIComponent(id)}` : "/builder",
+              );
+          }}
+        />
         <label className={s.title}>
           <input
             aria-label="Workflow name"
+            disabled={busy}
             value={name}
             maxLength={120}
             placeholder="Untitled workflow"
             onChange={(e) => {
               rename(e.target.value);
-              setDirty(true);
+              changed();
             }}
           />
           <Pencil size={14} />
         </label>
-        <span className={s.draft}>
-          {recoveryFailed
-            ? "Recovery failed"
-            : dirty
-              ? "Unsaved changes"
-              : "Local draft"}
+        <span
+          className={s.draft}
+          data-published={savedCurrent && version.published}
+          aria-live="polite"
+        >
+          {dirty
+            ? "Unsaved changes"
+            : version
+              ? `v${version.versionNo} · ${version.published ? "Published" : "Draft"}`
+              : recoveryFailed
+                ? "Recovery failed"
+                : "Local draft"}
         </span>
         <div className={s.controls}>
           {[
@@ -344,24 +456,55 @@ function Workspace({ compact }: { compact: boolean }) {
           ))}
         </div>
         <ThemeToggle />
-        <Button
-          variant="outline"
-          aria-label="Save local draft"
-          title="Save in this browser"
-          onClick={save}
-        >
-          <Save />
-          <span>Save</span>
-        </Button>
-        <Button
-          onClick={test}
-          disabled={busy || !nodes.length}
-          title="Run a temporary preview"
-          aria-label="Test workflow"
-        >
-          <Play fill="currentColor" />
-          <span>{busy ? "Testing…" : "Test workflow"}</span>
-        </Button>
+        <div className={s.actions}>
+          <Button
+            variant="ghost"
+            title="Temporary test without a worker"
+            aria-label="Test workflow"
+            disabled={busy || !nodes.length || run.active}
+            onClick={() => perform("test")}
+          >
+            <FlaskConical />
+            <span>Test</span>
+          </Button>
+          <Button
+            variant="outline"
+            aria-label="Save workflow"
+            title="Save workflow to the server"
+            disabled={busy || savedCurrent || !name.trim()}
+            onClick={() => perform("save")}
+          >
+            <Save />
+            <span>{pending === "save" ? "Saving…" : "Save"}</span>
+          </Button>
+          <Button
+            variant="secondary"
+            aria-label="Publish workflow"
+            title={
+              savedCurrent
+                ? "Publish saved version"
+                : "Save changes before publishing"
+            }
+            disabled={busy || !savedCurrent || version.published}
+            onClick={() => perform("publish")}
+          >
+            <CloudUpload />
+            <span>{pending === "publish" ? "Publishing…" : "Publish"}</span>
+          </Button>
+          <Button
+            aria-label="Run workflow"
+            title={
+              canRun
+                ? "Run published version on a worker"
+                : "Save and publish before running"
+            }
+            disabled={busy || !canRun}
+            onClick={() => perform("run")}
+          >
+            <Play fill="currentColor" />
+            <span>{pending === "run" || run.active ? "Running…" : "Run"}</span>
+          </Button>
+        </div>
       </header>
       <div className={s.workspace}>
         {compact ? (

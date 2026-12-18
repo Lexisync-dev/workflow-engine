@@ -1,8 +1,28 @@
 import "@xyflow/react/dist/style.css";
+import { Button } from "@workflow/ui";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { loadWorkflow } from "./actions";
 import { Builder } from "./Builder";
 
 export const metadata: Metadata = { title: "Workflow builder" };
-export default function BuilderPage() {
-  return <Builder />;
+export default async function BuilderPage({
+  searchParams,
+}: PageProps<"/builder">) {
+  const { workflow } = await searchParams;
+  if (!workflow || workflow === "new")
+    return <Builder fresh={workflow === "new"} />;
+  const saved = await loadWorkflow(String(workflow)).catch(() => ({
+    error: "Could not open this workflow.",
+  }));
+  if ("error" in saved)
+    return (
+      <main className="grid min-h-dvh place-content-center gap-5 text-center">
+        <p role="alert">{saved.error}</p>
+        <Button asChild>
+          <Link href="/builder">Back to builder</Link>
+        </Button>
+      </main>
+    );
+  return <Builder saved={saved} />;
 }

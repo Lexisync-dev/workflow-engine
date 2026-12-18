@@ -2,7 +2,14 @@ import { expect, test } from "bun:test";
 import { validateNode } from "@workflow/node-definitions";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { cleanDraft, example, restore, serialize } from "../app/builder/graph";
+import {
+  cleanDraft,
+  example,
+  fromDraft,
+  restore,
+  serialize,
+  toDraft,
+} from "../app/builder/graph";
 import { Inspector, Palette } from "../app/builder/Nodes";
 import { Results } from "../app/builder/Results";
 
@@ -51,4 +58,29 @@ test("reject malformed drafts, duplicate nodes and dangling connections", () => 
   expect(() => restore(JSON.stringify(draft))).toThrow();
   draft.nodes.splice(-2);
   expect(() => restore(JSON.stringify(draft))).toThrow();
+});
+
+test("database drafts round-trip positions, labels, branch ports and legacy settings", () => {
+  const draft = example();
+  draft.nodes[1].position = { x: 12.5, y: -81 };
+  draft.nodes[1].data.label = "Branch";
+  delete draft.nodes[1].data.config.valueMode;
+  const body = toDraft(draft);
+  expect(body.nodes[1].x).toBe(12.5);
+  expect(body.nodes[1].label).toBe("Branch");
+  expect(fromDraft(body)).toEqual(draft);
+});
+
+test("queued worker results offer retry on the existing delivery", () => {
+  const html = renderToStaticMarkup(
+    createElement(Results, {
+      result: { status: "queued", durationMs: 15, attempts: [], output: null },
+      runId: "abababab-1111-4111-8111-111111111111",
+      retry: () => {},
+      nodes: [],
+    }),
+  );
+  expect(html).toContain("Run abababab");
+  expect(html).toContain("Retry delivery");
+  expect(html).toContain("Waiting for a worker");
 });

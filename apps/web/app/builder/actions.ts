@@ -1,24 +1,43 @@
 "use server";
+
 import type {
   ApiError,
+  DispatchResponse,
+  PlaygroundDraft,
+  PlaygroundEntry,
   PlaygroundGraph,
   PlaygroundResult,
+  PlaygroundVersion,
+  SavedPlayground,
 } from "@workflow/contracts";
 import { headers } from "next/headers";
 import { authorization } from "../../lib/api/authorization";
 
-export async function testWorkflow(
-  graph: PlaygroundGraph,
-): Promise<PlaygroundResult | ApiError> {
+// Server actions receive untrusted arguments. Keep the endpoint and method fixed
+// per action, and never interpolate an arbitrary path supplied by the browser.
+function id(value: string) {
+  if (
+    typeof value !== "string" ||
+    !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value)
+  )
+    throw new Error("Invalid workflow identifier.");
+  return value;
+}
+
+async function request<T>(
+  path: string,
+  method: "GET" | "POST" | "PUT" = "GET",
+  body?: unknown,
+): Promise<T | ApiError> {
   const token = authorization((await headers()).get("authorization"));
   try {
     const response = await fetch(
       new URL(
-        "/playground/execute",
+        `/playground/${path}`,
         process.env.API_URL ?? "http://127.0.0.1:3001",
       ),
       {
-        method: "POST",
+        method,
         redirect: "error",
         cache: "no-store",
         signal: AbortSignal.timeout(15000),
@@ -26,19 +45,58 @@ export async function testWorkflow(
           "Content-Type": "application/json",
           ...(token ? { Authorization: token } : {}),
         },
-        body: JSON.stringify(graph),
+        body: JSON.stringify(body),
       },
     );
     if (response.ok) return await response.json();
-    if ([400, 401, 403, 413].includes(response.status)) {
+    if (response.status >= 400 && response.status < 500) {
       const { message } = await response.json();
-      if (message) return { error: String(message) };
+      if (typeof message === "string") return { error: message };
     }
   } catch {
-    /* Display a stable error for connectivity and timeout failures. */
+    // A lost mutation response does not mean the transaction was rolled back.
   }
   return {
     error:
-      "Unable to test this workflow. Check the API connection and try again.",
+      method === "GET"
+        ? "Could not load workflow data. Check the API connection."
+        : "Could not confirm the operation. Reopen the workflow before trying again.",
   };
+}
+
+export async function listWorkflows() {
+  return request<PlaygroundEntry[]>("workflows");
+}
+export async function loadWorkflow(workflowId: string) {
+  return request<SavedPlayground>(`workflows/${id(workflowId)}`);
+}
+export async function saveWorkflow(
+  draft: PlaygroundDraft,
+  current?: { id: string; revision: number },
+) {
+  return current
+    ? request<PlaygroundVersion>(`workflows/${id(current.id)}`, "PUT", {
+        ...draft,
+        revision: current.revision,
+      })
+    : request<PlaygroundVersion>("workflows", "POST", draft);
+}
+export async function publishWorkflow(workflowId: string, revision: number) {
+  return request<PlaygroundVersion>(
+    `workflows/${id(workflowId)}/publish`,
+    "POST",
+    { revision },
+  );
+}
+export async function executeWorkflow(versionId: string) {
+  return request<DispatchResponse>(`versions/${id(versionId)}/runs`, "POST");
+}
+export async function runResult(runId: string) {
+  return request<PlaygroundResult>(`runs/${id(runId)}`);
+}
+export async function retryDelivery(runId: string) {
+  return request<DispatchResponse>(`runs/${id(runId)}/dispatch`, "POST");
+}
+export async function testWorkflow(graph: PlaygroundGraph) {
+  return request<PlaygroundResult>("execute", "POST", graph);
 }

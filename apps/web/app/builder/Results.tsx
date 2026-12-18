@@ -12,12 +12,18 @@ import s from "./builder.module.css";
 import type { Tile } from "./graph";
 export function Results({
   result,
+  runId,
+  refresh,
+  retry,
   error,
   busy,
   close,
   nodes,
 }: {
   result?: PlaygroundResult;
+  runId?: string | null;
+  refresh?: () => void;
+  retry?: () => void;
   error: string;
   busy: boolean;
   close: () => void;
@@ -43,12 +49,22 @@ export function Results({
         {busy ? (
           <div className={s.empty}>
             <Spinner />
-            Testing workflow…
+            Sending request…
           </div>
         ) : error ? (
-          <p role="alert" className="p-5 text-sm text-destructive">
-            {error}
-          </p>
+          <div role="alert" className="p-4 text-sm text-destructive">
+            {error}{" "}
+            {runId && (
+              <Button size="sm" variant="outline" onClick={refresh}>
+                Refresh status
+              </Button>
+            )}
+          </div>
+        ) : runId && !result ? (
+          <div className={s.empty}>
+            <Spinner />
+            Checking worker run…
+          </div>
         ) : result ? (
           <Tabs defaultValue="output" className="px-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -58,15 +74,36 @@ export function Results({
                   Steps ({result.attempts.length})
                 </TabsTrigger>
               </TabsList>
-              <span className="text-sm capitalize">
+              <span
+                className="text-sm capitalize"
+                title={runId ?? "Temporary preview"}
+              >
+                {runId ? `Run ${runId.slice(0, 8)}` : "Preview"} ·{" "}
                 {result.status} · {result.durationMs} ms
               </span>
             </div>
+            {retry && (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                Delivery unconfirmed.
+                <Button size="sm" variant="outline" onClick={retry}>
+                  Retry delivery
+                </Button>
+              </div>
+            )}
             {result.errorMessage && (
               <p className="text-sm text-destructive">{result.errorMessage}</p>
             )}
             <TabsContent value="output">
-              <pre>{JSON.stringify(result.output, null, 2)}</pre>
+              {result.status === "queued" || result.status === "running" ? (
+                <p className="flex items-center gap-2 text-sm">
+                  <Spinner />
+                  {result.status === "queued"
+                    ? "Waiting for a worker…"
+                    : "Worker is executing the workflow…"}
+                </p>
+              ) : (
+                <pre>{JSON.stringify(result.output, null, 2)}</pre>
+              )}
             </TabsContent>
             <TabsContent value="steps">
               {result.attempts.map((attempt) => (
@@ -85,7 +122,9 @@ export function Results({
           <div className={s.empty}>
             <SquareTerminal size={28} />
             <strong>No results yet</strong>
-            <span>Test your workflow to see output and steps here.</span>
+            <span>
+              Test a draft or run a published workflow to see results.
+            </span>
           </div>
         )}
       </div>

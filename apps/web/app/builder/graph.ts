@@ -1,4 +1,8 @@
-import type { PlaygroundGraph, PlaygroundKind } from "@workflow/contracts";
+import type {
+  PlaygroundDraft,
+  PlaygroundGraph,
+  PlaygroundKind,
+} from "@workflow/contracts";
 import { definitions, ports, validateNode } from "@workflow/node-definitions";
 import type { Edge, Node } from "@xyflow/react";
 
@@ -119,4 +123,34 @@ export function restore(text: string): Draft {
       throw Error("Invalid connection");
   }
   return cleanDraft(draft);
+}
+
+export function toDraft(draft: Draft): PlaygroundDraft {
+  return {
+    name: draft.name.trim(),
+    nodes: draft.nodes.map(({ id, data, position }) => ({
+      id,
+      kind: data.kind,
+      label: data.label,
+      config: data.config,
+      x: position.x,
+      y: position.y,
+    })),
+    edges: serialize(draft).edges,
+  };
+}
+
+export function fromDraft(draft: PlaygroundDraft): Draft {
+  return {
+    name: draft.name,
+    nodes: draft.nodes.map(({ id, kind, label, config, x, y }) => ({
+      id,
+      type: "workflow",
+      position: { x, y },
+      data: { kind, label, config },
+    })),
+    edges: draft.edges.map(({ source, target, sourcePort }) =>
+      wire(source, target, sourcePort),
+    ),
+  };
 }
