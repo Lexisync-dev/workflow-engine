@@ -22,6 +22,8 @@ The 19 workspaces comprise 3 apps, 15 shared packages and [integration tests](..
 | [logger](../packages/logger/README.md) and [observability](../packages/observability/README.md) | Structured events, OpenTelemetry export, metrics and tracing. Server only.                                                                                                                                |
 | [ui](../packages/ui)                                                                            | Reusable React components. Feature-specific editor and execution behavior stays under web.                                                                                                                |
 
+The [UI kit](../packages/ui/README.md) exports React primitives and a Tailwind 4 stylesheet. Next.js runs PostCSS and loads the shared styles in its [root layout](../apps/web/app/layout.tsx). Application features own data fetching and workflow behavior.
+
 [Boundary checks](../scripts/check-boundaries.mjs) enforce package rules. Web may import types, contracts, graph, node definitions, expressions and UI. Only integration tests reach into other applications. Container runtime copies follow declared dependencies, so a working root install alone does not establish image correctness.
 
 ## From draft to terminal state

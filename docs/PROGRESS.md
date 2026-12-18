@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-18 at `e0f3215`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Shared frontend foundation · 2026-12-18
+
+On `rebuild-frontend` based on `b748162`, [the UI workspace](../packages/ui/README.md) provides 51 shadcn modules, Material 3 light and dark styling, a mobile hook and shared class merging. The existing app loads the stylesheet. New workflow screens and interactive browser coverage remain open.
+
 ## Delivered milestones
 
 | History                                                      | Shipped in the repository                                                                                                                                                                                                                    |
