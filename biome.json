@@ -1,14 +1,7 @@
 {
   "javascript": { "parser": { "unsafeParameterDecoratorsEnabled": true } },
   "files": {
-    "includes": [
-      "**",
-      "!!**/.next",
-      "!!**/dist",
-      "!!**/.turbo",
-      "!!apps/api/documentation",
-      "!**/next-env.d.ts"
-    ]
+    "includes": ["**", "!!**/dist", "!!**/.turbo", "!!apps/api/documentation"]
   },
   "formatter": { "indentStyle": "space" },
   "linter": { "rules": { "preset": "recommended" } }

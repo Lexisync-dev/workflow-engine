@@ -1,12 +1,10 @@
 # Development roadmap
 
-Baseline `e0f3215`. The original restructuring and initial expressions package are merged. See [progress](PROGRESS.md) for existing functionality and [decisions](DECISIONS.md) for constraints. This is a prioritized proposal, not an instruction to build every package or start a deployment. No next implementation has been assigned. Follow the next user request first.
+The next frontend will be built from scratch against the [existing API](ARCHITECTURE.md#http-contracts). The implementation at `1d01c40` is historical. See [progress](PROGRESS.md) and [decisions](DECISIONS.md) for context.
 
 ## 1. Finish the expression editing experience
 
 **Recommended first patch.** Start with a failing test in [expression tests](../packages/expressions/tests/expressions.test.mjs) for `{{ $json["a}}b"] }}` against a JSON object with the key `a}}b`. The current code interprets braces inside quotes as the end of the token. Decide how to handle quoted delimiters consistently in [parser.ts](../packages/expressions/src/parser.ts). Preserve the path-only grammar, bounded input, scalar interpolation, nonrecursive results and reserved-key restrictions. Cover both quote styles, malformed references, neighboring expressions and literal outside text. Validate using the focused command in [handoff](HANDOFF.md).
-
-**Editor follow-up.** Reproduce first insertion with a typed prefix in [ExpressionField](../apps/web/features/workflow-editor/components/ExpressionField.tsx). Preserve the selected text range or insertion point without losing custom text. Distinguish replacing an untouched default from inserting into authored content. Check duplicate labels, node renaming, stale references, inactive branches and reload of older fixed values. Extend suggestions to nested field paths using explicit sample data only if requested. Make unavailable or stale sample data visible.
 
 **Open design question.** A local planning note proposed a sandboxed V8 isolate for backend expressions and asked whether browser evaluation needs a different implementation. There is no VM, engine selector or arbitrary JavaScript mode in this checkout. First establish use cases the current grammar cannot serve. Compare extending the parser with a separate isolated runtime. Define restricted capabilities, resource limits, cancellation, deterministic inputs, a versioned syntax, auditability and browser/server parity. Require a compatibility suite for existing workflows before changing evaluation. Do not infer safety from the word sandbox. Browser preview can use the existing evaluator on explicit samples or request a server preview.
 

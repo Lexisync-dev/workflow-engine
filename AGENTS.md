@@ -6,7 +6,7 @@ This is a graph workflow automation platform. The shared objective is an editabl
 
 1. Read [the handoff](docs/HANDOFF.md) and [project context](docs/PROJECT_CONTEXT.md). Check `git status -sb`, `git log -5 --oneline` and the current branch before editing. Preserve unrelated modifications, deletions and untracked files. A historical handoff is a snapshot, never a reason to reset a checkout.
 2. Use [architecture and contracts](docs/ARCHITECTURE.md) for owners, execution invariants, database and routes. Check [progress](docs/PROGRESS.md), [decisions](docs/DECISIONS.md) and [roadmap](docs/ROADMAP.md) before treating a proposal as implemented or an old problem as open.
-3. Inspect the affected source, tests, migrations and nearest instructions. For web work, read [apps/web/AGENTS.md](apps/web/AGENTS.md) and the relevant installed Next.js guides before editing. Do not edit generated Next.js guidance.
+3. Inspect the affected source, tests, migrations and nearest instructions. When a frontend is added, read its workspace instructions and relevant installed framework guides before editing.
 4. Follow the user's current task. Keep changes scoped. **Never use the `codex/` prefix for new branches.** Use a descriptive kebab-case name such as `workflow-expressions`. Do not commit, publish, push, merge, change deployment mode or replace a running stack just because an earlier session did so.
 
 ## Code boundaries

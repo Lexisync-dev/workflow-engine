@@ -4,7 +4,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build", "^typecheck"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+      "outputs": ["dist/**"]
     },
     "typecheck": {
       "dependsOn": ["^typecheck"]
@@ -33,12 +33,7 @@
         "REDIS_PASSWORD",
         "API_HOST",
         "API_PORT",
-        "API_URL",
         "GRAFANA_PORT",
-        "GRAFANA_PUBLIC_URL",
-        "GRAFANA_INTERNAL_URL",
-        "LOKI_URL",
-        "TEMPO_URL",
         "POSTGRES_HOST",
         "POSTGRES_PORT",
         "POSTGRES_USER",
@@ -63,12 +58,7 @@
         "REDIS_PASSWORD",
         "API_HOST",
         "API_PORT",
-        "API_URL",
         "GRAFANA_PORT",
-        "GRAFANA_PUBLIC_URL",
-        "GRAFANA_INTERNAL_URL",
-        "LOKI_URL",
-        "TEMPO_URL",
         "POSTGRES_HOST",
         "POSTGRES_PORT",
         "POSTGRES_USER",

@@ -8,7 +8,7 @@ These accepted decisions summarize implemented behavior or explicit project dire
 
 ## D02 · Workspaces separate product code from runtime infrastructure
 
-**Accepted.** Bun workspaces and Turbo provide one repository with independently built API, worker and web apps. Share domain structures through types, HTTP shapes through contracts, presentation metadata through node definitions and executable handlers through server-only nodes. Keep the engine independent of persistence and frameworks. Tests can compose applications where production code cannot. The tradeoff is explicit registration of dependencies, package boundaries and runtime packaging. See [boundary checks](../scripts/check-boundaries.mjs) and PR #4.
+**Accepted.** Bun workspaces and Turbo provide one repository with independently built API and worker apps. Share domain structures through types, HTTP shapes through contracts, presentation metadata through node definitions and executable handlers through server-only nodes. Keep the engine independent of persistence and frameworks. Tests can compose applications where production code cannot. The tradeoff is explicit registration of dependencies, package boundaries and runtime packaging. See [boundary checks](../scripts/check-boundaries.mjs) and PR #4.
 
 ## D03 · PostgreSQL owns definitions and execution truth
 
@@ -24,15 +24,15 @@ These accepted decisions summarize implemented behavior or explicit project dire
 
 ## D06 · Separate previews from published execution
 
-**Accepted.** Test runs use a rollback-only transaction and a separate handler allowlist. Published runs persist, even during broker outages. Keep editor previews separate from durable history in the session reducer. The transaction cannot retract network traffic. New external nodes must default to excluded or use a safe stub in preview.
+**Accepted.** Test runs use a rollback-only transaction and a separate handler allowlist. Published runs persist, even during broker outages. Keep previews separate from durable history. The transaction cannot retract network traffic. New external nodes must default to excluded or use a safe stub in preview.
 
 ## D07 · Single workspace with environment-specific access
 
-**Accepted.** Trusted loopback development stays open. Production requires caller tokens with optional read-only access. Web Basic authentication forwards the caller's identity using a Bearer token. Never install a shared privileged fallback in the web client. Current membership tables are scaffolding. A future multi-user design must scope every read, write, credential, execution, background action and telemetry query. See [guard](../apps/api/src/common/guards/access.guard.ts) and [proxy](../apps/web/proxy.ts).
+**Accepted.** Trusted loopback development stays open. Production requires caller tokens with optional read-only access. The API accepts Bearer tokens. Never install a shared privileged fallback in the web client. Current membership tables are scaffolding. A future multi-user design must scope every read, write, credential, execution, background action and telemetry query. See [guard](../apps/api/src/common/guards/access.guard.ts).
 
 ## D08 · Native user diagnostics, internal operations dashboards
 
-**Accepted.** Keep operational collection enabled in both modes. The playground checks run access before querying private Loki and Tempo endpoints server-side. Production users get scoped events and traces without Grafana links. Admins and trusted developers use separately authenticated Grafana. Local dashboard shortcuts remain useful for debugging. This supersedes the earlier universal Grafana proxy approach in `dabc963`. See `3da2cea` and [telemetry reader](../apps/web/features/executions/telemetry.ts).
+**Design direction.** Keep operational collection enabled in both modes. The former frontend checked run access before querying Loki and Tempo server-side. Any replacement must keep operational dashboards private and restrict telemetry to authorized runs.
 
 ## D09 · Explicit, restricted expressions
 
@@ -41,3 +41,11 @@ These accepted decisions summarize implemented behavior or explicit project dire
 ## D10 · Operational scope
 
 **Accepted project direction.** Rootless Podman is the normal local workflow. Keep Compose usable under Docker for CI. Preserve named volumes and back up before database changes. Rebuild on source changes and use access-mode scripts for configuration-only switches. New scaling infrastructure, search engines and broad caching were explicitly deferred. Preserve existing worker reliability features. The [scaling notes](../apps/api/docs/scaling.md) and [node search proposal](../apps/api/docs/node-search.md) are plans.
+
+## D11 · Workflow library and creation (historical)
+
+Use shadcn/ui primitives in `@workflow/ui` with Material Design 3 styling in the web app. Scope Tailwind utilities to the new UI and omit its global reset to preserve canvas styles. Keep library filtering client-side while the API returns only names and IDs. Give every new workflow its own browser draft so the existing scratch workflow stays recoverable. Explicit Save remains the first server write.
+
+## D12 · Frontend reset
+
+The user requested a clean start after `1d01c40`. Remove the application, its private UI workspace and web deployment target together. Keep the server contracts, browser-safe domain libraries and operational dashboards available independently. The replacement design is open.

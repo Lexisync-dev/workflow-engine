@@ -1,7 +1,0 @@
-{
-  "extends": "../../tooling/typescript/library.json",
-  "compilerOptions": {
-    "jsx": "react-jsx"
-  },
-  "include": ["src"]
-}
