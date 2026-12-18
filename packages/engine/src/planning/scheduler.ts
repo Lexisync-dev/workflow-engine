@@ -27,6 +27,7 @@ export function createSchedule(
   for (const key of steps.keys())
     remaining.set(key, graph.predecessors(key).length);
   const inputs = new Map<string, NodeContext["inputs"]>();
+  const outputs = new Map<string, Outputs>();
   const leaves = new Map<string, Outputs>();
   let resolved = 0;
 
@@ -55,18 +56,29 @@ export function createSchedule(
       const step = steps.get(nodeKey);
       if (!step) throw new Error("Unknown scheduled node.");
       const values = resolveInputs(inputs, nodeKey, rank);
+      let ancestors: Set<string> | undefined;
+      const getNodeOutput = (id: string) => {
+        ancestors ??= new Set(graph.ancestors(nodeKey));
+        if (!ancestors.has(id)) return;
+        return structuredClone(outputs.get(id));
+      };
       return {
         nodeKey,
         invoke: (attempt: number) =>
-          invokeNode(step.execute, {
-            runId,
-            nodeKey,
-            attempt,
-            config: step.node.config,
-            input,
-            inputs: values,
-          }),
+          invokeNode(
+            step.execute,
+            {
+              runId,
+              nodeKey,
+              attempt,
+              config: step.node.config,
+              input,
+              inputs: values,
+            },
+            getNodeOutput,
+          ),
         complete: (output: Outputs) => {
+          outputs.set(nodeKey, output);
           if (!step.node.outgoing.length) leaves.set(nodeKey, output);
           routeOutputs(inputs, step.node, output);
           release(nodeKey);

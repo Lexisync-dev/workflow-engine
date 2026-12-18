@@ -2,6 +2,8 @@ import type { Json, Outputs } from "@workflow/types";
 
 export type { Json, Outputs } from "@workflow/types";
 export interface NodeContext {
+  /** A private copy of a completed ancestor’s port outputs. */
+  getNodeOutput?: (id: string) => Outputs | undefined;
   signal?: AbortSignal;
   runId: string;
   attempt: number;

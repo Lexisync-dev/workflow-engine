@@ -1,3 +1,4 @@
+import { ExpressionError, validateExpression } from "@workflow/expressions";
 import type { Json } from "@workflow/types";
 export class ValidationError extends Error {}
 export function invalid(message: string): never {
@@ -38,4 +39,20 @@ export function validateTriggerInput(input: unknown) {
 export function validateField(config: Record<string, string>) {
   if (!config.field.trim() || config.field.length > 80)
     invalid("Enter a field name of up to 80 characters.");
+}
+
+export function isExpression(
+  config: Record<string, string>,
+  ancestors?: readonly string[],
+) {
+  if (config.valueMode === undefined || config.valueMode === "fixed")
+    return false;
+  if (config.valueMode !== "expression") invalid("Choose Fixed or Expression.");
+  try {
+    validateExpression(config.value, ancestors);
+  } catch (error) {
+    if (error instanceof ExpressionError) invalid(error.message);
+    throw error;
+  }
+  return true;
 }
