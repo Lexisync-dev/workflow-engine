@@ -355,6 +355,7 @@ function Workspace({ compact, saved, fresh }: { compact: boolean } & Source) {
         maxSize="60%"
       >
         <Results
+          workflowId={version?.id}
           result={run.result}
           error={run.error}
           busy={

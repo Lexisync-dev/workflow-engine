@@ -8,6 +8,8 @@ import type {
   PlaygroundGraph,
   PlaygroundResult,
   PlaygroundVersion,
+  RunDetail,
+  RunPage,
   SavedPlayground,
 } from "@workflow/contracts";
 import { headers } from "next/headers";
@@ -99,4 +101,13 @@ export async function retryDelivery(runId: string) {
 }
 export async function testWorkflow(graph: PlaygroundGraph) {
   return request<PlaygroundResult>("execute", "POST", graph);
+}
+
+export async function runHistory(workflowId: string, before?: string) {
+  const cursor = before === undefined ? "" : `?before=${id(before)}`;
+  return request<RunPage>(`workflows/${id(workflowId)}/runs${cursor}`);
+}
+
+export async function inspectRun(workflowId: string, runId: string) {
+  return request<RunDetail>(`workflows/${id(workflowId)}/runs/${id(runId)}`);
 }

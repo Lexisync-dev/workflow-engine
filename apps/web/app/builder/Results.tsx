@@ -10,7 +10,9 @@ import {
 import { ChevronDown, SquareTerminal } from "lucide-react";
 import s from "./builder.module.css";
 import type { Tile } from "./graph";
+import { RunHistory } from "./RunHistory";
 export function Results({
+  workflowId,
   result,
   runId,
   refresh,
@@ -21,6 +23,7 @@ export function Results({
   nodes,
 }: {
   result?: PlaygroundResult;
+  workflowId?: string;
   runId?: string | null;
   refresh?: () => void;
   retry?: () => void;
@@ -36,6 +39,7 @@ export function Results({
           <SquareTerminal size={18} />
           Execution results
         </h2>
+        {workflowId && <RunHistory workflowId={workflowId} />}
         <Button
           variant="ghost"
           size="icon-sm"

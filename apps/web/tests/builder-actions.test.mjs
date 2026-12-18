@@ -12,7 +12,11 @@ test("builder targets the saved revision, published version and persisted run se
   const original = globalThis.fetch;
   const calls = [];
   globalThis.fetch = async (url, init) => {
-    calls.push([init.method, url.pathname, init.body && JSON.parse(init.body)]);
+    calls.push([
+      init.method,
+      url.pathname + url.search,
+      init.body && JSON.parse(init.body),
+    ]);
     expect(init.cache).toBe("no-store");
     expect(init.redirect).toBe("error");
     expect(init.headers.Authorization).toBeUndefined();
@@ -27,6 +31,11 @@ test("builder targets the saved revision, published version and persisted run se
     await actions.runResult(runId);
     await actions.retryDelivery(runId);
     await actions.loadWorkflow(workflowId);
+    await actions.runHistory(workflowId);
+    await actions.runHistory(workflowId, runId);
+    await actions.inspectRun(workflowId, runId);
+    await expect(actions.runHistory(workflowId, "invalid")).rejects.toThrow();
+    await expect(actions.inspectRun(workflowId, "invalid")).rejects.toThrow();
     expect(calls).toEqual([
       ["POST", "/playground/workflows", draft],
       ["PUT", `/playground/workflows/${workflowId}`, { ...draft, revision: 3 }],
@@ -35,6 +44,13 @@ test("builder targets the saved revision, published version and persisted run se
       ["GET", `/playground/runs/${runId}`, undefined],
       ["POST", `/playground/runs/${runId}/dispatch`, undefined],
       ["GET", `/playground/workflows/${workflowId}`, undefined],
+      ["GET", `/playground/workflows/${workflowId}/runs`, undefined],
+      [
+        "GET",
+        `/playground/workflows/${workflowId}/runs?before=${runId}`,
+        undefined,
+      ],
+      ["GET", `/playground/workflows/${workflowId}/runs/${runId}`, undefined],
     ]);
   } finally {
     globalThis.fetch = original;

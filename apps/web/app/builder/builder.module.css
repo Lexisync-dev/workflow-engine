@@ -340,6 +340,7 @@
   border-bottom: 1px solid var(--line);
 }
 .results h2 {
+  margin-right: auto;
   font-size: 15px;
 }
 .body {
