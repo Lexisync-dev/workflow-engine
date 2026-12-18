@@ -15,6 +15,7 @@ import type {
 } from "@workflow/contracts";
 import { headers } from "next/headers";
 import { authorization } from "../../lib/api/authorization";
+import { rerunRequest } from "./rerun-input";
 
 // Server actions receive untrusted arguments. Keep the endpoint and method fixed
 // per action, and never interpolate an arbitrary path supplied by the browser.
@@ -125,4 +126,15 @@ export async function cancelRun(workflowId: string, runId: string) {
     `workflows/${id(workflowId)}/runs/${id(runId)}/cancel`,
     "POST",
   );
+}
+
+export async function rerunWorkflow(
+  workflowId: string,
+  runId: string,
+  inputText?: string,
+) {
+  const path = `workflows/${id(workflowId)}/runs/${id(runId)}/rerun`;
+  const body = rerunRequest(inputText);
+  if ("error" in body) return body;
+  return request<DispatchResponse>(path, "POST", body);
 }

@@ -123,3 +123,35 @@ test("cancellation targets one workflow run and surfaces a completion conflict",
     globalThis.fetch = original;
   }
 });
+
+test("reruns send either an omitted input or an explicit replacement to the selected run", async () => {
+  const original = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push([url.pathname, init.method, JSON.parse(init.body)]);
+    return Response.json({ runId: "new-run", dispatched: false });
+  };
+  try {
+    expect(await actions.rerunWorkflow(workflowId, runId)).toEqual({
+      runId: "new-run",
+      dispatched: false,
+    });
+    await actions.rerunWorkflow(workflowId, runId, '{"total":123}');
+    await actions.rerunWorkflow(workflowId, runId, "{}");
+    expect(await actions.rerunWorkflow(workflowId, runId, "[]")).toHaveProperty(
+      "error",
+    );
+    await expect(actions.rerunWorkflow("invalid", runId)).rejects.toThrow();
+    await expect(
+      actions.rerunWorkflow(workflowId, "invalid"),
+    ).rejects.toThrow();
+    const path = `/playground/workflows/${workflowId}/runs/${runId}/rerun`;
+    expect(calls).toEqual([
+      [path, "POST", {}],
+      [path, "POST", { input: { total: 123 } }],
+      [path, "POST", { input: {} }],
+    ]);
+  } finally {
+    globalThis.fetch = original;
+  }
+});

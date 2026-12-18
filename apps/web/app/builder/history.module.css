@@ -252,3 +252,21 @@
 .runActions p {
   flex-basis: 100%;
 }
+.rerun {
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+}
+.rerun strong {
+  font-weight: 500;
+}
+.rerun pre,
+.rerun textarea {
+  max-height: 200px;
+  overflow: auto;
+}
+.rerun .runActions {
+  justify-content: flex-end;
+  margin-bottom: 0;
+}

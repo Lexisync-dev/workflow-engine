@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { RerunForm } from "../app/builder/RerunForm";
 import { Results } from "../app/builder/Results";
 import { RunInspector } from "../app/builder/RunHistory";
+import { rerunRequest } from "../app/builder/rerun-input";
 
 const time = "2026-12-18T10:00:00Z";
 const node = {
@@ -23,10 +25,9 @@ const attempt = {
 function inspect(overrides, retrying = false, cancelling = false) {
   return renderToStaticMarkup(
     createElement(RunInspector, {
-      cancelling,
+      pending: cancelling ? "cancel" : retrying ? "retry" : null,
       onCancel: () => {},
-      retrying,
-      onRetry: () => {},
+      onDispatch: () => {},
       run: {
         id: "test-run",
         versionNo: 3,
@@ -193,4 +194,53 @@ test("cancelled results explain how to inspect recorded steps", () => {
   );
   expect(html).toContain("Run cancelled");
   expect(html).not.toContain("<pre>null</pre>");
+});
+
+test("rerun starts with the source version and effective input and offers an editable copy", () => {
+  const run = { versionNo: 7, input: { total: 48 } };
+  const html = renderToStaticMarkup(
+    createElement(RerunForm, { run, busy: false }),
+  );
+  for (const text of [
+    "Rerun version 7 from the trigger",
+    "Same input",
+    "Edit input",
+    "total",
+    "48",
+    "Start rerun",
+  ])
+    expect(html).toContain(text);
+  for (const status of [
+    "failed",
+    "cancelled",
+    "succeeded",
+    "queued",
+    "running",
+  ]) {
+    expect(inspect({ status })).toContain("Rerun");
+  }
+  const queued = inspect({ status: "queued", rerunOf: "12345678-aaaa" });
+  expect(queued).toContain("Rerun of 12345678 from the trigger");
+  expect(queued).toContain("Retry delivery");
+});
+
+test("rerun input must be valid JSON with an object at the root", () => {
+  expect(rerunRequest()).toEqual({});
+  expect(rerunRequest("{}")).toEqual({ input: {} });
+  expect(rerunRequest('{"total":0,"items":[null,false]}')).toEqual({
+    input: { total: 0, items: [null, false] },
+  });
+  for (const text of [
+    "",
+    "{",
+    "null",
+    "42",
+    "false",
+    "[]",
+    '{"n":1e999}',
+    JSON.stringify({ value: "\u0000" }),
+    `${'{"x":'.repeat(14)}0${"}".repeat(14)}`,
+  ]) {
+    expect(rerunRequest(text)).toHaveProperty("error");
+  }
 });
