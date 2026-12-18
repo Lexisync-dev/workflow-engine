@@ -241,3 +241,14 @@
 .retry p {
   margin: 3px 0 0;
 }
+
+.runActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+.runActions p {
+  flex-basis: 100%;
+}

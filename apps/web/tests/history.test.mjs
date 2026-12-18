@@ -20,9 +20,11 @@ const attempt = {
   errorMessage: "Missing value",
   output: null,
 };
-function inspect(overrides, retrying = false) {
+function inspect(overrides, retrying = false, cancelling = false) {
   return renderToStaticMarkup(
     createElement(RunInspector, {
+      cancelling,
+      onCancel: () => {},
       retrying,
       onRetry: () => {},
       run: {
@@ -159,4 +161,36 @@ test("a queued retry offers delivery recovery and identifies its parent and rest
   expect(inspect({ ...retry, status: "running" })).not.toContain(
     "Retry delivery",
   );
+});
+
+test("history offers cancellation only while a worker run is queued or running", () => {
+  for (const status of ["queued", "running"]) {
+    const run = { status, finishedAt: null };
+    expect(inspect(run)).toContain("Cancel run");
+    const pending = inspect({ ...run, retryOf: "original" }, false, true);
+    expect(pending).toContain("Cancelling…");
+    expect(pending).toContain("cannot be undone");
+    expect(pending).not.toContain("Retry delivery");
+    expect(pending.match(/disabled=""/g)).toHaveLength(2);
+  }
+  for (const status of ["succeeded", "failed", "cancelled"]) {
+    expect(inspect({ status })).not.toContain("Cancel run");
+  }
+});
+
+test("cancelled results explain how to inspect recorded steps", () => {
+  const html = renderToStaticMarkup(
+    createElement(Results, {
+      nodes: [],
+      runId: "test-run",
+      result: {
+        status: "cancelled",
+        attempts: [],
+        output: null,
+        durationMs: 35,
+      },
+    }),
+  );
+  expect(html).toContain("Run cancelled");
+  expect(html).not.toContain("<pre>null</pre>");
 });

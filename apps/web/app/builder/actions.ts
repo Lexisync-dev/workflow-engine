@@ -2,6 +2,7 @@
 
 import type {
   ApiError,
+  CancelWorkflowResponse,
   DispatchResponse,
   PlaygroundDraft,
   PlaygroundEntry,
@@ -115,6 +116,13 @@ export async function inspectRun(workflowId: string, runId: string) {
 export async function retryFailedRun(workflowId: string, runId: string) {
   return request<DispatchResponse>(
     `workflows/${id(workflowId)}/runs/${id(runId)}/retry`,
+    "POST",
+  );
+}
+
+export async function cancelRun(workflowId: string, runId: string) {
+  return request<CancelWorkflowResponse>(
+    `workflows/${id(workflowId)}/runs/${id(runId)}/cancel`,
     "POST",
   );
 }

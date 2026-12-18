@@ -151,6 +151,10 @@ export function Results({
                     ? "Waiting for a worker…"
                     : "Worker is executing the workflow…"}
                 </p>
+              ) : result.status === "cancelled" ? (
+                <p className="text-sm text-muted-foreground">
+                  Run cancelled. Open History to inspect recorded steps.
+                </p>
               ) : (
                 <pre>{JSON.stringify(result.output, null, 2)}</pre>
               )}

@@ -90,3 +90,36 @@ test("version conflicts reach the editor and invalid identifiers never reach the
     globalThis.fetch = original;
   }
 });
+
+test("cancellation targets one workflow run and surfaces a completion conflict", async () => {
+  const original = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push([init.method, url.pathname, init.body]);
+    return calls.length === 1
+      ? Response.json({ runId, status: "cancelled" })
+      : Response.json(
+          { message: "This run has already finished." },
+          { status: 409 },
+        );
+  };
+  try {
+    await expect(actions.cancelRun("invalid", runId)).rejects.toThrow();
+    await expect(actions.cancelRun(workflowId, "invalid")).rejects.toThrow();
+    expect(await actions.cancelRun(workflowId, runId)).toEqual({
+      runId,
+      status: "cancelled",
+    });
+    expect(await actions.cancelRun(workflowId, runId)).toEqual({
+      error: "This run has already finished.",
+    });
+    const request = [
+      "POST",
+      `/playground/workflows/${workflowId}/runs/${runId}/cancel`,
+      undefined,
+    ];
+    expect(calls).toEqual([request, request]);
+  } finally {
+    globalThis.fetch = original;
+  }
+});

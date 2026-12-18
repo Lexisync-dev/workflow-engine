@@ -1,8 +1,9 @@
 import type { RunDetail, RunPage, RunSummary } from "@workflow/contracts";
 import { Button, Spinner, StatusBadge, toast } from "@workflow/ui";
-import { ChevronDown, RotateCcw } from "lucide-react";
+import { Ban, ChevronDown, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  cancelRun,
   inspectRun,
   retryDelivery,
   retryFailedRun,
@@ -22,7 +23,9 @@ function duration(start: string, end: string) {
   return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(2)} s`;
 }
 
-type RetryControls = {
+type RunControls = {
+  cancelling: boolean;
+  onCancel: (run: RunDetail) => void;
   retrying: boolean;
   onRetry: (run: RunDetail) => void;
 };
@@ -40,14 +43,47 @@ export function RunHistory({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [retrying, setRetrying] = useState(false);
+  const [pending, setPending] = useState<"retry" | "cancel" | null>(null);
+  const [detailRevision, refreshDetail] = useState(0);
   const list = useRef<HTMLElement>(null);
 
+  async function cancel(run: RunDetail) {
+    if (
+      pending ||
+      selected !== run.id ||
+      (run.status !== "queued" && run.status !== "running")
+    )
+      return;
+    setPending("cancel");
+    try {
+      const response = await cancelRun(workflowId, run.id);
+      if ("error" in response) {
+        toast.error(response.error);
+        return;
+      }
+      setPage((prev) => ({
+        ...prev,
+        runs: prev.runs.map((row) =>
+          row.id === response.runId ? { ...row, status: response.status } : row,
+        ),
+      }));
+      toast.success("Run cancelled");
+    } catch {
+      toast.error(
+        "Could not confirm cancellation. Check the refreshed run status.",
+      );
+    } finally {
+      // The worker may have finished first. Read the authoritative attempts and timestamps.
+      refreshDetail((n) => n + 1);
+      setPending(null);
+    }
+  }
+
   async function retry(run: RunDetail) {
-    if (retrying || selected !== run.id) return;
+    if (pending || selected !== run.id) return;
     const delivery = run.status === "queued" && !!run.retryOf;
     if (!delivery && !(run.status === "failed" && run.failedNode)) return;
-    setRetrying(true);
+    setPending("retry");
     try {
       const response = delivery
         ? await retryDelivery(run.id)
@@ -69,7 +105,7 @@ export function RunHistory({
         "Could not confirm the retry. Refresh history before trying again.",
       );
     } finally {
-      setRetrying(false);
+      setPending(null);
     }
   }
 
@@ -125,7 +161,7 @@ export function RunHistory({
           <button
             key={row.id}
             type="button"
-            disabled={retrying}
+            disabled={!!pending}
             aria-pressed={selected === row.id}
             className={s.row}
             onClick={() => select(row.id)}
@@ -173,12 +209,14 @@ export function RunHistory({
       </nav>
       {selected && (
         <SelectedRun
-          key={selected}
-          active={active}
+          key={`${selected}:${detailRevision}`}
+          active={active && pending !== "cancel"}
           workflowId={workflowId}
           runId={selected}
           update={update}
-          retrying={retrying}
+          cancelling={pending === "cancel"}
+          onCancel={cancel}
+          retrying={pending === "retry"}
           onRetry={retry}
         />
       )}
@@ -192,7 +230,7 @@ function SelectedRun({
   runId,
   update,
   ...controls
-}: RetryControls & {
+}: RunControls & {
   workflowId: string;
   runId: string;
   active: boolean;
@@ -245,9 +283,12 @@ function SelectedRun({
 
 export function RunInspector({
   run,
+  cancelling,
+  onCancel,
   retrying,
   onRetry,
-}: RetryControls & { run: RunDetail }) {
+}: RunControls & { run: RunDetail }) {
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const failed =
     run.status === "failed"
       ? run.nodes.find((n) => n.id === run.failedNode)
@@ -299,15 +340,57 @@ export function RunInspector({
       {run.status === "failed" && !failed && (
         <p className={s.meta}>This failure has no retryable node.</p>
       )}
-      {run.status === "queued" && run.retryOf && (
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={retrying}
-          onClick={() => onRetry(run)}
-        >
-          {retrying ? <Spinner /> : <RotateCcw />}Retry delivery
-        </Button>
+      {active && (
+        <div className={s.runActions}>
+          {confirmCancel || cancelling ? (
+            <>
+              <p className={s.meta}>
+                Cancel run {run.id.slice(0, 8)}? This stops further steps.
+                Completed work and external effects cannot be undone.
+              </p>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={cancelling}
+                onClick={() => setConfirmCancel(false)}
+              >
+                Keep run
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                disabled={cancelling}
+                onClick={() => onCancel(run)}
+              >
+                {cancelling ? <Spinner /> : <Ban />}
+                {cancelling ? "Cancelling…" : "Confirm cancellation"}
+              </Button>
+            </>
+          ) : (
+            <>
+              {run.status === "queued" && run.retryOf && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={retrying}
+                  onClick={() => onRetry(run)}
+                >
+                  {retrying ? <Spinner /> : <RotateCcw />}Retry delivery
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-destructive"
+                disabled={retrying}
+                onClick={() => setConfirmCancel(true)}
+              >
+                <Ban />
+                Cancel run
+              </Button>
+            </>
+          )}
+        </div>
       )}
       <details className={s.trigger}>
         <summary>Workflow input</summary>
