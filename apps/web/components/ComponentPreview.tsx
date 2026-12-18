@@ -22,7 +22,7 @@ export function ComponentPreview() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button size="lg">
+        <Button size="lg" variant="secondary">
           <Blocks className="size-5" />
           Preview components
         </Button>

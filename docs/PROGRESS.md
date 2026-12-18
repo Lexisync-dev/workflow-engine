@@ -1,10 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-18 at `e0f3215`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-18 on top of `abcae39`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
 ## Shared frontend foundation · 2026-12-18
 
-[The UI workspace](../packages/ui/README.md) at `ff5e1d5` provides 51 shadcn modules. Commit `ddd9834` replaces the previous workflow screens with a Next.js starter. The working tree adds a [gallery](../apps/web/app/design-system) for every UI module and StatusBadge. Earlier editor milestones and test counts below are historical.
+[The UI workspace](../packages/ui/README.md) at `ff5e1d5` provides 51 shadcn modules. Commit `ddd9834` replaces the previous workflow screens with a Next.js starter. Commit `abcae39` adds a [gallery](../apps/web/app/design-system) for every UI module and StatusBadge. The [builder](../apps/web/app/builder) uses nested shadcn resizable panels, mobile sheets, a React Flow canvas, six node definitions, local draft storage and temporary execution results. Earlier editor milestones and test counts below are historical.
 
 ## Delivered milestones
 
@@ -21,7 +21,7 @@ Last reviewed 2026-12-18 at `e0f3215`. [Handoff](HANDOFF.md) gives the exact sto
 
 ## What works today
 
-- **Web.** Root starter page with shared components, a theme switcher, notification preview and production authentication. The library, canvas and execution views need rebuilding.
+- **Web.** Root starter page with shared components, a theme switcher, notification preview and production authentication. The builder supports editing and preview. The library, publication controls and worker execution history remain pending.
 - **Lifecycle.** Revision-checked saves, distinct draft and published versions, preview rollback, published worker runs and immediate in-process alternative. Six built-ins cover manual input, object field updates, numeric transforms, branching, merging and output. [Node registry](../packages/nodes/src/registry.ts).
 - **Execution.** Deterministic input ordering, inactive branches, skip propagation, JSON isolation, per-node attempt records, run status transitions, bounded execution options, duplicate delivery handling, heartbeat and recovery. Graceful worker lifecycle. [Engine guide](../packages/engine/README.md).
 - **Inspection.** API endpoints provide paginated run history, node inputs and outputs, attempt times/errors, retry provenance, reruns, cancellation and delivery retry. Operators can use Grafana.
@@ -52,4 +52,4 @@ Last reviewed 2026-12-18 at `e0f3215`. [Handoff](HANDOFF.md) gives the exact sto
 
 The expression implementation pass reported 94 passing tests including Redis-enabled integration tests, 19 workspace typechecks, boundary checks and production builds. The rebuilt local stack was tested with preview and real worker dispatch. A browser test rejected a function call, inserted stable references, published a four-node graph and switched branches correctly on edited rerun. Earlier production-mode checks rejected anonymous API, web and Grafana access and returned native telemetry without dashboard URLs. These are historical results, not a guarantee about later checkouts.
 
-See [handoff](HANDOFF.md) for verification of the current web starter.
+See [handoff](HANDOFF.md) for verification of the current web app.

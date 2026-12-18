@@ -22,6 +22,9 @@ export default function Home() {
           </code>
         </p>
         <div className="flex flex-wrap justify-center gap-3">
+          <Button asChild size="lg">
+            <Link href="/builder">Open builder</Link>
+          </Button>
           <ComponentPreview />
           <Button asChild variant="outline" size="lg">
             <Link href="/design-system">Design system</Link>

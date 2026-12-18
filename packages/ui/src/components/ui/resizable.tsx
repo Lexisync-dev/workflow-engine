@@ -49,4 +49,5 @@ function ResizableHandle({
   );
 }
 
+export { useDefaultLayout, usePanelRef } from "react-resizable-panels";
 export { ResizableHandle, ResizablePanel, ResizablePanelGroup };

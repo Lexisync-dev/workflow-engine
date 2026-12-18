@@ -31,7 +31,7 @@ Rootless Linux Podman uses the user systemd socket and Compose provider through 
 
 ## Local entry points
 
-- [Next.js starter](http://localhost:3000/) previews the shared component kit. Workflow operations currently use the HTTP API.
+- [Workflow builder](http://localhost:3000/builder) edits one local draft and previews through the API. Use the HTTP API for durable workflow saves, publication and worker execution. Browse the [UI kit](http://localhost:3000/design-system) separately.
 - [Health](http://localhost:3001/health) checks PostgreSQL connectivity. It cannot prove Redis dispatch, worker processing or telemetry delivery. [Swagger](http://localhost:3001/docs) and [OpenAPI](http://localhost:3001/docs/openapi.json) are local only. Generate ignored Compodoc output with `bun run --cwd apps/api docs`.
 - [Grafana](http://localhost:3002) is a loopback viewer in local mode. PostgreSQL defaults to host 5433 and Redis to 6379. Internal hosts and ports differ. Inspect [Compose](../compose.yaml) for overrides and networks.
 
