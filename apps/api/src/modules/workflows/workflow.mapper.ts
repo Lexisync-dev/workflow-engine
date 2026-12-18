@@ -1,6 +1,6 @@
 import type { PlaygroundVersion } from "@workflow/contracts";
 import type { WorkflowEntity, WorkflowVersionEntity } from "@workflow/database";
-export function metadata(
+export function mapWorkflowVersion(
   { id, name, revision }: WorkflowEntity,
   version: WorkflowVersionEntity,
 ): PlaygroundVersion {

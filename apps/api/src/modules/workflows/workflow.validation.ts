@@ -29,7 +29,7 @@ function validated<T>(fn: () => T): T {
 export function validateTriggerInput(value: unknown) {
   return validated(() => validateInput(value));
 }
-export function triggerInput(
+export function resolveTriggerInput(
   run: { input: unknown; useRunInput: boolean },
   configured: unknown,
 ) {

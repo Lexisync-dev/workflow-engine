@@ -7,18 +7,18 @@ import {
 import type { EntityManager } from "typeorm";
 import { RunTransitionsService } from "./services/run-transitions.service";
 
-export async function resultFor(
-  m: EntityManager,
+export async function mapExecutionResult(
+  manager: EntityManager,
   run: WorkflowRunEntity,
 ): Promise<PlaygroundResult> {
   const history = await new RunTransitionsService(
-    m.getRepository(WorkflowRunEntity),
+    manager.getRepository(WorkflowRunEntity),
   ).history(run.id);
-  const attempts = await m.find(NodeAttemptEntity, {
+  const attempts = await manager.find(NodeAttemptEntity, {
     where: { runId: run.id },
     order: { attempt: "ASC", startedAt: "ASC" },
   });
-  attempts.push(...(await reusedAttempts(m, run)));
+  attempts.push(...(await reusedAttempts(manager, run)));
   const latest = new Map(attempts.map((a) => [a.nodeKey, a]));
   return {
     status: run.status,

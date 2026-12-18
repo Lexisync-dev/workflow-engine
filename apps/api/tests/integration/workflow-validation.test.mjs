@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { validateSync } from "class-validator";
-import { PublishDto } from "../../src/common/dto/workflow.dto";
+import { PublishDto } from "../../src/modules/workflows/dto/publish.dto";
 import { validateGraph } from "../../src/modules/workflows/workflow.validation";
-import { workflow } from "../fixtures/workflow.mjs";
+import { createWorkflowFixture } from "../fixtures/workflow.fixture.mjs";
 
 test("publication requires a positive integer revision", () => {
   const validate = (revision) =>
@@ -12,8 +12,10 @@ test("publication requires a positive integer revision", () => {
     expect(validate(revision)).toHaveLength(1);
 });
 test("drafts can contain incomplete trigger JSON but publication requires a connected valid graph", () => {
-  validateGraph(workflow());
-  validateGraph(workflow("{"), true);
-  expect(() => validateGraph(workflow("{"))).toThrow();
-  expect(() => validateGraph({ ...workflow(), edges: [] })).toThrow();
+  validateGraph(createWorkflowFixture());
+  validateGraph(createWorkflowFixture("{"), true);
+  expect(() => validateGraph(createWorkflowFixture("{"))).toThrow();
+  expect(() =>
+    validateGraph({ ...createWorkflowFixture(), edges: [] }),
+  ).toThrow();
 });

@@ -10,7 +10,8 @@ import {
   Query,
 } from "@nestjs/common";
 import { ApiBody, ApiQuery } from "@nestjs/swagger";
-import { HistoryQuery, RerunDto } from "../../common/dto/workflow.dto";
+import { RerunDto } from "./dto/rerun.dto";
+import { RunHistoryQueryDto } from "./dto/run-history-query.dto";
 import { ExecutionsService } from "./executions.service";
 @Controller("playground")
 export class ExecutionsController {
@@ -18,54 +19,54 @@ export class ExecutionsController {
     @Inject(ExecutionsService) private readonly service: ExecutionsService,
   ) {}
   @Post("versions/:id/runs")
-  async enqueue(@Param("id", ParseUUIDPipe) id: string) {
-    return this.service.enqueue(id);
+  async enqueue(@Param("id", ParseUUIDPipe) versionId: string) {
+    return this.service.enqueue(versionId);
   }
   @Get("workflows/:id/runs")
-  @ApiQuery({ type: HistoryQuery })
+  @ApiQuery({ type: RunHistoryQueryDto })
   history(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Query() query: HistoryQuery,
+    @Param("id", ParseUUIDPipe) workflowId: string,
+    @Query() query: RunHistoryQueryDto,
   ) {
-    return this.service.history(id, query.before);
+    return this.service.history(workflowId, query.before);
   }
   @Get("workflows/:id/runs/:runId")
   inspect(
-    @Param("id", ParseUUIDPipe) id: string,
+    @Param("id", ParseUUIDPipe) workflowId: string,
     @Param("runId", ParseUUIDPipe) runId: string,
   ) {
-    return this.service.inspect(id, runId);
+    return this.service.inspect(workflowId, runId);
   }
   @Post("workflows/:id/runs/:runId/cancel")
   @HttpCode(200)
   async cancel(
-    @Param("id", ParseUUIDPipe) id: string,
+    @Param("id", ParseUUIDPipe) workflowId: string,
     @Param("runId", ParseUUIDPipe) runId: string,
   ) {
-    return this.service.cancel(id, runId);
+    return this.service.cancel(workflowId, runId);
   }
   @Post("workflows/:id/runs/:runId/rerun")
   @ApiBody({ type: RerunDto })
   async rerun(
-    @Param("id", ParseUUIDPipe) id: string,
+    @Param("id", ParseUUIDPipe) workflowId: string,
     @Param("runId", ParseUUIDPipe) runId: string,
     @Body() body: RerunDto = {},
   ) {
-    return this.service.rerun(id, runId, body);
+    return this.service.rerun(workflowId, runId, body);
   }
   @Post("workflows/:id/runs/:runId/retry")
   async retryFailed(
-    @Param("id", ParseUUIDPipe) id: string,
+    @Param("id", ParseUUIDPipe) workflowId: string,
     @Param("runId", ParseUUIDPipe) runId: string,
   ) {
-    return this.service.retryFailed(id, runId);
+    return this.service.retryFailed(workflowId, runId);
   }
   @Get("runs/:id")
-  status(@Param("id", ParseUUIDPipe) id: string) {
-    return this.service.status(id);
+  status(@Param("id", ParseUUIDPipe) runId: string) {
+    return this.service.status(runId);
   }
   @Post("runs/:id/dispatch")
-  async retry(@Param("id", ParseUUIDPipe) id: string) {
-    return this.service.retry(id);
+  async retry(@Param("id", ParseUUIDPipe) runId: string) {
+    return this.service.retry(runId);
   }
 }

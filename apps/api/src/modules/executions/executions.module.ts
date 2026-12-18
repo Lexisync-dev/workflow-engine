@@ -1,25 +1,25 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { WorkflowRunEntity } from "@workflow/database";
-import { InProcessRunner } from "../../infrastructure/queue/in-process-runner";
+import { InProcessRunnerService } from "../../infrastructure/queue/in-process-runner.service";
 import { RunQueueService } from "../../infrastructure/queue/run-queue.service";
 import { ExecutionsController } from "./executions.controller";
 import { ExecutionsService } from "./executions.service";
 import { PlaygroundController } from "./playground.controller";
-import { CancellationService } from "./services/cancellation.service";
 import { ExecutionEngineService } from "./services/execution-engine.service";
-import { PreviewService } from "./services/preview.service";
-import { RerunService } from "./services/rerun.service";
+import { RunCancellationService } from "./services/run-cancellation.service";
 import { RunTransitionsService } from "./services/run-transitions.service";
+import { WorkflowPreviewService } from "./services/workflow-preview.service";
+import { WorkflowRerunService } from "./services/workflow-rerun.service";
 @Module({
   imports: [TypeOrmModule.forFeature([WorkflowRunEntity])],
   controllers: [ExecutionsController, PlaygroundController],
   providers: [
-    InProcessRunner,
-    CancellationService,
-    RerunService,
+    InProcessRunnerService,
+    RunCancellationService,
+    WorkflowRerunService,
     ExecutionsService,
-    PreviewService,
+    WorkflowPreviewService,
     ExecutionEngineService,
     RunTransitionsService,
     RunQueueService,

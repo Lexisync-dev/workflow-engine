@@ -12,7 +12,7 @@ import { executeLeased, executors, type Runs } from "@workflow/orchestrator";
 
 // PostgreSQL is the pending list. Notifications only reduce polling latency.
 @Injectable()
-export class InProcessRunner
+export class InProcessRunnerService
   implements OnApplicationBootstrap, OnModuleDestroy
 {
   readonly enabled = executionConfig().mode === "in-process";

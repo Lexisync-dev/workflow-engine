@@ -19,3 +19,12 @@ The API accepts JSON request bodies up to 256 KiB. Unknown DTO fields are reject
 - Inspect history with `GET /playground/workflows/:id/runs`. Append `/:runId` for node details and `/cancel`, `/retry` or `/rerun` for POST commands.
 - Preview a graph with `POST /playground/execute`. Preview writes roll back.
 - Fetch node definitions from `GET /api/v1/nodes`.
+
+## Naming conventions
+
+- Use kebab-case for folders and file names. Keep plural feature names for collection endpoints, such as `workflows/workflows.controller.ts`, and use `health` for the health check.
+- Name Nest classes in PascalCase with the matching file suffix. For example, `WorkflowDraftService` lives in `workflow-draft.service.ts`. Reserve `.service.ts` for injectable providers.
+- Put request classes in the owning module’s `dto/` directory. Use the `Dto` suffix and `.dto.ts` files. Keep shared graph DTOs in `common/dto/`.
+- Put standalone database reads and locks in `queries/*.query.ts` and transactional writes in `commands/*.command.ts`. Use `.mapper.ts` for response mapping and `.validation.ts` for validation.
+- Use camelCase verbs for functions, such as `listRunHistory` and `mapWorkflowVersion`. Distinguish `workflowId`, `versionId` and `runId` in code while preserving public route parameters.
+- Name Bun tests `<subject>.test.mjs` and reusable fixtures `<subject>.fixture.mjs`. Keep planning notes in [docs](docs/).

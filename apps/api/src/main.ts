@@ -11,7 +11,7 @@ import {
 import { createLogger } from "@workflow/logger";
 import { startTelemetry } from "@workflow/observability";
 import { AppModule } from "./app.module";
-import { configureHttp } from "./http";
+import { configureHttp } from "./http.config";
 
 async function bootstrap() {
   const { host, port } = apiConfig();

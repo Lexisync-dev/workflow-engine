@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { expect, test } from "bun:test";
 import { NestFactory } from "@nestjs/core";
 import { accessConfig, executionConfig } from "@workflow/config";
-import { configureHttp } from "../../src/http";
+import { configureHttp } from "../../src/http.config";
 import { NodesModule } from "../../src/modules/nodes/nodes.module";
 
 test("production rejects missing, short or shared tokens", () => {

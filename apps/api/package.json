@@ -6,7 +6,7 @@
     "dev": "bun --watch src/main.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "bun dist/main.js",
-    "dispatch": "bun src/infrastructure/queue/dispatch.ts",
+    "dispatch": "bun src/infrastructure/queue/dispatch-run.cli.ts",
     "typecheck": "tsc --noEmit",
     "docs": "compodoc -p tsconfig.json -d documentation --disableSourceCode --disablePrivate --disableInternal"
   },

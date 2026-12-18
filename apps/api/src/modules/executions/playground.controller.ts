@@ -1,11 +1,12 @@
 import { Body, Controller, Inject, Post } from "@nestjs/common";
 import { ApiBody } from "@nestjs/swagger";
-import { PreviewDto } from "../../common/dto/workflow.dto";
-import { PreviewService } from "./services/preview.service";
+import { PreviewDto } from "./dto/preview.dto";
+import { WorkflowPreviewService } from "./services/workflow-preview.service";
 @Controller("playground")
 export class PlaygroundController {
   constructor(
-    @Inject(PreviewService) private readonly preview: PreviewService,
+    @Inject(WorkflowPreviewService)
+    private readonly preview: WorkflowPreviewService,
   ) {}
   @Post("execute")
   @ApiBody({ type: PreviewDto })

@@ -4,7 +4,7 @@ import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { accessConfig } from "@workflow/config";
 import { HttpErrorFilter } from "./common/filters/http-error.filter";
 import { AccessGuard } from "./common/guards/access.guard";
-import { traceRequest } from "./telemetry";
+import { traceRequest } from "./common/middleware/request-tracing.middleware";
 export function configureHttp(
   app: NestExpressApplication,
   access = accessConfig(),

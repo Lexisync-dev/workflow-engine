@@ -16,10 +16,10 @@ import {
 import { DirectedGraph } from "@workflow/graph";
 import type { EntityManager } from "typeorm";
 
-import { triggerInput } from "../../workflows/workflow.validation";
-import { failedNode } from "./retry.service";
+import { resolveTriggerInput } from "../../workflows/workflow.validation";
+import { findRetryableNodeKey } from "./retryable-node.query";
 
-function summary(run: WorkflowRunEntity): RunSummary {
+function mapRunSummary(run: WorkflowRunEntity): RunSummary {
   return {
     id: run.id,
     rerunOf: run.rerunOf,
@@ -33,16 +33,19 @@ function summary(run: WorkflowRunEntity): RunSummary {
   };
 }
 
-export async function runPage(
-  m: EntityManager,
+export async function listRunHistory(
+  manager: EntityManager,
   workflowId: string,
   before?: string,
 ): Promise<RunPage> {
   if (
-    !(await m.existsBy(WorkflowEntity, { id: workflowId, ...localPlayground }))
+    !(await manager.existsBy(WorkflowEntity, {
+      id: workflowId,
+      ...localPlayground,
+    }))
   )
     throw new NotFoundException("Workflow not found.");
-  const query = m
+  const query = manager
     .createQueryBuilder(WorkflowRunEntity, "r")
     .innerJoin("r.version", "v")
     .select([
@@ -72,34 +75,34 @@ export async function runPage(
     );
   const page = await query.getMany();
   return {
-    runs: page.slice(0, 20).map(summary),
+    runs: page.slice(0, 20).map(mapRunSummary),
     next: page.length > 20 ? page[19].id : null,
   };
 }
 
 export async function inspectRun(
-  m: EntityManager,
+  manager: EntityManager,
   workflowId: string,
-  id: string,
+  runId: string,
 ): Promise<RunDetail> {
-  const run = await m.findOne(WorkflowRunEntity, {
+  const run = await manager.findOne(WorkflowRunEntity, {
     where: {
-      id,
+      id: runId,
       version: { workflow: { ...localPlayground, id: workflowId } },
     },
     relations: { version: true },
   });
   if (!run) throw new NotFoundException("Run not found.");
-  const graph = await readGraph(m, run.versionId);
-  const input = triggerInput(
+  const graph = await readGraph(manager, run.versionId);
+  const input = resolveTriggerInput(
     run,
     graph.nodes.find((n) => n.kind === "manual")?.config.json,
   );
-  const attempts = await m.find(NodeAttemptEntity, {
-    where: { runId: id },
+  const attempts = await manager.find(NodeAttemptEntity, {
+    where: { runId },
     order: { attempt: "ASC" },
   });
-  attempts.push(...(await reusedAttempts(m, run)));
+  attempts.push(...(await reusedAttempts(manager, run)));
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
   const order = new DirectedGraph(
     [...byId.keys()],
@@ -137,7 +140,7 @@ export async function inspectRun(
       }
     return {
       id: nodeId,
-      reusedFrom: history.find((a) => a.runId !== id)?.runId ?? null,
+      reusedFrom: history.find((a) => a.runId !== runId)?.runId ?? null,
       label: node.label,
       kind: node.kind,
       inputs,
@@ -152,9 +155,9 @@ export async function inspectRun(
     };
   });
   return {
-    ...summary(run),
+    ...mapRunSummary(run),
     input,
-    failedNode: await failedNode(m, run),
+    failedNode: await findRetryableNodeKey(manager, run),
     errorMessage: run.errorMessage,
     nodes,
   };

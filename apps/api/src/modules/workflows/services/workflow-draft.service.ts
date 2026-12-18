@@ -8,20 +8,20 @@ import {
   writeGraph,
 } from "@workflow/database";
 import { DataSource } from "typeorm";
-import { metadata } from "../workflow.mapper";
+import { getCurrentWorkflowVersion } from "../queries/workflow-version.query";
+import { mapWorkflowVersion } from "../workflow.mapper";
 import { validateDraft } from "../workflow.validation";
-import { current } from "./version.service";
 
 @Injectable()
-export class DraftService {
-  constructor(@Inject(DataSource) private readonly db: DataSource) {}
+export class WorkflowDraftService {
+  constructor(@Inject(DataSource) private readonly dataSource: DataSource) {}
   create(body: PlaygroundDraft) {
     validateDraft(body);
-    return this.db.transaction(async (m) => {
+    return this.dataSource.transaction(async (manager) => {
       const now = new Date();
-      const workflow = await m.save(
+      const workflow = await manager.save(
         WorkflowEntity,
-        m.create(WorkflowEntity, {
+        manager.create(WorkflowEntity, {
           id: crypto.randomUUID(),
           name: body.name.trim(),
           description: "",
@@ -32,39 +32,43 @@ export class DraftService {
           updatedAt: now,
         }),
       );
-      const version = await m.save(
+      const version = await manager.save(
         WorkflowVersionEntity,
-        m.create(WorkflowVersionEntity, {
+        manager.create(WorkflowVersionEntity, {
           workflowId: workflow.id,
           versionNo: 1,
         }),
       );
-      await writeGraph(m, version.id, body);
-      return metadata(workflow, version);
+      await writeGraph(manager, version.id, body);
+      return mapWorkflowVersion(workflow, version);
     });
   }
 
-  save(id: string, body: PlaygroundDraft & Revision) {
+  save(workflowId: string, body: PlaygroundDraft & Revision) {
     validateDraft(body);
-    return this.db.transaction(async (m) => {
-      const { workflow, version } = await current(m, id, body);
+    return this.dataSource.transaction(async (manager) => {
+      const { workflow, version } = await getCurrentWorkflowVersion(
+        manager,
+        workflowId,
+        body,
+      );
       const draft = version.publishedAt
-        ? await m.save(
+        ? await manager.save(
             WorkflowVersionEntity,
-            m.create(WorkflowVersionEntity, {
-              workflowId: id,
+            manager.create(WorkflowVersionEntity, {
+              workflowId,
               versionNo: version.versionNo + 1,
             }),
           )
         : version;
       if (!version.publishedAt)
-        await m.delete(WorkflowNodeEntity, { versionId: draft.id });
-      await writeGraph(m, draft.id, body);
+        await manager.delete(WorkflowNodeEntity, { versionId: draft.id });
+      await writeGraph(manager, draft.id, body);
       workflow.name = body.name.trim();
       workflow.updatedAt = new Date();
       workflow.revision++;
-      await m.save(workflow);
-      return metadata(workflow, draft);
+      await manager.save(workflow);
+      return mapWorkflowVersion(workflow, draft);
     });
   }
 }

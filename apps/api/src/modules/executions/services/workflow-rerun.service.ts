@@ -7,18 +7,17 @@ import {
 import { RerunSchema } from "@workflow/contracts";
 import { WorkflowNodeEntity, WorkflowRunEntity } from "@workflow/database";
 import { DataSource } from "typeorm";
-import { lockPlaygroundRun } from "../../workflows/services/version.service";
-
 import {
-  triggerInput,
+  resolveTriggerInput,
   validateTriggerInput,
 } from "../../workflows/workflow.validation";
+import { lockPlaygroundRun } from "../queries/run-lock.query";
 
 @Injectable()
-export class RerunService {
-  constructor(@Inject(DataSource) private readonly db: DataSource) {}
+export class WorkflowRerunService {
+  constructor(@Inject(DataSource) private readonly dataSource: DataSource) {}
 
-  async rerun(id: string, runId: string, body: unknown = {}) {
+  async rerun(workflowId: string, runId: string, body: unknown = {}) {
     const request = RerunSchema.safeParse(body);
     if (!request.success)
       throw new BadRequestException(request.error.issues[0].message);
@@ -26,18 +25,19 @@ export class RerunService {
       request.data.input === undefined
         ? undefined
         : validateTriggerInput(request.data.input);
-    const run = await this.db.transaction(async (m) => {
-      const source = await lockPlaygroundRun(m, id, runId);
+    const run = await this.dataSource.transaction(async (manager) => {
+      const source = await lockPlaygroundRun(manager, workflowId, runId);
       const versionId = source.versionId;
-      const trigger = await m.findOneBy(WorkflowNodeEntity, {
+      const trigger = await manager.findOneBy(WorkflowNodeEntity, {
         versionId,
         kind: "manual",
       });
       if (!trigger)
         throw new ConflictException("This version has no manual trigger.");
-      const input = override ?? triggerInput(source, trigger.config.json);
-      return m.save(
-        m.create(WorkflowRunEntity, {
+      const input =
+        override ?? resolveTriggerInput(source, trigger.config.json);
+      return manager.save(
+        manager.create(WorkflowRunEntity, {
           versionId,
           rerunOf: source.id,
           useRunInput: true,

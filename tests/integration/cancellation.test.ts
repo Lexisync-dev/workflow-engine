@@ -7,7 +7,7 @@ import { executeLeased } from "@workflow/orchestrator";
 import { jobName } from "@workflow/queue";
 import { DataSource } from "typeorm";
 import { AppModule } from "../../apps/api/src/app.module";
-import { configureHttp } from "../../apps/api/src/http";
+import { configureHttp } from "../../apps/api/src/http.config";
 import { RunQueueService } from "../../apps/api/src/infrastructure/queue/run-queue.service";
 import { ExecutionEngineService } from "../../apps/api/src/modules/executions/services/execution-engine.service";
 import { RunTransitionsService } from "../../apps/api/src/modules/executions/services/run-transitions.service";

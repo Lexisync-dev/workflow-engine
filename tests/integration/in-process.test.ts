@@ -5,7 +5,7 @@ import { WorkflowRunEntity } from "@workflow/database";
 import { executors, WorkflowOrchestrator } from "@workflow/orchestrator";
 import { DataSource } from "typeorm";
 import { AppModule } from "../../apps/api/src/app.module";
-import { configureHttp } from "../../apps/api/src/http";
+import { configureHttp } from "../../apps/api/src/http.config";
 import { useTestDatabase } from "./fixtures/database";
 
 useTestDatabase();

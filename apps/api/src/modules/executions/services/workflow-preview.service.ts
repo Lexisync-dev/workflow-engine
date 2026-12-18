@@ -11,23 +11,23 @@ import { previewHandlers } from "@workflow/nodes";
 import { DataSource } from "typeorm";
 
 import { validateGraph } from "../../workflows/workflow.validation";
-import { resultFor } from "../execution.mapper";
+import { mapExecutionResult } from "../execution.mapper";
 import { ExecutionEngineService } from "./execution-engine.service";
 
 @Injectable()
-export class PreviewService {
-  constructor(@Inject(DataSource) private readonly db: DataSource) {}
+export class WorkflowPreviewService {
+  constructor(@Inject(DataSource) private readonly dataSource: DataSource) {}
 
   async run(body: PlaygroundGraph): Promise<PlaygroundResult> {
     validateGraph(body);
     // Only local, side-effect-free handlers may run in this rollback-only preview.
-    const runner = this.db.createQueryRunner();
+    const runner = this.dataSource.createQueryRunner();
     try {
       await runner.startTransaction();
-      const m = runner.manager;
+      const manager = runner.manager;
       const workflowId = crypto.randomUUID();
       const now = new Date();
-      await m.insert(WorkflowEntity, {
+      await manager.insert(WorkflowEntity, {
         id: workflowId,
         name: "Workflow preview",
         description: "",
@@ -37,12 +37,12 @@ export class PreviewService {
         updatedAt: now,
       });
       const versionId = crypto.randomUUID();
-      await m.insert(WorkflowVersionEntity, {
+      await manager.insert(WorkflowVersionEntity, {
         id: versionId,
         workflowId,
         versionNo: 1,
       });
-      await writeGraph(m, versionId, {
+      await writeGraph(manager, versionId, {
         edges: body.edges,
         nodes: body.nodes.map(({ id, kind, config }) => ({
           id,
@@ -53,14 +53,14 @@ export class PreviewService {
           label: "",
         })),
       });
-      await m.update(WorkflowVersionEntity, versionId, {
+      await manager.update(WorkflowVersionEntity, versionId, {
         publishedAt: () => "clock_timestamp()",
       });
-      const runs = m.getRepository(WorkflowRunEntity);
+      const runs = manager.getRepository(WorkflowRunEntity);
       const engine = new ExecutionEngineService(runs);
       const { id } = await engine.enqueue(versionId);
       const run = await engine.execute(id, previewHandlers);
-      return await resultFor(m, run);
+      return await mapExecutionResult(manager, run);
     } finally {
       try {
         if (runner.isTransactionActive) await runner.rollbackTransaction();

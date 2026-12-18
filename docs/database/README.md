@@ -71,7 +71,7 @@ The API serves active workflows from one local workspace. Production access uses
 
 The [playground migration](../../packages/database/src/migrations/1797470000000-playground.ts) marks existing workflows as `is_playground = false`. Playground graphs store labels alongside the existing node coordinates. The [playground API](../../apps/api/src/modules/workflows/workflows.controller.ts) scopes requests to active playground workflows in the local workspace. Updates and publication check `revision` under a row lock and increment it on success. A stale revision returns HTTP 409. Worker jobs reference an immutable published version through the run ID.
 
-PostgreSQL enforces one draft per workflow, same-version connections, published-only runs and attempt ownership. Triggers prevent changes to published graph definitions. The execution engine checks for cycles before calling a node handler. See [distributed execution](../../README.md#distributed-execution-with-bullmq) for worker delivery and recovery. See the [API access guide](../../apps/api/docs.md).
+PostgreSQL enforces one draft per workflow, same-version connections, published-only runs and attempt ownership. Triggers prevent changes to published graph definitions. The execution engine checks for cycles before calling a node handler. See [distributed execution](../../README.md#distributed-execution-with-bullmq) for worker delivery and recovery. See the [API access guide](../../apps/api/README.md).
 
 ## Upgrade
 

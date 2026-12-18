@@ -1,4 +1,4 @@
-export function workflow(json = '{"total":2}') {
+export function createWorkflowFixture(json = '{"total":2}') {
   return {
     nodes: [
       { id: "start", kind: "manual", config: { json } },

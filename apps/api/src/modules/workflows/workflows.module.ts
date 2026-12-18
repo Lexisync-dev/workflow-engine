@@ -1,10 +1,14 @@
 import { Module } from "@nestjs/common";
-import { DraftService } from "./services/draft.service";
-import { PublicationService } from "./services/publication.service";
+import { WorkflowDraftService } from "./services/workflow-draft.service";
+import { WorkflowPublicationService } from "./services/workflow-publication.service";
 import { WorkflowsController } from "./workflows.controller";
 import { WorkflowsService } from "./workflows.service";
 @Module({
   controllers: [WorkflowsController],
-  providers: [WorkflowsService, DraftService, PublicationService],
+  providers: [
+    WorkflowsService,
+    WorkflowDraftService,
+    WorkflowPublicationService,
+  ],
 })
 export class WorkflowsModule {}

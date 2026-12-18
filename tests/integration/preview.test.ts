@@ -8,7 +8,7 @@ import {
 } from "@workflow/database";
 import { DataSource } from "typeorm";
 import { AppModule } from "../../apps/api/src/app.module";
-import { configureHttp } from "../../apps/api/src/http";
+import { configureHttp } from "../../apps/api/src/http.config";
 
 import { useTestDatabase } from "./fixtures/database";
 

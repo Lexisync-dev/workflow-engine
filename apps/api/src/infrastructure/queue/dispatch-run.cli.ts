@@ -19,11 +19,11 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-  const db = await new DataSource({
+  const dataSource = await new DataSource({
     ...databaseOptions(),
     migrationsRun: false,
   }).initialize();
-  const runs = db.getRepository(WorkflowRunEntity);
+  const runs = dataSource.getRepository(WorkflowRunEntity);
   const queue = new RunQueueService(new ExecutionEngineService(runs));
   try {
     if (mode === "retry") {
@@ -37,7 +37,7 @@ async function main() {
     try {
       await queue.onModuleDestroy();
     } finally {
-      await db.destroy();
+      await dataSource.destroy();
     }
   }
 }

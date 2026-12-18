@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { expect, test } from "bun:test";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "../../apps/api/src/app.module";
-import { configureHttp } from "../../apps/api/src/http";
+import { configureHttp } from "../../apps/api/src/http.config";
 import { useTestDatabase } from "./fixtures/database";
 
 useTestDatabase();

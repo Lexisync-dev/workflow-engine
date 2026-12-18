@@ -29,7 +29,7 @@ See the [architecture guide](docs/architecture/README.md) for package boundaries
 
 See the [development guide](docs/development/README.md) for feature locations and [execution guide](docs/execution-engine/README.md) for scheduling and recovery. Browse [saved workflows](http://localhost:3000/workflows) to open an editor or execution history directly.
 
-Read the [API guide](apps/api/docs.md) for production credentials, Swagger and Compodoc.
+Read the [API guide](apps/api/README.md) for production credentials, Swagger and Compodoc.
 
 ## Build and run a workflow
 
@@ -52,7 +52,7 @@ Open the [playground](http://localhost:3000/playground). Try **Load example** fo
 
 11. Select any execution in **History** and choose **Rerun**. Review the original trigger JSON and select **Run with same input**, or change the JSON object and select **Run with edited input**. **Reset input** restores the selected run’s input. Each rerun uses the selected published version, starts from the manual trigger and executes every active node again. Your draft, published settings and previous results stay unchanged.
 
-The [history inspector](apps/api/src/modules/executions/services/history.service.ts) reconstructs inputs from the immutable trigger settings and successful upstream outputs for the recorded version. Each incoming value shows its source node and port. Only active branches contribute to merges. Viewing history never re-executes handlers.
+The [history inspector](apps/api/src/modules/executions/queries/run-history.query.ts) reconstructs inputs from the immutable trigger settings and successful upstream outputs for the recorded version. Each incoming value shows its source node and port. Only active branches contribute to merges. Viewing history never re-executes handlers.
 
 **Set field** adds or replaces a top-level property. **Condition** routes an object through one of two ports. **Merge** combines objects from active branches, with later inputs overwriting earlier fields. All nodes must be reachable from a single manual trigger.
 

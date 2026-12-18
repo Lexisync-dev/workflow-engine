@@ -14,16 +14,15 @@ import {
   DispatchError,
   RunQueueService,
 } from "../../infrastructure/queue/run-queue.service";
+import { createRetryRun } from "./commands/retry-run.command";
+import { mapExecutionResult } from "./execution.mapper";
+import { inspectRun, listRunHistory } from "./queries/run-history.query";
+import { RunCancellationService } from "./services/run-cancellation.service";
+import { WorkflowRerunService } from "./services/workflow-rerun.service";
 
-import { resultFor } from "./execution.mapper";
-import { CancellationService } from "./services/cancellation.service";
-import { inspectRun, runPage } from "./services/history.service";
-import { RerunService } from "./services/rerun.service";
-import { createRetry } from "./services/retry.service";
-
-async function scopedRun(m: EntityManager, id: string) {
-  const run = await m.findOneBy(WorkflowRunEntity, {
-    id,
+async function getPlaygroundRun(manager: EntityManager, runId: string) {
+  const run = await manager.findOneBy(WorkflowRunEntity, {
+    id: runId,
     version: { workflow: localPlayground },
   });
   if (!run) throw new NotFoundException("Run not found.");
@@ -33,19 +32,22 @@ async function scopedRun(m: EntityManager, id: string) {
 @Injectable()
 export class ExecutionsService {
   constructor(
-    @Inject(DataSource) private readonly db: DataSource,
+    @Inject(DataSource) private readonly dataSource: DataSource,
     @Inject(RunQueueService) private readonly queue: RunQueueService,
-    @Inject(CancellationService)
-    private readonly cancellation: CancellationService,
-    @Inject(RerunService) private readonly reruns: RerunService,
+    @Inject(RunCancellationService)
+    private readonly cancellation: RunCancellationService,
+    @Inject(WorkflowRerunService) private readonly reruns: WorkflowRerunService,
   ) {}
 
-  async enqueue(id: string) {
-    const version = await this.db.manager.findOneBy(WorkflowVersionEntity, {
-      id,
-      workflow: localPlayground,
-      publishedAt: Not(IsNull()),
-    });
+  async enqueue(versionId: string) {
+    const version = await this.dataSource.manager.findOneBy(
+      WorkflowVersionEntity,
+      {
+        id: versionId,
+        workflow: localPlayground,
+        publishedAt: Not(IsNull()),
+      },
+    );
     if (!version)
       throw new NotFoundException("Published workflow version not found.");
     try {
@@ -58,26 +60,28 @@ export class ExecutionsService {
     }
   }
 
-  history(id: string, before?: string) {
-    return this.db.transaction("REPEATABLE READ", (m) =>
-      runPage(m, id, before),
+  history(workflowId: string, before?: string) {
+    return this.dataSource.transaction("REPEATABLE READ", (manager) =>
+      listRunHistory(manager, workflowId, before),
     );
   }
 
-  inspect(id: string, runId: string) {
-    return this.db.transaction("REPEATABLE READ", (m) =>
-      inspectRun(m, id, runId),
+  inspect(workflowId: string, runId: string) {
+    return this.dataSource.transaction("REPEATABLE READ", (manager) =>
+      inspectRun(manager, workflowId, runId),
     );
   }
 
-  cancel(id: string, runId: string) {
-    return this.cancellation.cancel(id, runId);
+  cancel(workflowId: string, runId: string) {
+    return this.cancellation.cancel(workflowId, runId);
   }
-  async rerun(id: string, runId: string, body: unknown = {}) {
-    return this.dispatchRun(await this.reruns.rerun(id, runId, body));
+  async rerun(workflowId: string, runId: string, body: unknown = {}) {
+    return this.dispatchRun(await this.reruns.rerun(workflowId, runId, body));
   }
-  async retryFailed(id: string, runId: string) {
-    const retry = await this.db.transaction((m) => createRetry(m, id, runId));
+  async retryFailed(workflowId: string, runId: string) {
+    const retry = await this.dataSource.transaction((manager) =>
+      createRetryRun(manager, workflowId, runId),
+    );
     return this.dispatchRun(retry);
   }
   private async dispatchRun(run: WorkflowRunEntity) {
@@ -91,23 +95,23 @@ export class ExecutionsService {
     return { runId: run.id, dispatched: true };
   }
 
-  status(id: string) {
-    return this.db.transaction("REPEATABLE READ", async (m) =>
-      resultFor(m, await scopedRun(m, id)),
+  status(runId: string) {
+    return this.dataSource.transaction("REPEATABLE READ", async (manager) =>
+      mapExecutionResult(manager, await getPlaygroundRun(manager, runId)),
     );
   }
 
-  async retry(id: string) {
-    const run = await scopedRun(this.db.manager, id);
+  async retry(runId: string) {
+    const run = await getPlaygroundRun(this.dataSource.manager, runId);
     if (run.status === "queued") {
       try {
-        await this.queue.dispatch(id);
+        await this.queue.dispatch(runId);
       } catch {
         throw new ServiceUnavailableException(
           "Queue unavailable. Retry delivery when Redis is online.",
         );
       }
     }
-    return { runId: id, dispatched: true };
+    return { runId, dispatched: true };
   }
 }

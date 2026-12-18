@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { NestFactory } from "@nestjs/core";
 import { handlers } from "@workflow/nodes";
 import { AppModule } from "../../apps/api/src/app.module";
-import { configureHttp } from "../../apps/api/src/http";
+import { configureHttp } from "../../apps/api/src/http.config";
 import { ExecutionEngineService } from "../../apps/api/src/modules/executions/services/execution-engine.service";
 
 import { useTestDatabase } from "./fixtures/database";
