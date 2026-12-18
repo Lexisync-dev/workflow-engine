@@ -1,3 +1,5 @@
+import { Button } from "@workflow/ui";
+import Link from "next/link";
 import { ComponentPreview } from "../components/ComponentPreview";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { WorkflowIllustration } from "../components/WorkflowIllustration";
@@ -19,7 +21,12 @@ export default function Home() {
             @workflow/ui
           </code>
         </p>
-        <ComponentPreview />
+        <div className="flex flex-wrap justify-center gap-3">
+          <ComponentPreview />
+          <Button asChild variant="outline" size="lg">
+            <Link href="/design-system">Design system</Link>
+          </Button>
+        </div>
       </div>
     </main>
   );

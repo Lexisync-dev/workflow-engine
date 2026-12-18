@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-18.** The new starter is in the working tree on `rebuild-frontend` after `ff5e1d5`, the last verified commit containing the original web screens.
+**Snapshot taken 2026-12-18.** The design system gallery is in the working tree on `rebuild-frontend` after `ddd9834`. The old workflow screens are available at `ff5e1d5`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-The [Next.js web workspace](../apps/web) now has a single [home page](../apps/web/app/page.tsx) and [shared component preview](../apps/web/components/ComponentPreview.tsx). React Flow, editor state, the playground, library and execution pages were removed. Production still uses the existing proxy for caller authentication. Workflow API routes, browser storage, database records and workers were left untouched.
+The [Next.js web workspace](../apps/web) has a [home page](../apps/web/app/page.tsx) and a searchable [design system gallery](../apps/web/app/design-system) with 52 examples at `/design-system`. React Flow, editor state, the playground, library and execution pages were removed. Production still uses the existing proxy for caller authentication. Workflow API routes, browser storage, database records and workers were left untouched.
 
 Four branches were renamed locally and on GitHub without changing their tips. Their current names are `restructure-codebase`, `workflow-execution-engine`, `workflow-expressions` and `workflow-run-transition-history`. Use descriptive kebab-case names for new branches and follow the branch rule in [AGENTS.md](../AGENTS.md).
 
@@ -33,11 +33,11 @@ Never stage these incidentally. No application secrets or environment values are
 
 ## Verification
 
-The frozen Bun install, workspace boundary check, Compose validation, 19 type checks (18 cached) and Next.js production build passed. The local production preview in local access mode returned HTTP 200 for the home page and icon and 404 for both former workflow pages. Lint and all six web and UI tests passed. The isolated Podman starter image returned 200 locally and 401 without credentials in production mode. Browser access was unavailable. Manually verify the theme toggle, dialog, form and toast before shipping. The existing Compose stack has not been replaced. Use `bun run podman:up` when a full local rebuild is requested.
+Web type checking, production build, lint, workspace boundaries and four web tests passed. HTTP checks on the local production preview confirmed the home link, 52 cards, 52 copy controls and compiled styles. Browser access was unavailable. The gallery has not been deployed to the running Compose stack.
 
 ## First next action
 
-Decide the first product screen with the user. Reuse the [UI kit](../packages/ui/README.md) and consult the [API contracts](ARCHITECTURE.md#http-contracts). Restore feature-specific dependencies only as needed. The server still uses the `/playground` API prefix. The former browser code is available in Git at `ff5e1d5`.
+Check search, filters, theme switching, copy actions and overlays on desktop and mobile before release. Reuse the [UI kit](../packages/ui/README.md) and consult the [API contracts](ARCHITECTURE.md#http-contracts). Restore feature-specific dependencies only as needed. The server still uses the `/playground` API prefix. The former browser code is available in Git at `ff5e1d5`.
 
 ## Refresh this file at the next stopping point
 

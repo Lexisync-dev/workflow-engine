@@ -4,7 +4,7 @@ Last reviewed 2026-12-18 at `e0f3215`. [Handoff](HANDOFF.md) gives the exact sto
 
 ## Shared frontend foundation · 2026-12-18
 
-[The UI workspace](../packages/ui/README.md) at `ff5e1d5` provides 51 shadcn modules. The working tree on `rebuild-frontend` replaces the previous workflow screens with a Next.js starter. Earlier editor milestones and test counts below are historical.
+[The UI workspace](../packages/ui/README.md) at `ff5e1d5` provides 51 shadcn modules. Commit `ddd9834` replaces the previous workflow screens with a Next.js starter. The working tree adds a [gallery](../apps/web/app/design-system) for every UI module and StatusBadge. Earlier editor milestones and test counts below are historical.
 
 ## Delivered milestones
 
