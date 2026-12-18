@@ -104,7 +104,7 @@ services:
     stop_grace_period: 1m
     restart: on-failure
   web:
-    networks: [default, telemetry]
+    networks: [default]
     image: localhost/workflow-engine-web:latest
     build:
       context: .
@@ -122,10 +122,6 @@ services:
       start_period: 5s
     environment:
       API_URL: http://api:3001
-      LOKI_URL: http://loki:3100
-      TEMPO_URL: http://tempo:3200
-      GRAFANA_PORT: ${GRAFANA_PORT:-3002}
-      GRAFANA_PUBLIC_URL: ${GRAFANA_PUBLIC_URL:-}
       WORKFLOW_ENV: ${WORKFLOW_ENV:-local}
     depends_on:
       api:

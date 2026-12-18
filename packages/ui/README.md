@@ -4,7 +4,7 @@ Shared React 19 components adapted from the [shadcn/ui New York registry](https:
 
 ## Using the kit
 
-The web app loads [the shared stylesheet](src/styles.css) once through [ui.css](../../apps/web/app/ui.css). Tailwind 4 runs through PostCSS. The stylesheet scans this package, and the application adds its own source directories. Add a source directive when introducing a new directory of application components.
+The web app loads [the shared stylesheet](src/styles.css) once through [globals.css](../../apps/web/app/globals.css). Tailwind 4 runs through PostCSS. The stylesheet scans this package, and the application adds its own source directories. Add a source directive when introducing a new directory of application components.
 
 ```tsx
 import { Button, Field, Input, Label } from "@workflow/ui";
@@ -37,6 +37,6 @@ The [entry point](src/index.ts) also exposes the existing StatusBadge, useIsMobi
 
 ## Theming and maintenance
 
-The defaults use Material 3 colors and shapes. Set `.dark` on the document root for dark mode, including portalled content. Override semantic tokens in the application or pass a className for a single instance. Tailwind Preflight is omitted to preserve the legacy canvas. Base resets target component slots. The legacy editor owns `.outline`, so use explicit outline widths such as `outline-2`.
+The defaults use Material 3 colors and shapes. Set `.dark` on the document root for dark mode, including portalled content. Override semantic tokens in the application or pass a className for a single instance. The web app imports Tailwind Preflight before the kit. The kit limits its own base resets to component slots.
 
 Use [components.json](components.json) for registry settings and package import aliases. Review registry updates for local accessibility, theme and server-rendering changes. Re-export new modules in the entry point. Verify with `bun run --cwd packages/ui test`, `bun run --cwd packages/ui typecheck`, `bun run check:boundaries`, `bun run lint` and `bun run --cwd apps/web build`.

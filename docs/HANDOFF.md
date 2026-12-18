@@ -1,12 +1,12 @@
 # Session handoff
 
-**Snapshot taken 2026-12-18.** The working tree on `rebuild-frontend` starts from main at `b748162`. Check Git status before editing.
+**Snapshot taken 2026-12-18.** The new starter is in the working tree on `rebuild-frontend` after `ff5e1d5`, the last verified commit containing the original web screens.
 
 ## Resume in five minutes
 
 1. Read [AGENTS.md](../AGENTS.md) and [project context](PROJECT_CONTEXT.md). Run the read-only checks below. Compare HEAD with this snapshot. If the branch or files have changed, use current user intent and source first.
 2. Read [progress and defects](PROGRESS.md), [decisions](DECISIONS.md), [system contracts](ARCHITECTURE.md) and [roadmap](ROADMAP.md). Existing in-depth guides live under [architecture](architecture/README.md), [development](development/README.md), [database](database/README.md) and [execution engine](execution-engine/README.md).
-3. For an expression task, open [the package guide](../packages/expressions/README.md), [parser](../packages/expressions/src/parser.ts), [evaluator](../packages/expressions/src/index.ts), [editor](../apps/web/features/workflow-editor/components/ExpressionField.tsx) and [end-to-end fixture](../tests/integration/expressions.test.ts). Check local setup before executing database or network tests.
+3. For an expression task, open [the package guide](../packages/expressions/README.md), [parser](../packages/expressions/src/parser.ts), [evaluator](../packages/expressions/src/index.ts), and [end-to-end fixture](../tests/integration/expressions.test.ts). Check local setup before executing database or network tests.
 
 ```sh
 git status -sb
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-The [shared UI kit](../packages/ui/README.md) is scaffolded. This branch starts from main, which still contains the original web app. Neither the library redesign nor the frontend deletion on `frontend-workflow-library` is part of this branch. No new pages have been built or deployed.
+The [Next.js web workspace](../apps/web) now has a single [home page](../apps/web/app/page.tsx) and [shared component preview](../apps/web/components/ComponentPreview.tsx). React Flow, editor state, the playground, library and execution pages were removed. Production still uses the existing proxy for caller authentication. Workflow API routes, browser storage, database records and workers were left untouched.
 
 Four branches were renamed locally and on GitHub without changing their tips. Their current names are `restructure-codebase`, `workflow-execution-engine`, `workflow-expressions` and `workflow-run-transition-history`. Use descriptive kebab-case names for new branches and follow the branch rule in [AGENTS.md](../AGENTS.md).
 
@@ -31,25 +31,13 @@ Three unrelated changes predate the UI work.
 
 Never stage these incidentally. No application secrets or environment values are required to read this handoff. Do not copy a populated environment between machines. A new checkout needs its own local configuration.
 
-## UI verification
+## Verification
 
-Frozen install, workspace boundaries, lint, four UI rendering tests, eight web tests, all 19 workspace type checks (17 cached) and a production Next.js build passed. The sandboxed compiler stalled, so the build ran with local worker sockets enabled. No Podman services were changed. The prior branch removed the web container, so check service status before assuming the web app is running.
-
-## Historical environment and evidence
-
-- The local Podman stack was rebuilt with the expression changes before merging. A read-only check at handoff found all ten services running. API, web, Grafana, PostgreSQL and Redis reported healthy. The API's local OpenAPI route responded. This does not guarantee future service health. Check `bun run podman:ps` first. Use `bun run podman:up` when a rebuild is wanted. Mode-switch commands reuse old images.
-- PostgreSQL catalog inspection showed 11 app tables, TypeORM tracking tables and all 7 registered migrations. OpenAPI exposed 15 paths and 17 operations. See [the schema](ARCHITECTURE.md#postgresql-schema) and [HTTP contracts](ARCHITECTURE.md#http-contracts).
-- Earlier browser smoke test used a local workflow named **Expressions E2E • Order routing**. A total of 240 and threshold 150 selected Priority. Changing only the threshold to 300 on rerun selected Standard. The priority value combined an upstream customer field, current total and execution ID. The test also verified a function call was rejected. This local record is optional and may not exist elsewhere. Do not depend on its IDs or edit it without permission.
-- To reproduce from scratch, follow [the sample](../packages/expressions/README.md#try-it-in-the-playground). Verify a total of 24, distinct execution IDs across runs and a durable history entry only for the published run. Use a separate test draft. For a repeatable integration test use `cd tests/integration && bun test expressions.test.ts` with test database prerequisites.
-- Prior implementation verification included all 94 tests, 19 workspace typechecks and production builds. During this documentation pass the following fast checks passed 24 tests. These three files do not need a live database.
-
-```sh
-bun test packages/expressions/tests packages/engine/tests apps/web/tests/playground.test.mjs
-```
+The frozen Bun install, workspace boundary check, Compose validation, 19 type checks (18 cached) and Next.js production build passed. The local production preview in local access mode returned HTTP 200 for the home page and icon and 404 for both former workflow pages. Lint and all six web and UI tests passed. The isolated Podman starter image returned 200 locally and 401 without credentials in production mode. Browser access was unavailable. Manually verify the theme toggle, dialog, form and toast before shipping. The existing Compose stack has not been replaced. Use `bun run podman:up` when a full local rebuild is requested.
 
 ## First next action
 
-Use [the UI package guide](../packages/ui/README.md) and [HTTP contracts](ARCHITECTURE.md#http-contracts) when planning the first screen. Verify keyboard and touch interactions in a browser when composing these primitives. Preserve the API and worker boundaries.
+Decide the first product screen with the user. Reuse the [UI kit](../packages/ui/README.md) and consult the [API contracts](ARCHITECTURE.md#http-contracts). Restore feature-specific dependencies only as needed. The server still uses the `/playground` API prefix. The former browser code is available in Git at `ff5e1d5`.
 
 ## Refresh this file at the next stopping point
 

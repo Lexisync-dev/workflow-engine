@@ -80,7 +80,7 @@ jobs:
       - name: Type-check workspaces
         run: bun run typecheck
 
-      - name: Test FSM, graph, engine, editor, API and PostgreSQL migrations
+      - name: Test FSM, graph, engine, UI, API and PostgreSQL migrations
         run: bun run test
 
       - name: Build API, worker and web app

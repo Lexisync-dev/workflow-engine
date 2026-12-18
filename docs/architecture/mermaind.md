@@ -4,8 +4,7 @@
 
 ```mermaid
 flowchart LR
-    Browser --> Web[Next.js editor]
-    Web --> API[NestJS API]
+    Client --> API[NestJS API]
     API --> Definitions[Drafts and publication]
     Definitions --> DB[(PostgreSQL)]
     API -->|preview or in-process| Coordinator[Workflow orchestrator]
@@ -26,7 +25,7 @@ The API verifies production credentials. Drafts, published versions, run state a
 
 ```mermaid
 sequenceDiagram
-    participant UI as Editor
+    participant UI as API client
     participant API as API
     participant DB as PostgreSQL
     participant Q as BullMQ

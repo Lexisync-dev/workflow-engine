@@ -6,21 +6,20 @@ Use the [root setup guide](../../README.md#local-development) to configure Bun, 
 
 ## Finding code
 
-| Task                                         | Starting point                                                                                                                                     |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Change a draft or publication rule           | [Workflow services](../../apps/api/src/modules/workflows/services)                                                                                 |
-| Update history, retry, rerun or cancellation | [Execution services](../../apps/api/src/modules/executions/services)                                                                               |
-| Change the editor or its local draft         | [Editor hooks](../../apps/web/features/workflow-editor/hooks) and [session reducer](../../apps/web/features/workflow-editor/store/editor.store.ts) |
-| Change run polling or history selection      | [Execution hooks](../../apps/web/features/executions/hooks)                                                                                        |
-| Inspect leases and interrupted jobs          | [Worker recovery](../../apps/worker/src/recovery)                                                                                                  |
-| Change compiler defaults                     | [Shared TypeScript settings](../../tooling/typescript)                                                                                             |
+| Task                                         | Starting point                                                                    |
+| -------------------------------------------- | --------------------------------------------------------------------------------- |
+| Change a draft or publication rule           | [Workflow services](../../apps/api/src/modules/workflows/services)                |
+| Update history, retry, rerun or cancellation | [Execution services](../../apps/api/src/modules/executions/services)              |
+| Change the starter or shared UI              | [Web home](../../apps/web/app/page.tsx) and [UI kit](../../packages/ui/README.md) |
+| Inspect leases and interrupted jobs          | [Worker recovery](../../apps/worker/src/recovery)                                 |
+| Change compiler defaults                     | [Shared TypeScript settings](../../tooling/typescript)                            |
 
-Open [/workflows](http://localhost:3000/workflows) to find saved graphs. A workflow has a direct editor URL at `/workflows/<workflowId>` and a history URL at `/workflows/<workflowId>/executions`. The general [/playground](http://localhost:3000/playground) has its own browser draft. The site root opens the saved graph library.
+Open the [starter](http://localhost:3000/) for the component preview. Use the [API guide](../../apps/api/README.md) to work with graphs and execution history.
 
 ## Adding a node
 
 1. Add the kind to [the domain model](../../packages/types/src/workflow/node.ts). Create a definition in the appropriate category under [node-definitions](../../packages/node-definitions/src). Include its version, ports, default strings, form properties and validation. Register it in [the definition registry](../../packages/node-definitions/src/core/registry.ts).
-2. Map the icon in [the web catalog](../../apps/web/lib/node-catalog.ts). The inspector generates its fields from the property descriptors. The API exposes serializable metadata at `GET /api/v1/nodes` and `GET /api/v1/nodes/<type>`.
+2. Verify serializable metadata at `GET /api/v1/nodes` and `GET /api/v1/nodes/<type>`.
 3. Implement the executor under [nodes](../../packages/nodes/src) and register it in [the handler registry](../../packages/nodes/src/registry.ts). Review preview, retry and recovery separately. A rolled-back database transaction cannot undo an external side effect.
 4. Test default settings, validation, routing and repeated execution. Definition versions are metadata today. Before changing published behavior, add persisted version selection and a compatible executor.
 

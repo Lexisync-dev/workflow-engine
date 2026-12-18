@@ -4,7 +4,7 @@ Last reviewed 2026-12-18 at `e0f3215`. [Handoff](HANDOFF.md) gives the exact sto
 
 ## Shared frontend foundation · 2026-12-18
 
-On `rebuild-frontend` based on `b748162`, [the UI workspace](../packages/ui/README.md) provides 51 shadcn modules, Material 3 light and dark styling, a mobile hook and shared class merging. The existing app loads the stylesheet. New workflow screens and interactive browser coverage remain open.
+[The UI workspace](../packages/ui/README.md) at `ff5e1d5` provides 51 shadcn modules. The working tree on `rebuild-frontend` replaces the previous workflow screens with a Next.js starter. Earlier editor milestones and test counts below are historical.
 
 ## Delivered milestones
 
@@ -21,10 +21,10 @@ On `rebuild-frontend` based on `b748162`, [the UI workspace](../packages/ui/READ
 
 ## What works today
 
-- **Editing.** Saved library, direct editor and history routes, independent scratch draft, browser restore, example graph, node palette, renaming, positioning, settings, connection picker, named ports, cycle and duplicate checks, deletion of nodes/edges, validation and execution feedback. [Web features](../apps/web/features).
+- **Web.** Root starter page with shared components, a theme switcher, notification preview and production authentication. The library, canvas and execution views need rebuilding.
 - **Lifecycle.** Revision-checked saves, distinct draft and published versions, preview rollback, published worker runs and immediate in-process alternative. Six built-ins cover manual input, object field updates, numeric transforms, branching, merging and output. [Node registry](../packages/nodes/src/registry.ts).
 - **Execution.** Deterministic input ordering, inactive branches, skip propagation, JSON isolation, per-node attempt records, run status transitions, bounded execution options, duplicate delivery handling, heartbeat and recovery. Graceful worker lifecycle. [Engine guide](../packages/engine/README.md).
-- **Inspection.** Latest status, paginated run history, node inputs and outputs, attempt times/errors, retry provenance, edited reruns, cancellation and uncertain-delivery retry. Active details poll. Native logs and span timelines have refresh, empty and unavailable states. Local dashboard drill-down is optional. [Execution UI](../apps/web/features/executions).
+- **Inspection.** API endpoints provide paginated run history, node inputs and outputs, attempt times/errors, retry provenance, reruns, cancellation and delivery retry. Operators can use Grafana.
 - **Operations.** Local and production access, read-only token support at the API, request validation, sanitized HTTP errors, DB health, local OpenAPI, rootless Podman and Docker Compose, backups, build and test automation. See [verification](PROJECT_CONTEXT.md#verification-matrix).
 
 ## Defects, limitations and open questions
@@ -35,10 +35,9 @@ On `rebuild-frontend` based on `b748162`, [the UI workspace](../packages/ui/READ
 
 ### Code observations to reproduce before changing behavior
 
-- [ExpressionField](../apps/web/features/workflow-editor/components/ExpressionField.tsx) replaces the entire text on first insertion when there is no opening delimiter and the selection is collapsed. This is useful for replacing a default but can discard a typed prefix. Reproduce with `Total ` and an end caret. Define the intended replacement rule and cover keyboard use.
 - [Run dispatch](../apps/api/src/modules/executions/executions.service.ts) returns `dispatched: true` for a run no longer queued without publishing another job. Treat it as an idempotent acknowledgement. A client must inspect status to know what happened.
 - [Run history](../apps/api/src/modules/executions/queries/run-history.query.ts) shows inputs routed by edges. An expression can also read a non-immediate ancestor. That lookup is not recorded as a distinct input dependency. Inspect the source node's saved output if troubleshooting.
-- [Scheduling](../packages/engine/src/planning/scheduler.ts) retains completed outputs for ancestor lookup and clones a referenced output on read. The editor's graph and input limits are not a general memory budget. Measure larger workflows before lifting limits.
+- [Scheduling](../packages/engine/src/planning/scheduler.ts) retains completed outputs for ancestor lookup and clones a referenced output on read. The API's graph and input limits are not a general memory budget. Measure larger workflows before lifting limits.
 
 ### Known operational limits
 
@@ -46,11 +45,11 @@ On `rebuild-frontend` based on `b748162`, [the UI workspace](../packages/ui/READ
 - Cancellation closes durable state and discards late outputs. It cannot forcibly stop a non-cooperative handler or reverse an external side effect. Preview rollback only affects database work in its transaction.
 - Older workflows without the playground flag are excluded from the library. Historical prompt nodes have no current built-in executor. There is no public workflow archive/delete endpoint or general import/export UI.
 - A workspace schema exists, but the application has no user sign-up, interactive account sessions, enforced member roles or per-tenant telemetry authorization. Production access still shares one workspace. Browser drafts can survive page reloads and sign-in changes.
-- No credential vault, arbitrary outbound HTTP action, webhook/cron trigger, AI provider, durable wait/resume or cyclic graph execution is registered. The editor has reference suggestions, not inferred nested field completion or live evaluation of a selected expression. Published versions do not pin executor implementation versions.
+- No credential vault, arbitrary outbound HTTP action, webhook/cron trigger, AI provider, durable wait/resume or cyclic graph execution is registered. Published versions do not pin executor implementation versions.
 - Telemetry is asynchronous, filtered, bounded and expiring. Empty logs or traces can reflect retention or collection timing. Distinguish missing data from store errors. Durable history comes from PostgreSQL.
 
 ## Verification evidence
 
 The expression implementation pass reported 94 passing tests including Redis-enabled integration tests, 19 workspace typechecks, boundary checks and production builds. The rebuilt local stack was tested with preview and real worker dispatch. A browser test rejected a function call, inserted stable references, published a four-node graph and switched branches correctly on edited rerun. Earlier production-mode checks rejected anonymous API, web and Grafana access and returned native telemetry without dashboard URLs. These are historical results, not a guarantee about later checkouts.
 
-During the documentation pass, the local catalog and OpenAPI paths were inspected read-only. The focused command `bun test packages/expressions/tests packages/engine/tests apps/web/tests/playground.test.mjs` passed 24 tests. Full CI, production-mode switching and image builds were not repeated. See [handoff](HANDOFF.md) for current environment assumptions.
+See [handoff](HANDOFF.md) for verification of the current web starter.

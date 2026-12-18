@@ -94,7 +94,7 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* Limit base resets to the kit so the existing React Flow canvas keeps its styles. */
+/* Limit package resets to component slots. */
 @layer base {
   [data-slot],
   [data-slot]::before,

@@ -3,11 +3,11 @@
 ```mermaid
 flowchart TD
     Kind[Add kind to shared types] --> Definition[Define configuration and ports]
-    Definition --> Editor[Render controls and validate connections]
+    Definition --> Metadata[Verify node metadata and ports]
     Definition --> API[Validate publication]
     Kind --> Handler[Implement server handler]
     Handler --> Policy[Review preview, retry and replay safety]
-    Editor --> Test[Exercise a saved graph]
+    Metadata --> Test[Exercise a saved graph]
     API --> Test
     Policy --> Test
     Test --> Local[Run with in-process API]

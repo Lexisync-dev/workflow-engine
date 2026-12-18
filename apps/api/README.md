@@ -8,7 +8,7 @@ Generate the module, class and dependency reference with `bun run --cwd apps/api
 
 Local Compose binds published ports to loopback and sets `WORKFLOW_ENV=local`. Keep local development private. In deployment set `WORKFLOW_ENV=production` for the API and web app, use HTTPS, and inject `WORKFLOW_TOKEN` into the API only. Generate at least 32 random bytes and encode as hex. The optional `WORKFLOW_READ_TOKEN` must differ from the write token. Tokens are scoped to the current single workspace.
 
-API clients send `Authorization: Bearer <token>`. The read credential permits GET and HEAD only. The write credential permits graph edits and execution commands as well. GET /health is public. The web app accepts an HTTP Basic login with username `workflow` and the token as password. Its server-side requests forward the caller's credential to the API. Use a private browser profile on shared machines because local drafts remain in browser storage.
+API clients send `Authorization: Bearer <token>`. The read credential permits GET and HEAD only. The write credential permits graph edits and execution commands as well. GET /health is public. The web app accepts an HTTP Basic login with username `workflow` and the token as password. Its server-side requests forward the caller's credential to the API.
 
 The API accepts JSON request bodies up to 256 KiB. Unknown DTO fields are rejected. Error responses contain `statusCode` and `message`. Validation errors use HTTP 400, missing or invalid tokens 401, read-only writes 403, stale revisions 409 and oversized requests 413.
 

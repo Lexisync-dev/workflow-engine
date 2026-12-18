@@ -1,7 +1,0 @@
-@layer theme, legacy, base, components, utilities;
-@import "./globals.css" layer(legacy);
-@import "@workflow/ui/styles.css";
-@source "./";
-@source "../features";
-/* Existing editor buttons use .outline as a variant name. */
-@source not inline("outline");

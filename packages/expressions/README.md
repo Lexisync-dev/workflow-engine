@@ -2,14 +2,14 @@
 
 A browser-compatible expression parser, validator and evaluator for workflow values. Its only workspace dependency is the shared JSON types.
 
-## Try it in the playground
+## Example graph for the preview API
 
 1. Create a Manual Trigger with `{"total":8,"factor":3}`.
 2. Connect a Math node. Set Field to `total`, Operation to Multiply, Value mode to Expression and Value to `{{ $json.factor }}`.
 3. Connect a Set Field node. Name the field `receipt`, choose Expression and enter `Total {{ $json.total }} for run {{ $execution.id }}`.
 4. Run the preview. The receipt includes a total of 24 and the preview run ID. Publish and execute to see the worker run ID instead.
 
-The **Insert reference** picker lists the current input, execution ID and upstream nodes. Node references store the node ID, so changing a label leaves the reference intact. For a trigger with ID `order`, use `{{ $node['order'].json.total }}` to get the original 8 downstream of Math.
+Node references store the node ID. For a trigger with ID `order`, use `{{ $node['order'].json.total }}` to get the original 8 downstream of Math.
 
 ## Supported expressions
 

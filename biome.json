@@ -24,7 +24,7 @@
   },
   "overrides": [
     {
-      "includes": ["packages/ui/src/styles.css", "apps/web/app/ui.css"],
+      "includes": ["packages/ui/src/styles.css", "apps/web/app/globals.css"],
       "css": {
         "parser": {
           "tailwindDirectives": true

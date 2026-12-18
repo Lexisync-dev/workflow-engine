@@ -9,16 +9,13 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@workflow/contracts": "workspace:*",
-    "@workflow/graph": "workspace:*",
-    "@workflow/node-definitions": "workspace:*",
-    "@xyflow/react": "^13.1.0",
+    "@fontsource-variable/roboto": "^5.3.1",
+    "@workflow/ui": "workspace:*",
     "lucide-react": "^1.93.0",
     "next": "^16",
+    "next-themes": "^0.4.6",
     "react": "^19",
-    "react-dom": "^19",
-    "@workflow/ui": "workspace:*",
-    "@workflow/expressions": "workspace:*"
+    "react-dom": "^19"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
