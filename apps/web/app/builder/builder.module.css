@@ -415,6 +415,20 @@
   gap: 8px;
   align-items: center;
 }
+/* Reserve the longest run label so status changes never shift adjacent controls. */
+.runButton {
+  width: 8.5rem;
+  transition-property: background-color, color, box-shadow;
+}
+.runButton[aria-busy="true"] {
+  opacity: 1;
+  cursor: wait;
+}
+@media (prefers-reduced-motion: reduce) {
+  .runButton {
+    transition: none;
+  }
+}
 .draft[data-published="true"] {
   color: #00644a;
   background: #d4f6e8;
@@ -486,7 +500,10 @@
     display: inline;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 390px) {
+  .runButton {
+    width: 2.5rem;
+  }
   .actions button:last-child span {
     display: none;
   }

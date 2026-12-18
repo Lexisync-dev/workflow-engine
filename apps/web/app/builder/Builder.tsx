@@ -33,13 +33,13 @@ import {
   PanelLeft,
   PanelRight,
   Pencil,
-  Play,
   Save,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import {
+  cancelRun,
   executeWorkflow,
   publishWorkflow,
   retryDelivery,
@@ -63,6 +63,7 @@ import {
 import { Inspector, Palette } from "./Nodes";
 import { orderStarter } from "./order-starter";
 import { Results } from "./Results";
+import { RunButton } from "./RunButton";
 import { useRun } from "./useRun";
 import { WorkflowMenu } from "./WorkflowMenu";
 
@@ -141,7 +142,7 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
   const current = nodes.find((n) => n.id === selected);
   const [sheet, setSheet] = useState<"nodes" | "inspector" | null>(null);
   const [pending, setPending] = useState<
-    "save" | "publish" | "run" | "test" | "dispatch" | null
+    "save" | "publish" | "run" | "test" | "dispatch" | "cancel" | null
   >(null);
   const busy = pending !== null;
   const [version, setVersion] = useState<PlaygroundVersion | undefined>(saved);
@@ -157,7 +158,7 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
   const flow = useReactFlow<Tile>();
   function changed() {
     setDirty(true);
-    if (run.runId || run.result || run.error) run.track(null);
+    if (!run.active && (run.runId || run.result || run.error)) run.track(null);
   }
   function choose(id: string) {
     select(id);
@@ -249,6 +250,19 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
       }
       setShowHistory(false);
       results.expand();
+      if (action === "cancel") {
+        if (!version || !run.activeRunId) return;
+        try {
+          const response = await cancelRun(version.id, run.activeRunId);
+          if ("error" in response) toast.error(response.error);
+          else toast.success("Run cancelled");
+        } finally {
+          // The worker may have completed first. Reconcile with persisted state.
+          run.refresh();
+          refreshHistory((n) => n + 1);
+        }
+        return;
+      }
       if (action === "test") {
         run.track(null);
         const response = await testWorkflow(serialize({ name, nodes, edges }));
@@ -506,19 +520,15 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
             <CloudUpload />
             <span>{pending === "publish" ? "Publishing…" : "Publish"}</span>
           </Button>
-          <Button
-            aria-label="Run workflow"
-            title={
-              canRun
-                ? "Run published version on a worker"
-                : "Save and publish before running"
-            }
-            disabled={busy || !canRun}
-            onClick={() => perform("run")}
-          >
-            <Play fill="currentColor" />
-            <span>{pending === "run" || run.active ? "Running…" : "Run"}</span>
-          </Button>
+          <RunButton
+            canRun={canRun}
+            busy={busy}
+            starting={pending === "run"}
+            cancelling={pending === "cancel"}
+            activeRunId={run.activeRunId}
+            start={() => perform("run")}
+            cancel={() => perform("cancel")}
+          />
         </div>
       </header>
       <div className={s.workspace}>
