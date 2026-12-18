@@ -1,8 +1,13 @@
 import type { RunDetail, RunPage, RunSummary } from "@workflow/contracts";
-import { Button, Spinner, StatusBadge } from "@workflow/ui";
-import { ChevronDown } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { inspectRun, runHistory } from "./actions";
+import { Button, Spinner, StatusBadge, toast } from "@workflow/ui";
+import { ChevronDown, RotateCcw } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  inspectRun,
+  retryDelivery,
+  retryFailedRun,
+  runHistory,
+} from "./actions";
 import s from "./history.module.css";
 import { Glyph } from "./Nodes";
 
@@ -17,6 +22,11 @@ function duration(start: string, end: string) {
   return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(2)} s`;
 }
 
+type RetryControls = {
+  retrying: boolean;
+  onRetry: (run: RunDetail) => void;
+};
+
 export function RunHistory({
   workflowId,
   active,
@@ -29,6 +39,39 @@ export function RunHistory({
   const [selected, select] = useState<string>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [retrying, setRetrying] = useState(false);
+  const list = useRef<HTMLElement>(null);
+
+  async function retry(run: RunDetail) {
+    if (retrying || selected !== run.id) return;
+    const delivery = run.status === "queued" && !!run.retryOf;
+    if (!delivery && !(run.status === "failed" && run.failedNode)) return;
+    setRetrying(true);
+    try {
+      const response = delivery
+        ? await retryDelivery(run.id)
+        : await retryFailedRun(workflowId, run.id);
+      if ("error" in response) {
+        toast.error(response.error);
+        return;
+      }
+      if (!response.dispatched)
+        toast.warning(
+          "Retry saved. Delivery is unconfirmed. Use Retry delivery on the queued run.",
+        );
+      else toast.success(delivery ? "Delivery requested" : "Retry requested");
+      select(response.runId);
+      load({});
+      list.current?.scrollTo({ top: 0, left: 0 });
+    } catch {
+      toast.error(
+        "Could not confirm the retry. Refresh history before trying again.",
+      );
+    } finally {
+      setRetrying(false);
+    }
+  }
 
   useEffect(() => {
     let closed = false;
@@ -77,11 +120,12 @@ export function RunHistory({
     );
   return (
     <div className={s.layout}>
-      <nav className={s.runs} aria-label="Workflow runs">
+      <nav ref={list} className={s.runs} aria-label="Workflow runs">
         {page.runs.map((row) => (
           <button
             key={row.id}
             type="button"
+            disabled={retrying}
             aria-pressed={selected === row.id}
             className={s.row}
             onClick={() => select(row.id)}
@@ -134,6 +178,8 @@ export function RunHistory({
           workflowId={workflowId}
           runId={selected}
           update={update}
+          retrying={retrying}
+          onRetry={retry}
         />
       )}
     </div>
@@ -145,7 +191,8 @@ function SelectedRun({
   workflowId,
   runId,
   update,
-}: {
+  ...controls
+}: RetryControls & {
   workflowId: string;
   runId: string;
   active: boolean;
@@ -188,7 +235,7 @@ function SelectedRun({
       </p>
     );
   return detail ? (
-    <RunInspector run={detail} />
+    <RunInspector run={detail} {...controls} />
   ) : (
     <div className={s.message}>
       <Spinner /> Loading run…
@@ -196,10 +243,20 @@ function SelectedRun({
   );
 }
 
-export function RunInspector({ run }: { run: RunDetail }) {
+export function RunInspector({
+  run,
+  retrying,
+  onRetry,
+}: RetryControls & { run: RunDetail }) {
+  const failed =
+    run.status === "failed"
+      ? run.nodes.find((n) => n.id === run.failedNode)
+      : undefined;
+  const retryNode = run.nodes.find((n) => n.id === run.retryNode);
   const [expanded, expand] = useState<string | undefined>(
     () =>
       run.failedNode ??
+      run.retryNode ??
       run.nodes.find((n) => n.attempts.length)?.id ??
       run.nodes[0]?.id,
   );
@@ -216,7 +273,42 @@ export function RunInspector({ run }: { run: RunDetail }) {
         Queued {timestamp(run.queuedAt)}
         {run.finishedAt && ` · ${duration(run.queuedAt, run.finishedAt)} total`}
       </p>
+      {run.retryOf && (
+        <p className={s.meta}>
+          Retry of {run.retryOf.slice(0, 8)} from{" "}
+          {retryNode?.label || run.retryNode}. Successful upstream outputs are
+          reused.
+        </p>
+      )}
       {run.errorMessage && <p className={s.error}>{run.errorMessage}</p>}
+      {failed && (
+        <div className={s.retry}>
+          <div>
+            <strong>Resume at {failed.label || failed.id}</strong>
+            <p className={s.meta}>
+              Uses the original input and published version {run.versionNo}.
+              Successful steps are reused.
+            </p>
+          </div>
+          <Button size="sm" disabled={retrying} onClick={() => onRetry(run)}>
+            {retrying ? <Spinner /> : <RotateCcw />}
+            {retrying ? "Requesting retry…" : "Retry from failed node"}
+          </Button>
+        </div>
+      )}
+      {run.status === "failed" && !failed && (
+        <p className={s.meta}>This failure has no retryable node.</p>
+      )}
+      {run.status === "queued" && run.retryOf && (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={retrying}
+          onClick={() => onRetry(run)}
+        >
+          {retrying ? <Spinner /> : <RotateCcw />}Retry delivery
+        </Button>
+      )}
       <details className={s.trigger}>
         <summary>Workflow input</summary>
         <pre>{JSON.stringify(run.input, null, 2)}</pre>

@@ -220,3 +220,24 @@
     display: none;
   }
 }
+.retry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+}
+.retry > div {
+  flex: 1 1 190px;
+  min-width: 0;
+}
+.retry strong {
+  font-weight: 500;
+}
+.retry p {
+  margin: 3px 0 0;
+}

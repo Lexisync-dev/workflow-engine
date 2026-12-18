@@ -30,6 +30,11 @@ test("builder targets the saved revision, published version and persisted run se
     await actions.executeWorkflow(versionId);
     await actions.runResult(runId);
     await actions.retryDelivery(runId);
+    await actions.retryFailedRun(workflowId, runId);
+    await expect(actions.retryFailedRun("invalid", runId)).rejects.toThrow();
+    await expect(
+      actions.retryFailedRun(workflowId, "invalid"),
+    ).rejects.toThrow();
     await actions.loadWorkflow(workflowId);
     await actions.runHistory(workflowId);
     await actions.runHistory(workflowId, runId);
@@ -43,6 +48,11 @@ test("builder targets the saved revision, published version and persisted run se
       ["POST", `/playground/versions/${versionId}/runs`, undefined],
       ["GET", `/playground/runs/${runId}`, undefined],
       ["POST", `/playground/runs/${runId}/dispatch`, undefined],
+      [
+        "POST",
+        `/playground/workflows/${workflowId}/runs/${runId}/retry`,
+        undefined,
+      ],
       ["GET", `/playground/workflows/${workflowId}`, undefined],
       ["GET", `/playground/workflows/${workflowId}/runs`, undefined],
       [

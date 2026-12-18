@@ -111,3 +111,10 @@ export async function runHistory(workflowId: string, before?: string) {
 export async function inspectRun(workflowId: string, runId: string) {
   return request<RunDetail>(`workflows/${id(workflowId)}/runs/${id(runId)}`);
 }
+
+export async function retryFailedRun(workflowId: string, runId: string) {
+  return request<DispatchResponse>(
+    `workflows/${id(workflowId)}/runs/${id(runId)}/retry`,
+    "POST",
+  );
+}

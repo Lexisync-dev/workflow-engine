@@ -20,9 +20,11 @@ const attempt = {
   errorMessage: "Missing value",
   output: null,
 };
-function inspect(overrides) {
+function inspect(overrides, retrying = false) {
   return renderToStaticMarkup(
     createElement(RunInspector, {
+      retrying,
+      onRetry: () => {},
       run: {
         id: "test-run",
         versionNo: 3,
@@ -119,5 +121,42 @@ test("failure opens the failing node and distinguishes absent output from a skip
   expect(inspect({})).toContain("This node did not execute");
   expect(inspect({ status: "queued", finishedAt: null })).toContain(
     "No attempt yet",
+  );
+});
+
+test("only the API-designated failure can restart a historical version", () => {
+  const failure = {
+    nodes: [{ ...node, attempts: [attempt] }],
+    failedNode: node.id,
+  };
+  const html = inspect(failure);
+  expect(html).toContain("Resume at Original rule");
+  expect(html).toContain("published version 3");
+  expect(html).toContain("Retry from failed node");
+  expect(inspect(failure, true)).toMatch(
+    /disabled=""[^>]*>.*Requesting retry/s,
+  );
+  for (const status of ["succeeded", "running", "cancelled", "queued"]) {
+    expect(inspect({ ...failure, status })).not.toContain(
+      "Retry from failed node",
+    );
+  }
+  expect(inspect({ ...failure, failedNode: null })).toContain(
+    "no retryable node",
+  );
+});
+
+test("a queued retry offers delivery recovery and identifies its parent and restart node", () => {
+  const retry = {
+    retryOf: "12345678-aaaa",
+    retryNode: node.id,
+    status: "queued",
+  };
+  const html = inspect(retry);
+  expect(html).toContain("Retry of 12345678 from Original rule");
+  expect(html).toContain("Retry delivery");
+  expect(html).not.toContain("Retry from failed node");
+  expect(inspect({ ...retry, status: "running" })).not.toContain(
+    "Retry delivery",
   );
 });
