@@ -2,7 +2,7 @@ import type { RunSummary } from "@workflow/contracts";
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { inspectTelemetry } from "../actions";
-import type { RunTelemetry } from "../grafana";
+import type { RunTelemetry } from "../telemetry";
 import styles from "../telemetry.module.css";
 
 const ms = (value: number) =>
@@ -29,7 +29,7 @@ function Timeline({
         <small>
           {trace.spans.length} run spans · {ms(trace.duration)} total
         </small>
-        <Link href={trace.href} label="Full trace" />
+        {trace.href && <Link href={trace.href} label="Full trace" />}
       </div>
       {trace.spans.map((span) => (
         <div
@@ -37,7 +37,10 @@ function Timeline({
           className={styles.span}
           title={`${span.service} · +${ms(span.offset)} · ${span.status}`}
         >
-          <span>{span.node || span.name}</span>
+          <span>
+            {span.node || span.name}
+            <small>{span.status}</small>
+          </span>
           <div className={styles.track}>
             <i
               data-status={span.status}
@@ -47,11 +50,17 @@ function Timeline({
               }}
             />
           </div>
-          <small>{ms(span.duration)}</small>
+          <small>
+            {ms(span.duration)}
+            <br />+{ms(span.offset)}
+          </small>
         </div>
       ))}
       {trace.matched > trace.spans.length && (
-        <small>Open the full trace for additional spans.</small>
+        <small>
+          Showing the first {trace.spans.length} of {trace.matched} matching
+          spans.
+        </small>
       )}
     </section>
   );
@@ -67,6 +76,7 @@ export function RunTelemetryPanel({
 }) {
   const [result, setResult] =
     useState<Awaited<ReturnType<typeof inspectTelemetry>>>();
+  const [selectedTrace, selectTrace] = useState<string>();
   const refresh = useRef<() => void>(() => {});
   const [loading, setLoading] = useState(true);
   const { id, finishedAt } = run;
@@ -93,6 +103,7 @@ export function RunTelemetryPanel({
     };
   }, [workflowId, id, finishedAt]);
   const data = result && !("error" in result) ? result : undefined;
+  const selected = data?.traces?.find((t) => t.id === selectedTrace);
   const rows = view === "Logs" ? data?.logs : data?.traces;
   return (
     <section aria-label={`Run ${view.toLowerCase()}`} className={styles.panel}>
@@ -104,7 +115,7 @@ export function RunTelemetryPanel({
             {rows.length === 1 ? "" : "s"}
           </small>
         )}
-        {data && <Link href={data.href} label="Open in Grafana" />}
+        {data?.href && <Link href={data.href} label="Open in Grafana" />}
         <button
           type="button"
           className="outline"
@@ -121,8 +132,7 @@ export function RunTelemetryPanel({
         <p role="alert">{result.error}</p>
       ) : rows === null ? (
         <p role="alert">
-          Grafana could not load {view.toLowerCase()}. Check the connection and
-          refresh.
+          Could not load {view.toLowerCase()}. Try refreshing in a moment.
         </p>
       ) : !rows?.length ? (
         <p role="status">
@@ -133,36 +143,63 @@ export function RunTelemetryPanel({
       ) : view === "Traces" ? (
         data?.traces?.map((trace) => <Timeline key={trace.id} trace={trace} />)
       ) : (
-        data?.logs?.map((log) => (
-          <div
-            className={styles.log}
-            key={`${log.time}-${log.event}-${log.spanId}`}
-          >
-            <time
-              dateTime={log.time}
-              title={new Date(log.time).toLocaleString()}
+        <>
+          {selected && (
+            <>
+              <button
+                type="button"
+                className="outline"
+                onClick={() => selectTrace(undefined)}
+              >
+                Close trace
+              </button>
+              <Timeline trace={selected} />
+            </>
+          )}
+          {data?.logs?.map((log) => (
+            <div
+              className={styles.log}
+              key={`${log.time}-${log.event}-${log.spanId}`}
             >
-              {new Date(log.time).toTimeString().slice(0, 8)}
-              {log.time.slice(19, 23)}
-            </time>
-            <strong data-level={log.level}>{log.level}</strong>
-            <div>
-              <b>
-                {log.event} {log.node}
-              </b>
-              <small>
-                {[
-                  log.service,
-                  log.status,
-                  log.duration === null ? null : ms(log.duration),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </small>
+              <time
+                dateTime={log.time}
+                title={new Date(log.time).toLocaleString()}
+              >
+                {new Date(log.time).toTimeString().slice(0, 8)}
+                {log.time.slice(19, 23)}
+              </time>
+              <strong data-level={log.level}>{log.level}</strong>
+              <div>
+                <b>
+                  {log.event} {log.node}
+                </b>
+                <small>
+                  {[
+                    log.service,
+                    log.status,
+                    log.duration === null ? null : ms(log.duration),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </small>
+              </div>
+              {data.traces?.some((t) => t.id === log.traceId) ? (
+                <button
+                  type="button"
+                  className="outline"
+                  onClick={(e) => {
+                    selectTrace(log.traceId ?? undefined);
+                    e.currentTarget.closest("section")?.scrollTo({ top: 0 });
+                  }}
+                >
+                  Trace
+                </button>
+              ) : (
+                log.href && <Link href={log.href} label="Trace" />
+              )}
             </div>
-            {log.href && <Link href={log.href} label="Trace" />}
-          </div>
-        ))
+          ))}
+        </>
       )}
     </section>
   );

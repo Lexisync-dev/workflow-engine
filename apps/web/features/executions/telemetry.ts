@@ -1,4 +1,5 @@
 import type { RunSummary } from "@workflow/contracts";
+import { isLocal } from "../../lib/environment";
 
 type Run = Pick<RunSummary, "id" | "queuedAt" | "finishedAt">;
 type Span = {
@@ -81,23 +82,23 @@ function parseTrace(trace: TraceResult, id: string) {
   ];
 }
 
-export async function queryGrafana(
-  run: Run,
-  internal: string,
-  external: string,
-  now = Date.now(),
-) {
+export async function queryTelemetry(run: Run, now = Date.now()) {
   if (!uuid.test(run.id)) throw Error("Invalid run ID");
   const from = Date.parse(run.queuedAt) - 60000;
   const to = (run.finishedAt ? Date.parse(run.finishedAt) : now) + 60000;
-  const base = new URL(external);
-  if (
-    !["http:", "https:"].includes(base.protocol) ||
-    base.username ||
-    base.password
-  )
-    throw Error("Invalid Grafana URL");
+  const dashboard = isLocal()
+    ? process.env.GRAFANA_PUBLIC_URL ||
+      `http://localhost:${process.env.GRAFANA_PORT || 3002}`
+    : null;
   function link(path: string, variables: Record<string, string>) {
+    if (!dashboard) return null;
+    const base = new URL(dashboard);
+    if (
+      !["http:", "https:"].includes(base.protocol) ||
+      base.username ||
+      base.password
+    )
+      return null;
     const url = new URL(path, base);
     url.search = new URLSearchParams({
       ...variables,
@@ -108,11 +109,22 @@ export async function queryGrafana(
   }
   const traceLink = (id: string) =>
     link("/d/workflow-trace/workflow-trace", { "var-trace": id });
-  async function query<T>(path: string, params: Record<string, string>) {
-    const url = new URL(
-      `/api/datasources/proxy/uid/workflow-${path}`,
-      internal,
-    );
+  async function query<T>(
+    source: "loki" | "tempo",
+    path: string,
+    params: Record<string, string>,
+  ) {
+    // Host development can use the loopback Grafana proxy when the stores are private.
+    const direct =
+      source === "loki" ? process.env.LOKI_URL : process.env.TEMPO_URL;
+    const proxy = dashboard && (process.env.GRAFANA_INTERNAL_URL || dashboard);
+    if (!direct && !proxy) throw Error("Telemetry unavailable");
+    const url = direct
+      ? new URL(path, direct)
+      : new URL(
+          `/api/datasources/proxy/uid/workflow-${source}${path}`,
+          proxy ?? undefined,
+        );
     url.search = new URLSearchParams({
       ...params,
       start: String(Math.floor(from / 1000)),
@@ -124,11 +136,11 @@ export async function queryGrafana(
       signal: AbortSignal.timeout(5000),
       headers: { Accept: "application/json" },
     });
-    if (!response.ok) throw Error("Grafana unavailable");
+    if (!response.ok) throw Error("Telemetry unavailable");
     return (await response.json()) as T;
   }
   const [logs, traces] = await Promise.all([
-    query<LokiResult>("loki/loki/api/v1/query_range", {
+    query<LokiResult>("loki", "/loki/api/v1/query_range", {
       query: `{service_name=~"workflow-api|workflow-worker"} |= "${run.id}" | json runId="runId" | runId="${run.id}"`,
       limit: "200",
       direction: "backward",
@@ -145,7 +157,7 @@ export async function queryGrafana(
           })),
       )
       .catch(() => null),
-    query<{ traces?: TraceResult[] }>("tempo/api/search", {
+    query<{ traces?: TraceResult[] }>("tempo", "/api/search", {
       q: `{ span.workflow.run.id = "${run.id}" } | select(name, resource.service.name, span.workflow.node.kind, span.workflow.outcome)`,
       spss: "100",
       limit: "20",
@@ -165,4 +177,4 @@ export async function queryGrafana(
     }),
   };
 }
-export type RunTelemetry = Awaited<ReturnType<typeof queryGrafana>>;
+export type RunTelemetry = Awaited<ReturnType<typeof queryTelemetry>>;

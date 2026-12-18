@@ -10,7 +10,7 @@ import type {
 } from "@workflow/contracts";
 import { type DispatchResponse, RerunSchema } from "@workflow/contracts";
 import { key, request } from "../../lib/api/client";
-import { queryGrafana } from "./grafana";
+import { queryTelemetry } from "./telemetry";
 export async function enqueue(versionId: string) {
   return request<DispatchResponse>(`versions/${key(versionId)}/runs`, "POST");
 }
@@ -78,12 +78,5 @@ export async function executeGraph(input: PlaygroundGraph) {
 export async function inspectTelemetry(workflowId: string, runId: string) {
   const run = await inspectRun(workflowId, runId);
   if ("error" in run) return run;
-  const external =
-    process.env.GRAFANA_PUBLIC_URL ||
-    `http://localhost:${process.env.GRAFANA_PORT || 3002}`;
-  return queryGrafana(
-    run,
-    process.env.GRAFANA_INTERNAL_URL || external,
-    external,
-  );
+  return queryTelemetry(run);
 }

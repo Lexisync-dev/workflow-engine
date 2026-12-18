@@ -129,3 +129,12 @@
 .panel a:hover {
   text-decoration: underline;
 }
+.span span small {
+  display: block;
+  text-align: left;
+  color: var(--sub);
+}
+.log button {
+  padding: 4px 8px;
+  font-size: 12px;
+}

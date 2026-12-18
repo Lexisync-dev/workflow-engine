@@ -2,13 +2,21 @@
 
 ## Playground execution history
 
-Select a saved workflow and open **History**. Switch between **Nodes**, **Logs** and **Traces**. Selecting another run keeps the current view. The web server checks access with the workflow API and queries Grafana on demand using the persisted run ID and timestamps. Polling runs every five seconds during execution and for the first 30 seconds after completion. Use **Refresh telemetry** for delayed exports.
+Select a saved workflow and open **History**. Switch between **Nodes**, **Logs** and **Traces**. Selecting another run keeps the current view. The web server checks access with the workflow API and queries Loki and Tempo on demand using the persisted run ID and timestamps. Polling runs every five seconds during execution and for the first 30 seconds after completion. Use **Refresh telemetry** for delayed exports.
 
-**Logs** shows up to 200 recent structured events tagged with the run ID. **Traces** shows up to 20 matching traces and 100 spans per trace. **Full trace** includes parent HTTP spans and other context that may lack the run ID. Empty results are normal for runs created before collection, expired data and some cancellations. The node inspector works independently of Grafana.
+**Logs** shows up to 200 recent structured events tagged with the run ID. **Traces** shows up to 20 matching traces and 100 spans per trace. Select **Trace** beside a matching log for an inline waterfall. Each span shows duration and start offset from the beginning of the trace. Only spans tagged with that run ID are included. Empty results are normal for runs created before collection, expired data and some cancellations. The node inspector works independently of Grafana.
 
-Compose uses `GRAFANA_INTERNAL_URL=http://grafana:3000` for server requests. Browser links use `GRAFANA_PUBLIC_URL` or default to localhost on `GRAFANA_PORT`. For a host web process, set these variables in the process environment if Grafana is elsewhere. Use the bundled read-only Grafana instance or a compatible deployment with the same data source UIDs and dashboards. API credentials are never forwarded to Grafana.
+Compose sets the server-only `LOKI_URL=http://loki:3100` and `TEMPO_URL=http://tempo:3200`. Set both for a standalone production web server. Keep these endpoints on a private network. The server constructs fixed queries and forwards no workflow credentials. A missing or unavailable store affects only its corresponding view.
+
+## Production access
+
+Set `WORKFLOW_ENV=production` and supply a separate random `GRAFANA_ADMIN_PASSWORD` of at least 32 characters to Compose through your secret manager. Grafana refuses to start without it. The initial login is `admin`. Production accounts use `production.db` in the Grafana volume. Changing the bootstrap secret after initialization does not rotate the stored password. Rotate it inside Grafana.
+
+Keep port 3002 on loopback and use a private tunnel for remote administration. Create individual Grafana accounts for trusted developers who need access across runs. Anonymous access and self-registration are disabled. Workflow tokens grant no Grafana access. The playground uses the existing workspace access policy and returns no dashboard URLs in production.
 
 ## Local dashboard
+
+Local developer links use `GRAFANA_PUBLIC_URL` or localhost on `GRAFANA_PORT`. **Full trace** opens the complete distributed trace, including parent spans. When running the web server directly on the host without store URLs, local mode uses the bundled Grafana proxy at `GRAFANA_INTERNAL_URL` or the local dashboard URL.
 
 Run `bun run podman:up` at the repository root. The [Compose configuration](../../compose.yaml) automatically starts and connects the API and worker to the [Collector](../../infrastructure/observability/collector.yaml). The app logs JSON to stdout and exports the same filtered records over OTLP. No container socket or host log directory is mounted.
 
@@ -31,7 +39,7 @@ Run `bun scripts/check-observability.mjs` to verify both dashboards, all three d
 
 Named volumes survive `bun run podman:down`. Files under [Grafana provisioning](../../infrastructure/observability/grafana) define the data sources and dashboards. Edit dashboard JSON there. Restart Grafana after changing data source provisioning.
 
-The telemetry network is private. Grafana binds to `127.0.0.1` on `GRAFANA_PORT` (default 3002) and grants anonymous viewer access. Local users can query all telemetry, including run and trace IDs. Keep this development configuration on a trusted machine. Configure authentication before sharing it.
+In local mode Grafana binds to `127.0.0.1` on `GRAFANA_PORT` (default 3002) and grants anonymous viewer access. Local users can query all telemetry, including run and trace IDs. Keep this development configuration on a trusted machine.
 
 ## Export settings
 

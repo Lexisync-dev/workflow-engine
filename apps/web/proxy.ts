@@ -1,11 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { authorization } from "./lib/api/authorization";
+import { isLocal } from "./lib/environment";
 export async function proxy(request: NextRequest) {
-  if (
-    process.env.WORKFLOW_ENV === "local" ||
-    (!process.env.WORKFLOW_ENV && process.env.NODE_ENV !== "production")
-  )
-    return NextResponse.next();
+  if (isLocal()) return NextResponse.next();
   const token = authorization(request.headers.get("authorization"));
   if (token) {
     const result = await fetch(
