@@ -341,12 +341,13 @@
   gap: 2px;
 }
 .views {
+  justify-content: flex-start;
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
   margin-right: auto;
 }
-@container (width < 385px) {
+@container (width < 450px) {
   .views button:first-child {
     font-size: 0;
     gap: 0;
@@ -370,7 +371,7 @@
 .results > [data-state="inactive"] {
   display: none;
 }
-@container (width < 545px) {
+@container (width < 640px) {
   .views button {
     font-size: 12px;
     padding-inline: 4px;

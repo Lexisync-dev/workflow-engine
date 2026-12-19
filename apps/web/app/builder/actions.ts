@@ -17,6 +17,7 @@ import { headers } from "next/headers";
 import { authorization } from "../../lib/api/authorization";
 import { rerunRequest } from "./rerun-input";
 import { readRunLogs } from "./run-logs";
+import { measureRun } from "./run-metrics";
 import { readRunTraces } from "./run-traces";
 
 // Server actions receive untrusted arguments. Keep the endpoint and method fixed
@@ -156,4 +157,9 @@ export async function runLogs(workflowId: string, runId: string) {
 export async function runTraces(workflowId: string, runId: string) {
   const run = await checkedRun(workflowId, runId);
   return "error" in run ? run : readRunTraces(run);
+}
+
+export async function runMetrics(workflowId: string, runId: string) {
+  const run = await checkedRun(workflowId, runId);
+  return "error" in run ? run : measureRun(run);
 }

@@ -13,7 +13,7 @@ import {
 import s from "./history.module.css";
 import { Glyph } from "./Nodes";
 import { RerunForm } from "./RerunForm";
-import { RunDiagnostics } from "./RunDiagnostics";
+import { type Diagnostic, RunDiagnostics } from "./RunDiagnostics";
 
 function timestamp(value: string) {
   return new Date(value).toLocaleString(undefined, {
@@ -42,7 +42,7 @@ export function RunHistory({
   diagnostic,
   initialRunId,
 }: {
-  diagnostic?: "logs" | "traces";
+  diagnostic?: Diagnostic;
   initialRunId?: string | null;
   workflowId: string;
   active: boolean;

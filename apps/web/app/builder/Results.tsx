@@ -8,6 +8,7 @@ import {
   TabsTrigger,
 } from "@workflow/ui";
 import {
+  ChartColumn,
   ChartGantt,
   ChevronDown,
   History,
@@ -18,8 +19,9 @@ import {
 import { useState } from "react";
 import s from "./builder.module.css";
 import type { Tile } from "./graph";
+import type { Diagnostic } from "./RunDiagnostics";
 import { RunHistory } from "./RunHistory";
-export type ExecutionView = "results" | "history" | "logs" | "traces";
+export type ExecutionView = "results" | "history" | Diagnostic;
 export function Results({
   workflowId,
   view = "results",
@@ -59,7 +61,8 @@ export function Results({
           value !== "results" &&
           value !== "history" &&
           value !== "logs" &&
-          value !== "traces"
+          value !== "traces" &&
+          value !== "metrics"
         )
           return;
         if (value !== "results" && !historyKey) {
@@ -90,6 +93,10 @@ export function Results({
           <TabsTrigger value="traces">
             <ChartGantt />
             Traces
+          </TabsTrigger>
+          <TabsTrigger value="metrics">
+            <ChartColumn />
+            Metrics
           </TabsTrigger>
         </TabsList>
         {view === "history" && workflowId && (
@@ -220,7 +227,7 @@ export function Results({
               workflowId={workflowId}
               active={view !== "results" && panelOpen}
               diagnostic={
-                view === "logs" || view === "traces" ? view : undefined
+                view === "results" || view === "history" ? undefined : view
               }
               initialRunId={view === "history" ? undefined : runId}
             />

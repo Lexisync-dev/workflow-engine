@@ -1,0 +1,114 @@
+.metrics {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.times {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--muted);
+  border-radius: 14px;
+  margin: 10px 0;
+  padding: 12px 0;
+}
+.times div {
+  padding-inline: 12px;
+}
+.times :where(div + div) {
+  border-left: 1px solid var(--line);
+}
+.times dd,
+.metrics h4,
+.metrics b,
+.node strong,
+.name {
+  color: var(--foreground);
+  font-weight: 500;
+}
+.times dd {
+  font-size: clamp(14px, 4cqi, 20px);
+}
+.times div:first-child dd {
+  color: var(--primary);
+}
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-bottom: 18px;
+}
+.metrics h4 {
+  font-size: 14px;
+}
+.node {
+  border-top: 1px solid var(--line);
+}
+.node summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 68px minmax(50px, 1fr) 76px;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+  padding: 9px 2px;
+  list-style: none;
+}
+.node summary::-webkit-details-marker {
+  display: none;
+}
+.node summary:hover,
+.node[open] {
+  background: var(--muted);
+}
+.name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.name svg {
+  flex-shrink: 0;
+}
+.node[open] svg {
+  transform: rotate(90deg);
+}
+.node strong {
+  text-align: right;
+}
+.track {
+  height: 7px;
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  border-radius: 8px;
+}
+.track span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  border-radius: inherit;
+}
+.metrics [data-status="failed"],
+.metrics [data-failed="true"] {
+  color: var(--destructive);
+}
+.attempts {
+  padding: 0 8px 10px 20px;
+}
+.attempts div {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+}
+.attempts div span:last-child {
+  margin-left: auto;
+}
+@container (width < 420px) {
+  .node summary {
+    grid-template-columns: 1fr auto auto;
+  }
+  .track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .times div {
+    padding-inline: 6px;
+  }
+}
