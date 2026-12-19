@@ -8,30 +8,12 @@ import {
   NativeSelectOption,
   Textarea,
 } from "@workflow/ui";
-import {
-  Braces,
-  Calculator,
-  GitBranch,
-  Merge,
-  MousePointerClick,
-  Plus,
-  Search,
-  Trash2,
-  Variable,
-  X,
-} from "lucide-react";
+import { Plus, Search, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import s from "./builder.module.css";
 import type { Tile } from "./graph";
+import { Glyph } from "./NodeGlyph";
 
-const icons = {
-  manual: MousePointerClick,
-  set: Variable,
-  math: Calculator,
-  condition: GitBranch,
-  merge: Merge,
-  output: Braces,
-};
 const descriptions = {
   manual: "Start with JSON",
   set: "Set a value",
@@ -47,14 +29,6 @@ const groups = {
   outputs: "Outputs",
 };
 
-export function Glyph({ kind }: { kind: PlaygroundKind }) {
-  const Icon = icons[kind];
-  return (
-    <span className={s.glyph} data-kind={kind}>
-      <Icon size={20} />
-    </span>
-  );
-}
 export function Palette({
   add,
   close,

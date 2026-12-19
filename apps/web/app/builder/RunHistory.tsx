@@ -20,7 +20,7 @@ import {
   runHistory,
 } from "./actions";
 import s from "./history.module.css";
-import { Glyph } from "./Nodes";
+import { Glyph } from "./NodeGlyph";
 import { RerunForm } from "./RerunForm";
 import { type Diagnostic, RunDiagnostics } from "./RunDiagnostics";
 

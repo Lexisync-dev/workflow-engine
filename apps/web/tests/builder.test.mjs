@@ -115,3 +115,38 @@ test("order starter is a fresh, persistable graph with all three branch pairs wi
     giftWrap: true,
   });
 });
+
+test("the palette shows each operation's custom symbol in its catalog color", async () => {
+  const { definitions } = await import("@workflow/node-definitions");
+  const html = renderToStaticMarkup(createElement(Palette));
+  for (const { type, color } of Object.values(definitions)) {
+    expect(html).toContain(`data-kind="${type}"`);
+    expect(html).toContain(`fill="${color}"`);
+  }
+});
+
+test("node captions identify expressions and fields without displaying values or trigger payloads", async () => {
+  const { NodeCaption } = await import("../app/builder/Canvas");
+  const caption = (data) =>
+    renderToStaticMarkup(createElement(NodeCaption, { data }));
+  const data = {
+    kind: "set",
+    label: "Prepare order",
+    config: { field: "subtotal", valueMode: "expression", value: "private" },
+  };
+  const html = caption(data);
+  expect(html).toContain("Prepare order");
+  expect(html).toContain("subtotal");
+  expect(html).toContain("ƒx");
+  expect(html).not.toContain("private");
+  expect(
+    caption({ ...data, config: { field: "subtotal", value: "private" } }),
+  ).not.toContain("ƒx");
+  const trigger = caption({
+    kind: "manual",
+    label: "",
+    config: { json: "private" },
+  });
+  expect(trigger).toContain("Manual trigger");
+  expect(trigger).not.toContain("private");
+});
