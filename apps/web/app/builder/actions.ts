@@ -16,6 +16,7 @@ import type {
 import { headers } from "next/headers";
 import { authorization } from "../../lib/api/authorization";
 import { rerunRequest } from "./rerun-input";
+import { readRunLogs } from "./run-logs";
 
 // Server actions receive untrusted arguments. Keep the endpoint and method fixed
 // per action, and never interpolate an arbitrary path supplied by the browser.
@@ -137,4 +138,11 @@ export async function rerunWorkflow(
   const body = rerunRequest(inputText);
   if ("error" in body) return body;
   return request<DispatchResponse>(path, "POST", body);
+}
+
+export async function runLogs(workflowId: string, runId: string) {
+  const run = await inspectRun(workflowId, runId);
+  if ("error" in run) return run;
+  if (run.id !== runId) return { error: "Run not found." };
+  return readRunLogs(run);
 }

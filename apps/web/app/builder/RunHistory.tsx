@@ -13,6 +13,7 @@ import {
 import s from "./history.module.css";
 import { Glyph } from "./Nodes";
 import { RerunForm } from "./RerunForm";
+import { RunLogs } from "./RunLogs";
 
 function timestamp(value: string) {
   return new Date(value).toLocaleString(undefined, {
@@ -38,13 +39,19 @@ type RunControls = {
 export function RunHistory({
   workflowId,
   active,
+  logs,
+  initialRunId,
 }: {
+  logs: boolean;
+  initialRunId?: string | null;
   workflowId: string;
   active: boolean;
 }) {
   const [page, setPage] = useState<RunPage>({ runs: [], next: null });
   const [query, load] = useState<{ before?: string }>({});
-  const [selected, select] = useState<string>();
+  const [selected, select] = useState<string | undefined>(
+    initialRunId ?? undefined,
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -234,10 +241,20 @@ export function RunHistory({
           )
         )}
       </nav>
+      {selected && logs && (
+        <RunLogs
+          key={selected}
+          workflowId={workflowId}
+          runId={selected}
+          active={active}
+          update={update}
+        />
+      )}
       {selected && (
         <SelectedRun
+          hidden={logs}
           key={`${selected}:${detailRevision}`}
-          active={active && pending !== "cancel"}
+          active={active && !logs && pending !== "cancel"}
           workflowId={workflowId}
           runId={selected}
           update={update}
@@ -251,12 +268,14 @@ export function RunHistory({
 }
 
 function SelectedRun({
+  hidden,
   active,
   workflowId,
   runId,
   update,
   ...controls
 }: RunControls & {
+  hidden: boolean;
   workflowId: string;
   runId: string;
   active: boolean;
@@ -292,14 +311,15 @@ function SelectedRun({
       clearTimeout(timer);
     };
   }, [active, workflowId, runId, update]);
-  if (error)
+  if (hidden && !detail) return null;
+  if (error && !hidden)
     return (
       <p className={s.message} role="alert">
         {error}
       </p>
     );
   return detail ? (
-    <RunInspector run={detail} {...controls} />
+    <RunInspector hidden={hidden} run={detail} {...controls} />
   ) : (
     <div className={s.message}>
       <Spinner /> Loading run…
@@ -308,11 +328,12 @@ function SelectedRun({
 }
 
 export function RunInspector({
+  hidden,
   run,
   pending,
   onCancel,
   onDispatch,
-}: RunControls & { run: RunDetail }) {
+}: RunControls & { run: RunDetail; hidden?: boolean }) {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [rerunOpen, setRerunOpen] = useState(false);
   const cancelling = pending === "cancel";
@@ -331,7 +352,7 @@ export function RunInspector({
   );
   const active = run.status === "queued" || run.status === "running";
   return (
-    <section className={s.detail} aria-label="Run details">
+    <section hidden={hidden} className={s.detail} aria-label="Run details">
       <div className={s.line}>
         <h3>
           Version {run.versionNo} · Run {run.id.slice(0, 8)}

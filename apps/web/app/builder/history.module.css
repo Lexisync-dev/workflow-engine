@@ -270,3 +270,18 @@
   justify-content: flex-end;
   margin-bottom: 0;
 }
+.level {
+  font: 600 11px monospace;
+  text-transform: uppercase;
+  min-width: 5ch;
+  color: var(--primary);
+}
+.level[data-level="error"] {
+  color: var(--destructive);
+}
+.level[data-level="warn"] {
+  color: light-dark(#884900, #ffd485);
+}
+.level[data-level="debug"] {
+  color: var(--muted-foreground);
+}

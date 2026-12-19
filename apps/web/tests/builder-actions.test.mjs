@@ -155,3 +155,76 @@ test("reruns send either an omitted input or an explicit replacement to the sele
     globalThis.fetch = original;
   }
 });
+
+test("logs require run access and return only matching operational fields in time order", async () => {
+  const original = globalThis.fetch;
+  const old = process.env.LOKI_URL;
+  process.env.LOKI_URL = "http://loki:3100";
+  const time = "2026-12-19T10:00:00.000Z";
+  const run = {
+    id: runId,
+    queuedAt: time,
+    status: "queued",
+    input: { value: "private" },
+    nodes: [],
+  };
+  const line = (fields = {}) => [
+    "0",
+    JSON.stringify({
+      runId,
+      timestamp: time,
+      service: "workflow-worker",
+      level: "info",
+      event: "run.execute",
+      message: "private",
+      ...fields,
+    }),
+  ];
+  let allowed = false;
+  let queries = 0;
+  globalThis.fetch = async (url, init) => {
+    if (url.hostname !== "loki") {
+      expect(url.pathname).toBe(
+        `/playground/workflows/${workflowId}/runs/${runId}`,
+      );
+      return allowed
+        ? Response.json(run)
+        : Response.json({ message: "Denied" }, { status: 403 });
+    }
+    queries++;
+    expect(init.headers?.Authorization).toBeUndefined();
+    expect(url.searchParams.get("query")).toContain(`runId="${runId}"`);
+    return Response.json({
+      data: {
+        result: [
+          {
+            values: [
+              line({ timestamp: "2026-12-19T10:00:01Z" }),
+              line({ runId: versionId }),
+              ["0", "invalid"],
+              line({ event: "run.dispatch" }),
+            ],
+          },
+        ],
+      },
+    });
+  };
+  try {
+    expect(await actions.runLogs(workflowId, runId)).toEqual({
+      error: "Denied",
+    });
+    expect(queries).toBe(0);
+    allowed = true;
+    const page = await actions.runLogs(workflowId, runId);
+    expect(queries).toBe(1);
+    expect(page.entries.map((e) => e.event)).toEqual([
+      "run.dispatch",
+      "run.execute",
+    ]);
+    expect(JSON.stringify(page)).not.toContain("private");
+  } finally {
+    globalThis.fetch = original;
+    if (old === undefined) delete process.env.LOKI_URL;
+    else process.env.LOKI_URL = old;
+  }
+});

@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-19.** Toolbar cancellation is in the working tree on `workflow-history-reruns` after `f41c95a`. The old workflow screens are available at `ff5e1d5`.
+**Snapshot taken 2026-12-19.** Run logs are in the working tree on `workflow-logs` after `bbda79f`. The old workflow screens are available at `ff5e1d5`.
 
 ## Resume in five minutes
 
@@ -22,22 +22,15 @@ The [Next.js web workspace](../apps/web) has a [home page](../apps/web/app/page.
 
 Four branches were renamed locally and on GitHub without changing their tips. Their current names are `restructure-codebase`, `workflow-execution-engine`, `workflow-expressions` and `workflow-run-transition-history`. Use descriptive kebab-case names for new branches and follow the branch rule in [AGENTS.md](../AGENTS.md).
 
-Three unrelated changes predate the UI work.
-
-- `Phases.md` is an untracked planning note.
-
-- `apps/api/reminder.md` was deleted locally but still tracked at the baseline. Its earlier reliability checklist is available via Git history. Leave the deletion alone.
-- `future.md` was an untracked user note. It raises a possible V8-based expression backend and a separate browser-preview question. It may be absent on a fresh clone. The substance is preserved in [the roadmap](ROADMAP.md#1-finish-the-expression-editing-experience). Leave the file alone.
-
-Never stage these incidentally. No application secrets or environment values are required to read this handoff. Do not copy a populated environment between machines. A new checkout needs its own local configuration.
+**Logs** shares the selected run with History. It loads filtered API and worker logs through the web server, polls visible active runs and briefly checks for late entries after completion. Empty or unavailable logs fall back to a labeled timeline. See [architecture](ARCHITECTURE.md) for access and retention.
 
 ## Verification
 
-Production build, web type checking, lint, workspace boundaries and 28 web tests passed. A new synthetic starter run transitioned from running to cancelled through the toolbar’s server action on the local worker. The status helper no longer offered cancellation after the final poll. Browser interaction remains unverified. The toolbar keeps a single button at a stable width during state changes. A separate preview uses port 3031. Podman web still requires rebuilding for the toolbar change.
+The web production build, typecheck, 31 web tests, lint, workspace boundaries and Compose configuration passed. A local preview on port 3031 showed logs for two existing worker runs in the browser and preserved selection across History and Logs. This used the local Grafana proxy. No new run was dispatched. The running Podman web container still uses the earlier image.
 
 ## First next action
 
-Check the toolbar in a browser during a worker run, including after a canvas edit. Fast runs may finish before a click. Verify mobile sheets and the gallery on both themes. Reuse the [UI kit](../packages/ui/README.md) and consult the [API contracts](ARCHITECTURE.md#http-contracts). Restore feature-specific dependencies only as needed. The server still uses the `/playground` API prefix. The former browser code is available in Git at `ff5e1d5`.
+When a rebuild is requested, run `bun run podman:up` and verify Logs during a fresh worker run through the web container's private Loki connection. Check a production read-only session separately. Trace inspection remains pending.
 
 ## Refresh this file at the next stopping point
 

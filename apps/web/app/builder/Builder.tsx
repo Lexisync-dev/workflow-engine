@@ -62,7 +62,7 @@ import {
 } from "./graph";
 import { Inspector, Palette } from "./Nodes";
 import { orderStarter } from "./order-starter";
-import { Results } from "./Results";
+import { type ExecutionView, Results } from "./Results";
 import { RunButton } from "./RunButton";
 import { useRun } from "./useRun";
 import { WorkflowMenu } from "./WorkflowMenu";
@@ -147,7 +147,7 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
   const busy = pending !== null;
   const [version, setVersion] = useState<PlaygroundVersion | undefined>(saved);
   const run = useRun(saved?.runId);
-  const [showHistory, setShowHistory] = useState(false);
+  const [view, setView] = useState<ExecutionView>("results");
   const [historyRevision, refreshHistory] = useState(0);
   const [dirty, setDirty] = useState(false);
   const palette = usePanel(),
@@ -248,7 +248,7 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
         );
         return;
       }
-      setShowHistory(false);
+      setView("results");
       results.expand();
       if (action === "cancel") {
         if (!version || !run.activeRunId) return;
@@ -377,9 +377,9 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
         <Results
           key={historyRevision}
           workflowId={version?.id}
-          showHistory={showHistory}
+          view={view}
           panelOpen={results.open}
-          onHistoryChange={setShowHistory}
+          onViewChange={setView}
           onFirstHistoryOpen={() => {
             const panel = results.props.panelRef.current;
             if (panel && panel.getSize().asPercentage < 42) panel.resize("50%");

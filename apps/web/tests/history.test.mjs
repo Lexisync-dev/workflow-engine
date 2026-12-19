@@ -47,15 +47,16 @@ test("results and history are sibling tabs with no dialog trigger", () => {
     renderToStaticMarkup(
       createElement(Results, {
         workflowId,
-        showHistory,
+        view: showHistory ? "history" : "results",
         panelOpen: true,
         nodes: [],
       }),
     );
   const results = render("saved", false);
-  expect(results.match(/role="tab"/g)).toHaveLength(2);
+  expect(results.match(/role="tab"/g)).toHaveLength(3);
   expect(results).toContain("Execution results");
   expect(results).toContain("History");
+  expect(results).toContain("Logs");
   expect(results).not.toContain('aria-haspopup="dialog"');
   expect(results).not.toContain('aria-label="Workflow runs"');
   const history = render("saved", true);
@@ -242,5 +243,55 @@ test("rerun input must be valid JSON with an object at the root", () => {
     `${'{"x":'.repeat(14)}0${"}".repeat(14)}`,
   ]) {
     expect(rerunRequest(text)).toHaveProperty("error");
+  }
+});
+
+test("Logs opens on the current worker run and offers the run list", () => {
+  const html = renderToStaticMarkup(
+    createElement(Results, {
+      view: "logs",
+      workflowId: "saved",
+      runId: "selected-run",
+      panelOpen: true,
+      nodes: [],
+    }),
+  );
+  expect(html).toContain('aria-label="Workflow runs"');
+  expect(html).toContain('aria-label="Refresh logs"');
+  expect(html).toContain("Run selected");
+});
+
+test("saved events remain inspectable without logging infrastructure or after retention", async () => {
+  const { readRunLogs } = await import("../app/builder/run-logs");
+  const { LogEntries } = await import("../app/builder/RunLogs");
+  const original = globalThis.fetch;
+  const old = process.env.LOKI_URL;
+  process.env.LOKI_URL = "http://loki:3100";
+  try {
+    for (const empty of [false, true]) {
+      globalThis.fetch = async () =>
+        empty
+          ? Response.json({ data: { result: [] } })
+          : new Response(null, { status: 503 });
+      const page = await readRunLogs({
+        id: "test-run",
+        queuedAt: time,
+        startedAt: time,
+        finishedAt: time,
+        status: "failed",
+        nodes: [{ ...node, attempts: [attempt] }],
+      });
+      expect(page.fallback).toBe(empty ? "empty" : "unavailable");
+      const html = renderToStaticMarkup(createElement(LogEntries, { page }));
+      expect(html).toContain("Showing saved run events");
+      expect(html).toContain("Node finished");
+      expect(html).toContain("Original rule");
+      expect(html).toContain("failed");
+      expect(html).not.toContain("Missing value");
+    }
+  } finally {
+    globalThis.fetch = original;
+    if (old === undefined) delete process.env.LOKI_URL;
+    else process.env.LOKI_URL = old;
   }
 });

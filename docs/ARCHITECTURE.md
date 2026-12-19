@@ -116,6 +116,6 @@ The local OpenAPI document lists 15 paths and 17 method/path combinations. Nest 
 
 ## Observability and trust boundaries
 
-The API and worker export to the [Collector stack](../infrastructure/observability). Loki retains logs for 7 days, Tempo traces for 72 hours and Prometheus metrics for 7 days. The starter has no telemetry reader or connection to the internal telemetry network.
+The API and worker export to the [Collector stack](../infrastructure/observability). Loki retains logs for 7 days, Tempo traces for 72 hours and Prometheus metrics for 7 days. The web server joins the private telemetry network. Its [Logs action](../apps/web/app/builder/actions.ts) checks access through the workflow-scoped run detail API on every lookup. The [reader](../apps/web/app/builder/run-logs.ts) uses the returned timestamps and exact run ID to query Loki at the server-only `LOKI_URL`. Host development in local mode can use the loopback Grafana data source proxy when that URL is absent. The browser receives up to 200 filtered entries or a labeled timeline reconstructed from persisted history. No raw lines, credentials or dashboard URLs are returned.
 
 Keep stores private and Grafana on loopback. Production disables anonymous access and uses a separate Grafana account database. See [provisioning and retention](../packages/observability/README.md).

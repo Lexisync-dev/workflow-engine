@@ -32,7 +32,7 @@ These accepted decisions summarize implemented behavior or explicit project dire
 
 ## D08 · Native user diagnostics, internal operations dashboards
 
-**Design direction.** Keep operational collection enabled in both modes. The former frontend checked run access before querying private stores. Future user-facing diagnostics must enforce run scope and keep operational dashboards private. See `ff5e1d5` for the removed reader.
+**Accepted.** Keep operational collection enabled in both modes. The builder verifies workflow and run access on the server before querying private Loki. Return only selected log metadata to keep operational dashboards private. Label saved events as a fallback because telemetry collection is asynchronous and retention is limited. Trace inspection remains pending.
 
 ## D09 · Explicit, restricted expressions
 
