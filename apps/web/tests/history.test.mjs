@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RerunForm } from "../app/builder/RerunForm";
 import { Results } from "../app/builder/Results";
-import { RunInspector } from "../app/builder/RunHistory";
+import { RunInspector, RunRow } from "../app/builder/RunHistory";
 import { rerunRequest } from "../app/builder/rerun-input";
 
 const time = "2026-12-18T10:00:00Z";
@@ -364,5 +364,45 @@ test("empty trace searches are distinct from unavailable Tempo", async () => {
     globalThis.fetch = original;
     if (old === undefined) delete process.env.TEMPO_URL;
     else process.env.TEMPO_URL = old;
+  }
+});
+
+test("compact execution rows preserve state, duration, version and retry identity", () => {
+  const render = (overrides, selected) =>
+    renderToStaticMarkup(
+      createElement(RunRow, {
+        run: {
+          id: "12345678-1234-1234-1234-123456789012",
+          queuedAt: time,
+          versionNo: 4,
+          status: "succeeded",
+          finishedAt: "2026-12-18T10:00:00.767Z",
+          ...overrides,
+        },
+        selected,
+        disabled: false,
+        onSelect: () => {},
+      }),
+    );
+  const html = render({ retryOf: "original" }, true);
+  for (const value of [
+    'aria-pressed="true"',
+    'data-state="succeeded"',
+    "<time",
+    "767 ms",
+    "v4",
+    "Retry",
+    "<code>12345678</code>",
+  ])
+    expect(html).toContain(value);
+  for (const status of ["queued", "running", "failed", "cancelled"]) {
+    const row = render(
+      { status, rerunOf: "original", finishedAt: null },
+      false,
+    );
+    expect(row).toContain(`data-state="${status}"`);
+    expect(row).toContain('aria-pressed="false"');
+    expect(row).toContain("Rerun");
+    expect(row).not.toContain("NaN");
   }
 });

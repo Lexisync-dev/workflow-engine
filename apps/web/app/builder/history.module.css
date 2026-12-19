@@ -19,28 +19,80 @@
 .runs {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px;
-  background: var(--background);
+  background: var(--card);
   border-right: 1px solid var(--line);
+  scrollbar-width: thin;
 }
 .row {
   display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
   gap: 3px;
-  text-align: left;
-  border: 1px solid transparent;
-  padding: 12px;
-  border-radius: 16px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
   cursor: pointer;
-  font-size: 14px;
+  text-align: left;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 17px;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+}
+.row time {
+  font-size: 13px;
   font-weight: 500;
+  color: var(--foreground);
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.rowLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.identity,
+.outcome {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.outcome {
+  text-transform: capitalize;
+}
+.outcome[data-state="succeeded"] svg {
+  color: #16996e;
+}
+.outcome[data-state="failed"] {
+  color: var(--destructive);
+}
+.outcome[data-state="running"] {
+  color: var(--primary);
+}
+.outcome[data-state="queued"] svg {
+  color: #cb8b24;
+}
+.identity {
+  min-width: 0;
+  font-size: 11px;
+}
+.identity code {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .row:hover {
   background: var(--muted);
 }
 .row[aria-pressed="true"] {
-  border-color: color-mix(in srgb, var(--primary) 30%, transparent);
   background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  box-shadow: inset 3px 0 var(--primary);
+}
+.row:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.row:disabled {
+  cursor: wait;
 }
 .line {
   justify-content: space-between;
@@ -185,12 +237,8 @@
   .detail {
     padding: 10px;
   }
-  .runs {
-    padding: 6px;
-  }
   .row {
-    font-size: 12px;
-    padding: 8px;
+    padding-inline: 8px;
   }
   .node button {
     gap: 7px;
@@ -213,11 +261,13 @@
     border-bottom: 1px solid var(--line);
   }
   .row {
-    min-width: max-content;
-    padding: 5px 10px;
+    width: 198px;
+    border-right: 1px solid var(--line);
+    border-bottom: 0;
+    padding: 6px 10px;
   }
-  .row > span:last-child {
-    display: none;
+  .row[aria-pressed="true"] {
+    box-shadow: inset 0 -3px var(--primary);
   }
 }
 .retry {

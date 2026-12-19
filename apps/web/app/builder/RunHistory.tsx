@@ -1,6 +1,15 @@
 import type { RunDetail, RunPage, RunSummary } from "@workflow/contracts";
 import { Button, Spinner, StatusBadge, toast } from "@workflow/ui";
-import { Ban, ChevronDown, Repeat2, RotateCcw } from "lucide-react";
+import {
+  Ban,
+  ChevronDown,
+  CircleCheck,
+  CircleX,
+  Clock3,
+  LoaderCircle,
+  Repeat2,
+  RotateCcw,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   cancelRun,
@@ -24,6 +33,81 @@ function timestamp(value: string) {
 function duration(start: string, end: string) {
   const ms = Date.parse(end) - Date.parse(start);
   return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(2)} s`;
+}
+
+const statusIcons = {
+  succeeded: CircleCheck,
+  failed: CircleX,
+  running: LoaderCircle,
+  queued: Clock3,
+  cancelled: Ban,
+};
+
+const shortTime = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
+
+export function RunRow({
+  run,
+  selected,
+  disabled,
+  onSelect,
+}: {
+  run: RunSummary;
+  selected: boolean;
+  disabled: boolean;
+  onSelect: (id: string) => void;
+}) {
+  const Icon = statusIcons[run.status];
+  const Source = run.retryOf ? RotateCcw : run.rerunOf ? Repeat2 : null;
+  const type = run.retryOf ? "Retry" : run.rerunOf ? "Rerun" : "Run";
+  const elapsed = run.finishedAt
+    ? duration(run.queuedAt, run.finishedAt)
+    : null;
+  const description = [
+    `${type} ${run.id}`,
+    `v${run.versionNo}`,
+    timestamp(run.queuedAt),
+    run.status,
+    elapsed,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <button
+      type="button"
+      className={s.row}
+      aria-pressed={selected}
+      disabled={disabled}
+      onClick={() => onSelect(run.id)}
+      title={description}
+    >
+      <span className={s.rowLine}>
+        <time dateTime={run.queuedAt}>
+          {shortTime.format(new Date(run.queuedAt))}
+        </time>
+        <span>{elapsed}</span>
+      </span>
+      <span className={s.rowLine}>
+        <span className={s.outcome} data-state={run.status}>
+          <Icon aria-hidden="true" size={14} />
+          {run.status}
+        </span>
+        <span className={s.identity}>
+          {Source && <Source size={12} aria-hidden="true" />}
+          <span>v{run.versionNo}</span>
+          <span aria-hidden="true">·</span>
+          <span className="sr-only">{type} </span>
+          <code>{run.id.slice(0, 8)}</code>
+        </span>
+      </span>
+    </button>
+  );
 }
 
 type RunControls = {
@@ -192,29 +276,13 @@ export function RunHistory({
     <div className={s.layout}>
       <nav ref={list} className={s.runs} aria-label="Workflow runs">
         {page.runs.map((row) => (
-          <button
+          <RunRow
             key={row.id}
-            type="button"
+            run={row}
+            selected={selected === row.id}
             disabled={!!pending}
-            aria-pressed={selected === row.id}
-            className={s.row}
-            onClick={() => select(row.id)}
-          >
-            <span className={s.line}>
-              <StatusBadge status={row.status} className={s.status} />
-              <span>v{row.versionNo}</span>
-            </span>
-            <time dateTime={row.queuedAt}>{timestamp(row.queuedAt)}</time>
-            <span className={s.line}>
-              <span>
-                {row.retryOf ? "Retry" : row.rerunOf ? "Rerun" : "Run"}{" "}
-                {row.id.slice(0, 8)}
-              </span>
-              {row.finishedAt && (
-                <span>{duration(row.queuedAt, row.finishedAt)}</span>
-              )}
-            </span>
-          </button>
+            onSelect={select}
+          />
         ))}
         {loading ? (
           <Spinner className="m-4" />
