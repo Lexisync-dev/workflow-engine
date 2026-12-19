@@ -10,8 +10,9 @@ export default async function BuilderPage({
   searchParams,
 }: PageProps<"/builder">) {
   const { workflow } = await searchParams;
-  if (!workflow || workflow === "new")
-    return <Builder fresh={workflow === "new"} />;
+  if (!workflow) return <Builder />;
+  if (workflow === "new" || workflow === "order-starter")
+    return <Builder starter={workflow} />;
   const saved = await loadWorkflow(String(workflow)).catch(() => ({
     error: "Could not open this workflow.",
   }));

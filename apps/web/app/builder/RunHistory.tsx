@@ -1,16 +1,19 @@
 import type { RunDetail, RunPage, RunSummary } from "@workflow/contracts";
 import { Button, Spinner, StatusBadge, toast } from "@workflow/ui";
-import { Ban, ChevronDown, RotateCcw } from "lucide-react";
+import { Ban, ChevronDown, Repeat2, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   cancelRun,
   inspectRun,
+  rerunWorkflow,
   retryDelivery,
   retryFailedRun,
   runHistory,
 } from "./actions";
 import s from "./history.module.css";
 import { Glyph } from "./Nodes";
+import { RerunForm } from "./RerunForm";
+import { RunDiagnostics } from "./RunDiagnostics";
 
 function timestamp(value: string) {
   return new Date(value).toLocaleString(undefined, {
@@ -24,26 +27,35 @@ function duration(start: string, end: string) {
 }
 
 type RunControls = {
-  cancelling: boolean;
+  pending: "retry" | "rerun" | "cancel" | null;
   onCancel: (run: RunDetail) => void;
-  retrying: boolean;
-  onRetry: (run: RunDetail) => void;
+  onDispatch: (
+    run: RunDetail,
+    action: "retry" | "rerun",
+    inputText?: string,
+  ) => void;
 };
 
 export function RunHistory({
   workflowId,
   active,
+  diagnostic,
+  initialRunId,
 }: {
+  diagnostic?: "logs" | "traces";
+  initialRunId?: string | null;
   workflowId: string;
   active: boolean;
 }) {
   const [page, setPage] = useState<RunPage>({ runs: [], next: null });
   const [query, load] = useState<{ before?: string }>({});
-  const [selected, select] = useState<string>();
+  const [selected, select] = useState<string | undefined>(
+    initialRunId ?? undefined,
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [pending, setPending] = useState<"retry" | "cancel" | null>(null);
+  const [pending, setPending] = useState<RunControls["pending"]>(null);
   const [detailRevision, refreshDetail] = useState(0);
   const list = useRef<HTMLElement>(null);
 
@@ -79,30 +91,52 @@ export function RunHistory({
     }
   }
 
-  async function retry(run: RunDetail) {
+  async function dispatch(
+    run: RunDetail,
+    action: "retry" | "rerun",
+    inputText?: string,
+  ) {
     if (pending || selected !== run.id) return;
-    const delivery = run.status === "queued" && !!run.retryOf;
-    if (!delivery && !(run.status === "failed" && run.failedNode)) return;
-    setPending("retry");
+    const delivery =
+      action === "retry" &&
+      run.status === "queued" &&
+      !!(run.retryOf || run.rerunOf);
+    if (
+      action === "retry" &&
+      !delivery &&
+      !(run.status === "failed" && run.failedNode)
+    )
+      return;
+    setPending(action);
     try {
-      const response = delivery
-        ? await retryDelivery(run.id)
-        : await retryFailedRun(workflowId, run.id);
+      const response =
+        action === "rerun"
+          ? await rerunWorkflow(workflowId, run.id, inputText)
+          : delivery
+            ? await retryDelivery(run.id)
+            : await retryFailedRun(workflowId, run.id);
       if ("error" in response) {
         toast.error(response.error);
         return;
       }
       if (!response.dispatched)
         toast.warning(
-          "Retry saved. Delivery is unconfirmed. Use Retry delivery on the queued run.",
+          "Run saved. Delivery is unconfirmed. Use Retry delivery on the queued run.",
         );
-      else toast.success(delivery ? "Delivery requested" : "Retry requested");
+      else
+        toast.success(
+          action === "rerun"
+            ? "Rerun requested"
+            : delivery
+              ? "Delivery requested"
+              : "Retry requested",
+        );
       select(response.runId);
       load({});
       list.current?.scrollTo({ top: 0, left: 0 });
     } catch {
       toast.error(
-        "Could not confirm the retry. Refresh history before trying again.",
+        "Could not confirm the request. Refresh history before trying again.",
       );
     } finally {
       setPending(null);
@@ -207,17 +241,27 @@ export function RunHistory({
           )
         )}
       </nav>
+      {selected && diagnostic && (
+        <RunDiagnostics
+          kind={diagnostic}
+          key={`${diagnostic}:${selected}`}
+          workflowId={workflowId}
+          runId={selected}
+          active={active}
+          update={update}
+        />
+      )}
       {selected && (
         <SelectedRun
+          hidden={!!diagnostic}
           key={`${selected}:${detailRevision}`}
-          active={active && pending !== "cancel"}
+          active={active && !diagnostic && pending !== "cancel"}
           workflowId={workflowId}
           runId={selected}
           update={update}
-          cancelling={pending === "cancel"}
+          pending={pending}
           onCancel={cancel}
-          retrying={pending === "retry"}
-          onRetry={retry}
+          onDispatch={dispatch}
         />
       )}
     </div>
@@ -225,12 +269,14 @@ export function RunHistory({
 }
 
 function SelectedRun({
+  hidden,
   active,
   workflowId,
   runId,
   update,
   ...controls
 }: RunControls & {
+  hidden: boolean;
   workflowId: string;
   runId: string;
   active: boolean;
@@ -266,14 +312,15 @@ function SelectedRun({
       clearTimeout(timer);
     };
   }, [active, workflowId, runId, update]);
-  if (error)
+  if (hidden && !detail) return null;
+  if (error && !hidden)
     return (
       <p className={s.message} role="alert">
         {error}
       </p>
     );
   return detail ? (
-    <RunInspector run={detail} {...controls} />
+    <RunInspector hidden={hidden} run={detail} {...controls} />
   ) : (
     <div className={s.message}>
       <Spinner /> Loading run…
@@ -282,13 +329,16 @@ function SelectedRun({
 }
 
 export function RunInspector({
+  hidden,
   run,
-  cancelling,
+  pending,
   onCancel,
-  retrying,
-  onRetry,
-}: RunControls & { run: RunDetail }) {
+  onDispatch,
+}: RunControls & { run: RunDetail; hidden?: boolean }) {
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [rerunOpen, setRerunOpen] = useState(false);
+  const cancelling = pending === "cancel";
+  const retrying = pending === "retry";
   const failed =
     run.status === "failed"
       ? run.nodes.find((n) => n.id === run.failedNode)
@@ -303,7 +353,7 @@ export function RunInspector({
   );
   const active = run.status === "queued" || run.status === "running";
   return (
-    <section className={s.detail} aria-label="Run details">
+    <section hidden={hidden} className={s.detail} aria-label="Run details">
       <div className={s.line}>
         <h3>
           Version {run.versionNo} · Run {run.id.slice(0, 8)}
@@ -314,6 +364,11 @@ export function RunInspector({
         Queued {timestamp(run.queuedAt)}
         {run.finishedAt && ` · ${duration(run.queuedAt, run.finishedAt)} total`}
       </p>
+      {run.rerunOf && (
+        <p className={s.meta}>
+          Rerun of {run.rerunOf.slice(0, 8)} from the trigger
+        </p>
+      )}
       {run.retryOf && (
         <p className={s.meta}>
           Retry of {run.retryOf.slice(0, 8)} from{" "}
@@ -322,7 +377,15 @@ export function RunInspector({
         </p>
       )}
       {run.errorMessage && <p className={s.error}>{run.errorMessage}</p>}
-      {failed && (
+      {rerunOpen && (
+        <RerunForm
+          run={run}
+          busy={pending === "rerun"}
+          close={() => setRerunOpen(false)}
+          submit={(text) => onDispatch(run, "rerun", text)}
+        />
+      )}
+      {failed && !rerunOpen && (
         <div className={s.retry}>
           <div>
             <strong>Resume at {failed.label || failed.id}</strong>
@@ -331,7 +394,11 @@ export function RunInspector({
               Successful steps are reused.
             </p>
           </div>
-          <Button size="sm" disabled={retrying} onClick={() => onRetry(run)}>
+          <Button
+            size="sm"
+            disabled={retrying}
+            onClick={() => onDispatch(run, "retry")}
+          >
             {retrying ? <Spinner /> : <RotateCcw />}
             {retrying ? "Requesting retry…" : "Retry from failed node"}
           </Button>
@@ -340,9 +407,9 @@ export function RunInspector({
       {run.status === "failed" && !failed && (
         <p className={s.meta}>This failure has no retryable node.</p>
       )}
-      {active && (
+      {!rerunOpen && (
         <div className={s.runActions}>
-          {confirmCancel || cancelling ? (
+          {active && (confirmCancel || cancelling) ? (
             <>
               <p className={s.meta}>
                 Cancel run {run.id.slice(0, 8)}? This stops further steps.
@@ -368,26 +435,37 @@ export function RunInspector({
             </>
           ) : (
             <>
-              {run.status === "queued" && run.retryOf && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!!pending}
+                onClick={() => setRerunOpen(true)}
+              >
+                <Repeat2 />
+                Rerun
+              </Button>
+              {run.status === "queued" && (run.retryOf || run.rerunOf) && (
                 <Button
                   variant="outline"
                   size="sm"
                   disabled={retrying}
-                  onClick={() => onRetry(run)}
+                  onClick={() => onDispatch(run, "retry")}
                 >
                   {retrying ? <Spinner /> : <RotateCcw />}Retry delivery
                 </Button>
               )}
-              <Button
-                size="sm"
-                variant="outline"
-                className="text-destructive"
-                disabled={retrying}
-                onClick={() => setConfirmCancel(true)}
-              >
-                <Ban />
-                Cancel run
-              </Button>
+              {active && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-destructive"
+                  disabled={retrying}
+                  onClick={() => setConfirmCancel(true)}
+                >
+                  <Ban />
+                  Cancel run
+                </Button>
+              )}
             </>
           )}
         </div>

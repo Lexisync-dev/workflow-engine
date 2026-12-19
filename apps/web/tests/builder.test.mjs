@@ -11,6 +11,7 @@ import {
   toDraft,
 } from "../app/builder/graph";
 import { Inspector, Palette } from "../app/builder/Nodes";
+import { orderStarter } from "../app/builder/order-starter";
 import { Results } from "../app/builder/Results";
 
 test("palette, inspector and execution panel render with the example", () => {
@@ -83,4 +84,34 @@ test("queued worker results offer retry on the existing delivery", () => {
   expect(html).toContain("Run abababab");
   expect(html).toContain("Retry delivery");
   expect(html).toContain("Waiting for a worker");
+});
+
+test("order starter is a fresh, persistable graph with all three branch pairs wired", () => {
+  const draft = orderStarter();
+  const body = toDraft(draft);
+  expect(fromDraft(body)).toEqual(draft);
+  expect(restore(JSON.stringify(draft))).toEqual(draft);
+  for (const node of body.nodes) validateNode(node, false);
+  const conditions = body.nodes.filter((n) => n.kind === "condition");
+  expect(conditions).toHaveLength(3);
+  for (const condition of conditions) {
+    const branches = body.edges.filter((edge) => edge.source === condition.id);
+    expect(branches.map((edge) => edge.sourcePort).sort()).toEqual([
+      "no",
+      "yes",
+    ]);
+    for (const edge of branches) {
+      expect(body.edges).toContainEqual({
+        source: edge.target,
+        target: "combine",
+        sourcePort: "out",
+      });
+    }
+  }
+  draft.nodes[0].data.config.json = "{}";
+  expect(JSON.parse(orderStarter().nodes[0].data.config.json)).toMatchObject({
+    unitCents: 3200,
+    quantity: 4,
+    giftWrap: true,
+  });
 });

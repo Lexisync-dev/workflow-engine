@@ -33,13 +33,13 @@ import {
   PanelLeft,
   PanelRight,
   Pencil,
-  Play,
   Save,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import {
+  cancelRun,
   executeWorkflow,
   publishWorkflow,
   retryDelivery,
@@ -61,7 +61,9 @@ import {
   wire,
 } from "./graph";
 import { Inspector, Palette } from "./Nodes";
-import { Results } from "./Results";
+import { orderStarter } from "./order-starter";
+import { type ExecutionView, Results } from "./Results";
+import { RunButton } from "./RunButton";
 import { useRun } from "./useRun";
 import { WorkflowMenu } from "./WorkflowMenu";
 
@@ -82,7 +84,7 @@ function usePanel() {
     },
   };
 }
-type Source = { saved?: SavedPlayground; fresh?: boolean };
+type Source = { saved?: SavedPlayground; starter?: "new" | "order-starter" };
 export function Builder(source: Source) {
   const [compact, setCompact] = useState<boolean>();
   useEffect(() => {
@@ -101,17 +103,18 @@ export function Builder(source: Source) {
   return (
     <ReactFlowProvider>
       <Workspace
-        key={source.saved?.id ?? String(source.fresh)}
+        key={source.saved?.id ?? source.starter ?? "local"}
         compact={compact}
         {...source}
       />
     </ReactFlowProvider>
   );
 }
-function Workspace({ compact, saved, fresh }: { compact: boolean } & Source) {
+function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
   const [initial] = useState(() => {
     if (saved) return fromDraft(saved);
-    if (fresh)
+    if (starter === "order-starter") return orderStarter();
+    if (starter === "new")
       return {
         name: "Untitled workflow",
         nodes: [tile("manual", "trigger", 0, 0)],
@@ -139,12 +142,12 @@ function Workspace({ compact, saved, fresh }: { compact: boolean } & Source) {
   const current = nodes.find((n) => n.id === selected);
   const [sheet, setSheet] = useState<"nodes" | "inspector" | null>(null);
   const [pending, setPending] = useState<
-    "save" | "publish" | "run" | "test" | "dispatch" | null
+    "save" | "publish" | "run" | "test" | "dispatch" | "cancel" | null
   >(null);
   const busy = pending !== null;
   const [version, setVersion] = useState<PlaygroundVersion | undefined>(saved);
   const run = useRun(saved?.runId);
-  const [showHistory, setShowHistory] = useState(false);
+  const [view, setView] = useState<ExecutionView>("results");
   const [historyRevision, refreshHistory] = useState(0);
   const [dirty, setDirty] = useState(false);
   const palette = usePanel(),
@@ -155,7 +158,7 @@ function Workspace({ compact, saved, fresh }: { compact: boolean } & Source) {
   const flow = useReactFlow<Tile>();
   function changed() {
     setDirty(true);
-    if (run.runId || run.result || run.error) run.track(null);
+    if (!run.active && (run.runId || run.result || run.error)) run.track(null);
   }
   function choose(id: string) {
     select(id);
@@ -245,8 +248,21 @@ function Workspace({ compact, saved, fresh }: { compact: boolean } & Source) {
         );
         return;
       }
-      setShowHistory(false);
+      setView("results");
       results.expand();
+      if (action === "cancel") {
+        if (!version || !run.activeRunId) return;
+        try {
+          const response = await cancelRun(version.id, run.activeRunId);
+          if ("error" in response) toast.error(response.error);
+          else toast.success("Run cancelled");
+        } finally {
+          // The worker may have completed first. Reconcile with persisted state.
+          run.refresh();
+          refreshHistory((n) => n + 1);
+        }
+        return;
+      }
       if (action === "test") {
         run.track(null);
         const response = await testWorkflow(serialize({ name, nodes, edges }));
@@ -361,9 +377,9 @@ function Workspace({ compact, saved, fresh }: { compact: boolean } & Source) {
         <Results
           key={historyRevision}
           workflowId={version?.id}
-          showHistory={showHistory}
+          view={view}
           panelOpen={results.open}
-          onHistoryChange={setShowHistory}
+          onViewChange={setView}
           onFirstHistoryOpen={() => {
             const panel = results.props.panelRef.current;
             if (panel && panel.getSize().asPercentage < 42) panel.resize("50%");
@@ -504,19 +520,15 @@ function Workspace({ compact, saved, fresh }: { compact: boolean } & Source) {
             <CloudUpload />
             <span>{pending === "publish" ? "Publishing…" : "Publish"}</span>
           </Button>
-          <Button
-            aria-label="Run workflow"
-            title={
-              canRun
-                ? "Run published version on a worker"
-                : "Save and publish before running"
-            }
-            disabled={busy || !canRun}
-            onClick={() => perform("run")}
-          >
-            <Play fill="currentColor" />
-            <span>{pending === "run" || run.active ? "Running…" : "Run"}</span>
-          </Button>
+          <RunButton
+            canRun={canRun}
+            busy={busy}
+            starting={pending === "run"}
+            cancelling={pending === "cancel"}
+            activeRunId={run.activeRunId}
+            start={() => perform("run")}
+            cancel={() => perform("cancel")}
+          />
         </div>
       </header>
       <div className={s.workspace}>

@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { RerunForm } from "../app/builder/RerunForm";
 import { Results } from "../app/builder/Results";
 import { RunInspector } from "../app/builder/RunHistory";
+import { rerunRequest } from "../app/builder/rerun-input";
 
 const time = "2026-12-18T10:00:00Z";
 const node = {
@@ -23,10 +25,9 @@ const attempt = {
 function inspect(overrides, retrying = false, cancelling = false) {
   return renderToStaticMarkup(
     createElement(RunInspector, {
-      cancelling,
+      pending: cancelling ? "cancel" : retrying ? "retry" : null,
       onCancel: () => {},
-      retrying,
-      onRetry: () => {},
+      onDispatch: () => {},
       run: {
         id: "test-run",
         versionNo: 3,
@@ -46,15 +47,17 @@ test("results and history are sibling tabs with no dialog trigger", () => {
     renderToStaticMarkup(
       createElement(Results, {
         workflowId,
-        showHistory,
+        view: showHistory ? "history" : "results",
         panelOpen: true,
         nodes: [],
       }),
     );
   const results = render("saved", false);
-  expect(results.match(/role="tab"/g)).toHaveLength(2);
+  expect(results.match(/role="tab"/g)).toHaveLength(4);
   expect(results).toContain("Execution results");
   expect(results).toContain("History");
+  expect(results).toContain("Logs");
+  expect(results).toContain("Traces");
   expect(results).not.toContain('aria-haspopup="dialog"');
   expect(results).not.toContain('aria-label="Workflow runs"');
   const history = render("saved", true);
@@ -193,4 +196,173 @@ test("cancelled results explain how to inspect recorded steps", () => {
   );
   expect(html).toContain("Run cancelled");
   expect(html).not.toContain("<pre>null</pre>");
+});
+
+test("rerun starts with the source version and effective input and offers an editable copy", () => {
+  const run = { versionNo: 7, input: { total: 48 } };
+  const html = renderToStaticMarkup(
+    createElement(RerunForm, { run, busy: false }),
+  );
+  for (const text of [
+    "Rerun version 7 from the trigger",
+    "Same input",
+    "Edit input",
+    "total",
+    "48",
+    "Start rerun",
+  ])
+    expect(html).toContain(text);
+  for (const status of [
+    "failed",
+    "cancelled",
+    "succeeded",
+    "queued",
+    "running",
+  ]) {
+    expect(inspect({ status })).toContain("Rerun");
+  }
+  const queued = inspect({ status: "queued", rerunOf: "12345678-aaaa" });
+  expect(queued).toContain("Rerun of 12345678 from the trigger");
+  expect(queued).toContain("Retry delivery");
+});
+
+test("rerun input must be valid JSON with an object at the root", () => {
+  expect(rerunRequest()).toEqual({});
+  expect(rerunRequest("{}")).toEqual({ input: {} });
+  expect(rerunRequest('{"total":0,"items":[null,false]}')).toEqual({
+    input: { total: 0, items: [null, false] },
+  });
+  for (const text of [
+    "",
+    "{",
+    "null",
+    "42",
+    "false",
+    "[]",
+    '{"n":1e999}',
+    JSON.stringify({ value: "\u0000" }),
+    `${'{"x":'.repeat(14)}0${"}".repeat(14)}`,
+  ]) {
+    expect(rerunRequest(text)).toHaveProperty("error");
+  }
+});
+
+test("Logs opens on the current worker run and offers the run list", () => {
+  const html = renderToStaticMarkup(
+    createElement(Results, {
+      view: "logs",
+      workflowId: "saved",
+      runId: "selected-run",
+      panelOpen: true,
+      nodes: [],
+    }),
+  );
+  expect(html).toContain('aria-label="Workflow runs"');
+  expect(html).toContain('aria-label="Refresh logs"');
+  expect(html).toContain("Run selected");
+});
+
+test("saved events remain inspectable without logging infrastructure or after retention", async () => {
+  const { readRunLogs } = await import("../app/builder/run-logs");
+  const { LogEntries } = await import("../app/builder/RunLogs");
+  const original = globalThis.fetch;
+  const old = process.env.LOKI_URL;
+  process.env.LOKI_URL = "http://loki:3100";
+  try {
+    for (const empty of [false, true]) {
+      globalThis.fetch = async () =>
+        empty
+          ? Response.json({ data: { result: [] } })
+          : new Response(null, { status: 503 });
+      const page = await readRunLogs({
+        id: "test-run",
+        queuedAt: time,
+        startedAt: time,
+        finishedAt: time,
+        status: "failed",
+        nodes: [{ ...node, attempts: [attempt] }],
+      });
+      expect(page.fallback).toBe(empty ? "empty" : "unavailable");
+      const html = renderToStaticMarkup(createElement(LogEntries, { page }));
+      expect(html).toContain("Showing saved run events");
+      expect(html).toContain("Node finished");
+      expect(html).toContain("Original rule");
+      expect(html).toContain("failed");
+      expect(html).not.toContain("Missing value");
+    }
+  } finally {
+    globalThis.fetch = original;
+    if (old === undefined) delete process.env.LOKI_URL;
+    else process.env.LOKI_URL = old;
+  }
+});
+
+test("Traces opens on the current run and renders expandable span details", async () => {
+  const html = renderToStaticMarkup(
+    createElement(Results, {
+      view: "traces",
+      workflowId: "saved",
+      runId: "selected-run",
+      panelOpen: true,
+      nodes: [],
+    }),
+  );
+  expect(html).toContain('aria-label="Workflow runs"');
+  expect(html).toContain('aria-label="Refresh traces"');
+  expect(html).toContain("Run selected");
+  const { TraceList } = await import("../app/builder/RunTraces");
+  const trace = {
+    id: "a".repeat(32),
+    duration: 10,
+    startedAt: time,
+    spans: [
+      {
+        id: "a".repeat(16),
+        name: "node.execute",
+        node: "math",
+        attempt: 2,
+        status: "failed",
+        service: "workflow-worker",
+        duration: 5,
+        offset: 2,
+      },
+    ],
+  };
+  const chart = renderToStaticMarkup(
+    createElement(TraceList, { page: { traces: [trace] } }),
+  );
+  for (const field of [
+    "<details",
+    "node.execute",
+    "math",
+    "Attempt 2",
+    "failed",
+    "workflow-worker",
+    "Start +2 ms",
+    "width:50%",
+    "left:20%",
+  ])
+    expect(chart).toContain(field);
+});
+
+test("empty trace searches are distinct from unavailable Tempo", async () => {
+  const { readRunTraces } = await import("../app/builder/run-traces");
+  const { TraceList } = await import("../app/builder/RunTraces");
+  const original = globalThis.fetch;
+  const old = process.env.TEMPO_URL;
+  process.env.TEMPO_URL = "http://tempo:3200";
+  try {
+    const run = { id: "test", queuedAt: time };
+    globalThis.fetch = async () => Response.json({ traces: [] });
+    const page = await readRunTraces(run);
+    expect(renderToStaticMarkup(createElement(TraceList, { page }))).toContain(
+      "No traces found",
+    );
+    globalThis.fetch = async () => new Response(null, { status: 503 });
+    expect((await readRunTraces(run)).error).toContain("unavailable");
+  } finally {
+    globalThis.fetch = original;
+    if (old === undefined) delete process.env.TEMPO_URL;
+    else process.env.TEMPO_URL = old;
+  }
 });

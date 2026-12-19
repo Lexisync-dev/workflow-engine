@@ -6,11 +6,23 @@ export function isActive(result?: PlaygroundResult) {
   return !result || result.status === "queued" || result.status === "running";
 }
 
-// Poll one persisted run at a time. Ignore late responses after edits or a switch to preview.
+// A reopened run may already be terminal. A fresh dispatch is known to be
+// queued before the first status response.
+export function cancellableRunId(
+  id: string | null,
+  submitted: boolean,
+  result?: PlaygroundResult,
+) {
+  if (!id) return undefined;
+  return (result ? isActive(result) : submitted) ? id : undefined;
+}
+
+// Ignore late responses when the tracked run changes or the user starts a preview.
 export function useRun(initial?: string | null) {
   const [target, setTarget] = useState({
     id: initial ?? null,
     uncertain: !!initial,
+    submitted: false,
   });
   const { id: runId, uncertain } = target;
   const [result, setResult] = useState<PlaygroundResult>();
@@ -42,7 +54,7 @@ export function useRun(initial?: string | null) {
   }, [target]);
 
   function track(id: string | null, deliveryUncertain = false) {
-    setTarget({ id, uncertain: deliveryUncertain });
+    setTarget({ id, uncertain: deliveryUncertain, submitted: !!id });
     setResult(undefined);
     setError("");
   }
@@ -54,7 +66,12 @@ export function useRun(initial?: string | null) {
     setError,
     track,
     active: !!runId && isActive(result),
+    activeRunId: cancellableRunId(runId, target.submitted, result),
     uncertain: uncertain && result?.status === "queued",
-    refresh: () => track(runId, uncertain),
+    refresh: () => {
+      setTarget({ ...target, submitted: false });
+      setError("");
+      setResult(undefined);
+    },
   };
 }

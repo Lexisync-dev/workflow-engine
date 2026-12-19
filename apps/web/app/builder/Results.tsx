@@ -7,16 +7,24 @@ import {
   TabsList,
   TabsTrigger,
 } from "@workflow/ui";
-import { ChevronDown, History, RefreshCw, SquareTerminal } from "lucide-react";
+import {
+  ChartGantt,
+  ChevronDown,
+  History,
+  RefreshCw,
+  ScrollText,
+  SquareTerminal,
+} from "lucide-react";
 import { useState } from "react";
 import s from "./builder.module.css";
 import type { Tile } from "./graph";
 import { RunHistory } from "./RunHistory";
+export type ExecutionView = "results" | "history" | "logs" | "traces";
 export function Results({
   workflowId,
-  showHistory,
+  view = "results",
   panelOpen,
-  onHistoryChange,
+  onViewChange,
   onFirstHistoryOpen,
   result,
   runId,
@@ -29,9 +37,9 @@ export function Results({
 }: {
   result?: PlaygroundResult;
   workflowId?: string;
-  showHistory: boolean;
+  view: ExecutionView;
   panelOpen: boolean;
-  onHistoryChange: (value: boolean) => void;
+  onViewChange: (value: ExecutionView) => void;
   onFirstHistoryOpen: () => void;
   runId?: string | null;
   refresh?: () => void;
@@ -41,18 +49,24 @@ export function Results({
   close: () => void;
   nodes: Tile[];
 }) {
-  const [historyKey, setHistoryKey] = useState(showHistory ? 1 : 0);
+  const [historyKey, setHistoryKey] = useState(view === "results" ? 0 : 1);
   return (
     <Tabs
       className={s.results}
-      value={showHistory ? "history" : "results"}
+      value={view}
       onValueChange={(value) => {
-        const history = value === "history";
-        if (history && !historyKey) {
+        if (
+          value !== "results" &&
+          value !== "history" &&
+          value !== "logs" &&
+          value !== "traces"
+        )
+          return;
+        if (value !== "results" && !historyKey) {
           setHistoryKey(1);
           onFirstHistoryOpen();
         }
-        onHistoryChange(history);
+        onViewChange(value);
       }}
     >
       <div className={s.heading}>
@@ -69,8 +83,16 @@ export function Results({
             <History />
             History
           </TabsTrigger>
+          <TabsTrigger value="logs">
+            <ScrollText />
+            Logs
+          </TabsTrigger>
+          <TabsTrigger value="traces">
+            <ChartGantt />
+            Traces
+          </TabsTrigger>
         </TabsList>
-        {showHistory && workflowId && (
+        {view === "history" && workflowId && (
           <Button
             variant="ghost"
             size="icon-sm"
@@ -182,7 +204,11 @@ export function Results({
           </div>
         )}
       </TabsContent>
-      <TabsContent forceMount value="history" className={s.history}>
+      <TabsContent
+        forceMount
+        value={view === "results" ? "history" : view}
+        className={s.history}
+      >
         {!workflowId ? (
           <div className={s.empty}>
             Save this workflow to start tracking worker runs.
@@ -192,7 +218,11 @@ export function Results({
             <RunHistory
               key={historyKey}
               workflowId={workflowId}
-              active={showHistory && panelOpen}
+              active={view !== "results" && panelOpen}
+              diagnostic={
+                view === "logs" || view === "traces" ? view : undefined
+              }
+              initialRunId={view === "history" ? undefined : runId}
             />
           )
         )}

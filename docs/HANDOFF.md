@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-19.** History cancellation is in the working tree on `main` after `d40a502`. The old workflow screens are available at `ff5e1d5`.
+**Snapshot taken 2026-12-19.** Run traces are in the working tree on `workflow-logs` after `3759f45`. The old workflow screens are available at `ff5e1d5`.
 
 ## Resume in five minutes
 
@@ -18,26 +18,19 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-The [Next.js web workspace](../apps/web) has a [home page](../apps/web/app/page.tsx) and a searchable [design system gallery](../apps/web/app/design-system) with 52 examples at `/design-system`. The [builder](../apps/web/app/builder) at `/builder` opens an order-routing example or the last manually saved browser draft. Resize or collapse the palette, inspector and results. At 920px and below the side panels become sheets. Test workflow uses a temporary API preview with the caller’s credentials. Save persists to PostgreSQL. Publish freezes the saved revision and Run dispatches its version to the queue. The folder menu opens saved workflows or a new graph. Reloading `/builder?workflow=<id>` loads the current version and its latest worker result. Open the **History** tab next to **Execution results** to view older runs across all published versions. Select a run and expand a node to inspect incoming values and attempts. Active selections refresh every two seconds while History is visible. Switching tabs keeps the selected run and expanded node. Starting a test or run switches to Execution results. History offers **Retry from failed node** for failed runs with an API-provided failedNode. It selects the returned run, keeps the original version and input, and identifies reused upstream outputs. Retry delivery resubmits the queued retry ID. Select a queued or running run and confirm **Cancel run** inline. The builder fetches the selected run again after cancellation or a conflict.
+The [Next.js web workspace](../apps/web) has a [home page](../apps/web/app/page.tsx) and a searchable [design system gallery](../apps/web/app/design-system) with 52 examples at `/design-system`. The [builder](../apps/web/app/builder) at `/builder` opens an order-routing example or the last manually saved browser draft. Resize or collapse the palette, inspector and results. At 920px and below the side panels become sheets. Test workflow uses a temporary API preview with the caller’s credentials. Save persists to PostgreSQL. Publish freezes the saved revision and Run dispatches its version to the queue. The folder menu opens saved workflows, a new graph or a fresh order fulfillment example via `/builder?workflow=order-starter`. Reloading `/builder?workflow=<id>` loads the current version and its latest worker result. Open the **History** tab next to **Execution results** to view older runs across all published versions. Select a run and expand a node to inspect incoming values and attempts. Active selections refresh every two seconds while History is visible. Switching tabs keeps the selected run and expanded node. Starting a test or run switches to Execution results. History offers **Retry from failed node** for failed runs with an API-provided failedNode. It selects the returned run, keeps the original version and input, and identifies reused upstream outputs. Retry delivery resubmits the queued retry ID. The toolbar replaces Run with Cancel run when a worker run is dispatched or a reopened run is confirmed active. This sends cancellation immediately. History also offers inline confirmation for a selected active run. The builder fetches the selected run again after cancellation or a conflict. **Rerun** opens an inline form. Same input omits the override, while Edit input validates a replacement JSON object, including an explicit empty object. History selects and tracks the returned run. A delivery retry uses its existing ID.
 
 Four branches were renamed locally and on GitHub without changing their tips. Their current names are `restructure-codebase`, `workflow-execution-engine`, `workflow-expressions` and `workflow-run-transition-history`. Use descriptive kebab-case names for new branches and follow the branch rule in [AGENTS.md](../AGENTS.md).
 
-Three unrelated changes predate the UI work.
-
-- `Phases.md` is an untracked planning note.
-
-- `apps/api/reminder.md` was deleted locally but still tracked at the baseline. Its earlier reliability checklist is available via Git history. Leave the deletion alone.
-- `future.md` was an untracked user note. It raises a possible V8-based expression backend and a separate browser-preview question. It may be absent on a fresh clone. The substance is preserved in [the roadmap](ROADMAP.md#1-finish-the-expression-editing-experience). Leave the file alone.
-
-Never stage these incidentally. No application secrets or environment values are required to read this handoff. Do not copy a populated environment between machines. A new checkout needs its own local configuration.
+**Traces** and **Logs** share the selected run with History. Traces shows run-scoped Tempo spans with expandable timing and attempt details. Both views use the same polling and refresh controls. Both poll visible active runs and briefly check for late entries after completion. **Logs** shows filtered API and worker events. Empty or unavailable logs fall back to a labeled timeline. See [architecture](ARCHITECTURE.md) for access and retention.
 
 ## Verification
 
-Web type checking, lint, workspace boundaries, production build and 20 web tests passed. The isolated cancellation test passed all 16 assertions, including completion conflicts and handling of late results. The local Podman worker received two new runs of Order routing · Worker demo. The builder action cancelled one before execution and the other after it started. The first had no attempts, and the second retained one success and one cancelled attempt. The separate Next.js preview uses port 3027. Browser interactions remain unverified. The Podman web image still needs rebuilding for the retry and cancellation controls.
+The web production build, typecheck, 34 web tests, lint, workspace boundaries and Compose configuration passed. A local preview on port 3032 showed 17 spans each for two existing worker runs. Browser checks verified expandable node details and preserved selection across Logs and Traces. This used the local Grafana proxy. No new run was dispatched. The running Podman web container still uses the earlier image.
 
 ## First next action
 
-Check the History tab in a browser, including the inline confirmation and the cancelled attempts in the order-routing demo. Verify mobile sheets and the gallery on both themes. Reuse the [UI kit](../packages/ui/README.md) and consult the [API contracts](ARCHITECTURE.md#http-contracts). Restore feature-specific dependencies only as needed. The server still uses the `/playground` API prefix. The former browser code is available in Git at `ff5e1d5`.
+When a rebuild is requested, run `bun run podman:up` and verify Traces during a fresh worker run through the web container's private Tempo connection. Check a production read-only session separately.
 
 ## Refresh this file at the next stopping point
 
