@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-19.** Run logs are in the working tree on `workflow-logs` after `bbda79f`. The old workflow screens are available at `ff5e1d5`.
+**Snapshot taken 2026-12-19.** Run traces are in the working tree on `workflow-logs` after `3759f45`. The old workflow screens are available at `ff5e1d5`.
 
 ## Resume in five minutes
 
@@ -22,15 +22,15 @@ The [Next.js web workspace](../apps/web) has a [home page](../apps/web/app/page.
 
 Four branches were renamed locally and on GitHub without changing their tips. Their current names are `restructure-codebase`, `workflow-execution-engine`, `workflow-expressions` and `workflow-run-transition-history`. Use descriptive kebab-case names for new branches and follow the branch rule in [AGENTS.md](../AGENTS.md).
 
-**Logs** shares the selected run with History. It loads filtered API and worker logs through the web server, polls visible active runs and briefly checks for late entries after completion. Empty or unavailable logs fall back to a labeled timeline. See [architecture](ARCHITECTURE.md) for access and retention.
+**Traces** and **Logs** share the selected run with History. Traces shows run-scoped Tempo spans with expandable timing and attempt details. Both views use the same polling and refresh controls. Both poll visible active runs and briefly check for late entries after completion. **Logs** shows filtered API and worker events. Empty or unavailable logs fall back to a labeled timeline. See [architecture](ARCHITECTURE.md) for access and retention.
 
 ## Verification
 
-The web production build, typecheck, 31 web tests, lint, workspace boundaries and Compose configuration passed. A local preview on port 3031 showed logs for two existing worker runs in the browser and preserved selection across History and Logs. This used the local Grafana proxy. No new run was dispatched. The running Podman web container still uses the earlier image.
+The web production build, typecheck, 34 web tests, lint, workspace boundaries and Compose configuration passed. A local preview on port 3032 showed 17 spans each for two existing worker runs. Browser checks verified expandable node details and preserved selection across Logs and Traces. This used the local Grafana proxy. No new run was dispatched. The running Podman web container still uses the earlier image.
 
 ## First next action
 
-When a rebuild is requested, run `bun run podman:up` and verify Logs during a fresh worker run through the web container's private Loki connection. Check a production read-only session separately. Trace inspection remains pending.
+When a rebuild is requested, run `bun run podman:up` and verify Traces during a fresh worker run through the web container's private Tempo connection. Check a production read-only session separately.
 
 ## Refresh this file at the next stopping point
 

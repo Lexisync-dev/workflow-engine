@@ -123,6 +123,7 @@ services:
     environment:
       API_URL: http://api:3001
       LOKI_URL: http://loki:3100
+      TEMPO_URL: http://tempo:3200
       WORKFLOW_ENV: ${WORKFLOW_ENV:-local}
     depends_on:
       api:

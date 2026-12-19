@@ -228,3 +228,91 @@ test("logs require run access and return only matching operational fields in tim
     else process.env.LOKI_URL = old;
   }
 });
+
+test("traces require run access and measure only matching spans, without exposing arbitrary attributes", async () => {
+  const old = process.env.TEMPO_URL;
+  const original = globalThis.fetch;
+  process.env.TEMPO_URL = "http://tempo:3200";
+  const traceID = "a".repeat(32);
+  const span = (id, start, owner = runId) => ({
+    spanID: id.repeat(16),
+    name: "node.execute",
+    startTimeUnixNano: String(1800000000000000000n + BigInt(start)),
+    durationNanos: "1500000",
+    attributes: [
+      { key: "workflow.run.id", value: { stringValue: owner } },
+      { key: "workflow.node.kind", value: { stringValue: "math" } },
+      { key: "workflow.node.attempt", value: { intValue: "2" } },
+      { key: "workflow.outcome", value: { stringValue: "failed" } },
+      { key: "private", value: { stringValue: "sensitive" } },
+    ],
+  });
+  const run = {
+    id: runId,
+    queuedAt: "2026-12-19T10:00:00Z",
+    input: { value: "sensitive" },
+    nodes: [],
+  };
+  let allowed = false;
+  let queries = 0;
+  headers.set("authorization", `Bearer ${"t".repeat(32)}`);
+  globalThis.fetch = async (url, init) => {
+    if (url.hostname !== "tempo") {
+      expect(url.pathname).toBe(
+        `/playground/workflows/${workflowId}/runs/${runId}`,
+      );
+      expect(init.headers.Authorization).toBeTruthy();
+      return allowed
+        ? Response.json(run)
+        : Response.json({ message: "Denied" }, { status: 403 });
+    }
+    queries++;
+    expect(init.headers?.Authorization).toBeUndefined();
+    expect(url.pathname).toBe("/api/search");
+    expect(url.searchParams.get("q")).toContain(
+      `span.workflow.run.id = "${runId}"`,
+    );
+    expect(init.cache).toBe("no-store");
+    return Response.json({
+      traces: [
+        {
+          traceID,
+          rootTraceName: "sensitive",
+          spanSet: {
+            matched: 4,
+            spans: [
+              span("a", 2500000),
+              span("b", 0, versionId),
+              span("c", 500000),
+              { ...span("d", 0), durationNanos: "invalid" },
+            ],
+          },
+        },
+      ],
+    });
+  };
+  try {
+    await expect(actions.runTraces(workflowId, "invalid")).rejects.toThrow();
+    expect(await actions.runTraces(workflowId, runId)).toEqual({
+      error: "Denied",
+    });
+    expect(queries).toBe(0);
+    allowed = true;
+    const page = await actions.runTraces(workflowId, runId);
+    expect(queries).toBe(1);
+    expect(JSON.stringify(page)).not.toContain("sensitive");
+    expect(page.traces).toHaveLength(1);
+    expect(page.traces[0].spans.map((s) => s.offset)).toEqual([0, 2]);
+    expect(page.traces[0].duration).toBe(3.5);
+    expect(page.traces[0].spans[0]).toMatchObject({
+      node: "math",
+      status: "failed",
+      attempt: 2,
+    });
+  } finally {
+    headers.delete("authorization");
+    globalThis.fetch = original;
+    if (old === undefined) delete process.env.TEMPO_URL;
+    else process.env.TEMPO_URL = old;
+  }
+});

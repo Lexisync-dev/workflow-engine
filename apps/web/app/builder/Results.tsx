@@ -8,6 +8,7 @@ import {
   TabsTrigger,
 } from "@workflow/ui";
 import {
+  ChartGantt,
   ChevronDown,
   History,
   RefreshCw,
@@ -18,7 +19,7 @@ import { useState } from "react";
 import s from "./builder.module.css";
 import type { Tile } from "./graph";
 import { RunHistory } from "./RunHistory";
-export type ExecutionView = "results" | "history" | "logs";
+export type ExecutionView = "results" | "history" | "logs" | "traces";
 export function Results({
   workflowId,
   view = "results",
@@ -54,7 +55,12 @@ export function Results({
       className={s.results}
       value={view}
       onValueChange={(value) => {
-        if (value !== "results" && value !== "history" && value !== "logs")
+        if (
+          value !== "results" &&
+          value !== "history" &&
+          value !== "logs" &&
+          value !== "traces"
+        )
           return;
         if (value !== "results" && !historyKey) {
           setHistoryKey(1);
@@ -80,6 +86,10 @@ export function Results({
           <TabsTrigger value="logs">
             <ScrollText />
             Logs
+          </TabsTrigger>
+          <TabsTrigger value="traces">
+            <ChartGantt />
+            Traces
           </TabsTrigger>
         </TabsList>
         {view === "history" && workflowId && (
@@ -196,7 +206,7 @@ export function Results({
       </TabsContent>
       <TabsContent
         forceMount
-        value={view === "logs" ? "logs" : "history"}
+        value={view === "results" ? "history" : view}
         className={s.history}
       >
         {!workflowId ? (
@@ -209,8 +219,10 @@ export function Results({
               key={historyKey}
               workflowId={workflowId}
               active={view !== "results" && panelOpen}
-              logs={view === "logs"}
-              initialRunId={view === "logs" ? runId : undefined}
+              diagnostic={
+                view === "logs" || view === "traces" ? view : undefined
+              }
+              initialRunId={view === "history" ? undefined : runId}
             />
           )
         )}

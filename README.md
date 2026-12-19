@@ -110,6 +110,8 @@ Queue mode requires manual redispatch for queued rows that never reached Redis. 
 
 In the builder, open **Logs** beside **History** and select a worker run. The tabs share the selected run. Logs shows the latest 200 matching API and worker entries in chronological order with UTC timestamps. Active runs refresh automatically. Use **Refresh logs** for delayed entries. When logs expire or the store is unavailable, the tab labels saved run and node events separately. The default info level omits successful node debug events. Use History for all recorded attempts and their inputs and outputs.
 
+Open **Traces** beside Logs to compare queue, workflow and node timings for the same run. Each bar starts relative to the first matching span in its trace. Expand a row for the service, outcome, start offset, span ID and attempt number when recorded. The builder displays up to 20 traces with 100 spans each. Use **Refresh traces** if recent spans have not arrived. The bundled Tempo configuration retains traces for 72 hours.
+
 Compose starts the OpenTelemetry Collector, Loki, Prometheus, Tempo and Grafana. Open [Workflow executions](http://localhost:3002/d/workflow-executions/workflow-executions), paste a run ID from the API and select a trace ID to see its waterfall and correlated logs. Read the [local observability guide](packages/observability/README.md) for retention, settings and checks. Grafana listens on loopback on `GRAFANA_PORT` (default 3002). Local development allows anonymous viewing. With `WORKFLOW_ENV=production`, Grafana requires a separate login. Set a unique `GRAFANA_ADMIN_PASSWORD` of at least 32 characters before starting production Compose.
 
 ## Run with rootless Podman on Linux

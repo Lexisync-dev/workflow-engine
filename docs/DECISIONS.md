@@ -32,7 +32,7 @@ These accepted decisions summarize implemented behavior or explicit project dire
 
 ## D08 · Native user diagnostics, internal operations dashboards
 
-**Accepted.** Keep operational collection enabled in both modes. The builder verifies workflow and run access on the server before querying private Loki. Return only selected log metadata to keep operational dashboards private. Label saved events as a fallback because telemetry collection is asynchronous and retention is limited. Trace inspection remains pending.
+**Accepted.** Keep operational collection enabled in both modes. The builder verifies workflow and run access on the server before querying private Loki or Tempo. Return only selected log and span metadata to keep operational dashboards private. Label saved events as a fallback because telemetry collection is asynchronous and retention is limited. Filter individual spans because a propagated trace can cover multiple runs.
 
 ## D09 · Explicit, restricted expressions
 

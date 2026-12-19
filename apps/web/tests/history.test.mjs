@@ -53,10 +53,11 @@ test("results and history are sibling tabs with no dialog trigger", () => {
       }),
     );
   const results = render("saved", false);
-  expect(results.match(/role="tab"/g)).toHaveLength(3);
+  expect(results.match(/role="tab"/g)).toHaveLength(4);
   expect(results).toContain("Execution results");
   expect(results).toContain("History");
   expect(results).toContain("Logs");
+  expect(results).toContain("Traces");
   expect(results).not.toContain('aria-haspopup="dialog"');
   expect(results).not.toContain('aria-label="Workflow runs"');
   const history = render("saved", true);
@@ -293,5 +294,75 @@ test("saved events remain inspectable without logging infrastructure or after re
     globalThis.fetch = original;
     if (old === undefined) delete process.env.LOKI_URL;
     else process.env.LOKI_URL = old;
+  }
+});
+
+test("Traces opens on the current run and renders expandable span details", async () => {
+  const html = renderToStaticMarkup(
+    createElement(Results, {
+      view: "traces",
+      workflowId: "saved",
+      runId: "selected-run",
+      panelOpen: true,
+      nodes: [],
+    }),
+  );
+  expect(html).toContain('aria-label="Workflow runs"');
+  expect(html).toContain('aria-label="Refresh traces"');
+  expect(html).toContain("Run selected");
+  const { TraceList } = await import("../app/builder/RunTraces");
+  const trace = {
+    id: "a".repeat(32),
+    duration: 10,
+    startedAt: time,
+    spans: [
+      {
+        id: "a".repeat(16),
+        name: "node.execute",
+        node: "math",
+        attempt: 2,
+        status: "failed",
+        service: "workflow-worker",
+        duration: 5,
+        offset: 2,
+      },
+    ],
+  };
+  const chart = renderToStaticMarkup(
+    createElement(TraceList, { page: { traces: [trace] } }),
+  );
+  for (const field of [
+    "<details",
+    "node.execute",
+    "math",
+    "Attempt 2",
+    "failed",
+    "workflow-worker",
+    "Start +2 ms",
+    "width:50%",
+    "left:20%",
+  ])
+    expect(chart).toContain(field);
+});
+
+test("empty trace searches are distinct from unavailable Tempo", async () => {
+  const { readRunTraces } = await import("../app/builder/run-traces");
+  const { TraceList } = await import("../app/builder/RunTraces");
+  const original = globalThis.fetch;
+  const old = process.env.TEMPO_URL;
+  process.env.TEMPO_URL = "http://tempo:3200";
+  try {
+    const run = { id: "test", queuedAt: time };
+    globalThis.fetch = async () => Response.json({ traces: [] });
+    const page = await readRunTraces(run);
+    expect(renderToStaticMarkup(createElement(TraceList, { page }))).toContain(
+      "No traces found",
+    );
+    globalThis.fetch = async () => new Response(null, { status: 503 });
+    expect((await readRunTraces(run)).error).toContain("unavailable");
+  } finally {
+    globalThis.fetch = original;
+    if (old === undefined) delete process.env.TEMPO_URL;
+    else process.env.TEMPO_URL = old;
   }
 });

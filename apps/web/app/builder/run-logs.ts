@@ -1,5 +1,5 @@
 import type { RunDetail, RunSummary } from "@workflow/contracts";
-import { isLocal } from "../../lib/environment";
+import { queryTelemetry, runSummary } from "./telemetry";
 
 type Entry = {
   time: string;
@@ -60,29 +60,11 @@ function parse(line: string, id: string): Entry[] {
 }
 
 async function query(run: RunSummary) {
-  const path = "/loki/api/v1/query_range";
-  const direct = process.env.LOKI_URL;
-  if (!direct && !isLocal()) throw Error("Logs unavailable");
-  const url = direct
-    ? new URL(path, direct)
-    : new URL(
-        `http://127.0.0.1:${process.env.GRAFANA_PORT || 3002}/api/datasources/proxy/uid/workflow-loki${path}`,
-      );
-  const end = run.finishedAt ? Date.parse(run.finishedAt) : Date.now();
-  url.search = new URLSearchParams({
+  const { data } = await queryTelemetry<Streams>("loki", run, {
     query: `{service_name=~"workflow-api|workflow-worker"} |= "${run.id}" | json runId="runId" | runId="${run.id}"`,
-    start: String(Math.floor(Date.parse(run.queuedAt) / 1000) - 60),
-    end: String(Math.ceil(end / 1000) + 60),
     direction: "backward",
     limit: "201",
-  }).toString();
-  const response = await fetch(url, {
-    cache: "no-store",
-    redirect: "error",
-    signal: AbortSignal.timeout(5000),
   });
-  if (!response.ok) throw Error("Logs unavailable");
-  const { data } = (await response.json()) as Streams;
   return data.result.flatMap((stream) =>
     stream.values.flatMap(([, line]) => parse(line, run.id)),
   );
@@ -133,28 +115,7 @@ function timeline(run: RunDetail) {
 }
 
 export async function readRunLogs(detail: RunDetail): Promise<LogPage> {
-  const {
-    id,
-    versionNo,
-    status,
-    queuedAt,
-    startedAt,
-    finishedAt,
-    retryOf,
-    retryNode,
-    rerunOf,
-  } = detail;
-  const run = {
-    id,
-    versionNo,
-    status,
-    queuedAt,
-    startedAt,
-    finishedAt,
-    retryOf,
-    retryNode,
-    rerunOf,
-  };
+  const run = runSummary(detail);
   const logs = await query(run).catch(() => null);
   const entries = logs?.length ? logs : timeline(detail);
   entries.sort((a, b) => Date.parse(a.time) - Date.parse(b.time));

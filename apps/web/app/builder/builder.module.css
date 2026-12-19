@@ -341,9 +341,19 @@
   gap: 2px;
 }
 .views {
+  min-width: 0;
   max-width: 100%;
   overflow-x: auto;
   margin-right: auto;
+}
+@container (width < 385px) {
+  .views button:first-child {
+    font-size: 0;
+    gap: 0;
+  }
+  .views button:first-child svg {
+    display: block;
+  }
 }
 .views button[data-state="active"] {
   color: var(--primary);
@@ -360,7 +370,7 @@
 .results > [data-state="inactive"] {
   display: none;
 }
-@container (width < 455px) {
+@container (width < 545px) {
   .views button {
     font-size: 12px;
     padding-inline: 4px;

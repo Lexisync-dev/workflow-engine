@@ -13,7 +13,7 @@ import {
 import s from "./history.module.css";
 import { Glyph } from "./Nodes";
 import { RerunForm } from "./RerunForm";
-import { RunLogs } from "./RunLogs";
+import { RunDiagnostics } from "./RunDiagnostics";
 
 function timestamp(value: string) {
   return new Date(value).toLocaleString(undefined, {
@@ -39,10 +39,10 @@ type RunControls = {
 export function RunHistory({
   workflowId,
   active,
-  logs,
+  diagnostic,
   initialRunId,
 }: {
-  logs: boolean;
+  diagnostic?: "logs" | "traces";
   initialRunId?: string | null;
   workflowId: string;
   active: boolean;
@@ -241,9 +241,10 @@ export function RunHistory({
           )
         )}
       </nav>
-      {selected && logs && (
-        <RunLogs
-          key={selected}
+      {selected && diagnostic && (
+        <RunDiagnostics
+          kind={diagnostic}
+          key={`${diagnostic}:${selected}`}
           workflowId={workflowId}
           runId={selected}
           active={active}
@@ -252,9 +253,9 @@ export function RunHistory({
       )}
       {selected && (
         <SelectedRun
-          hidden={logs}
+          hidden={!!diagnostic}
           key={`${selected}:${detailRevision}`}
-          active={active && !logs && pending !== "cancel"}
+          active={active && !diagnostic && pending !== "cancel"}
           workflowId={workflowId}
           runId={selected}
           update={update}
