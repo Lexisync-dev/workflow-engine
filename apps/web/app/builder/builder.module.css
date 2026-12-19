@@ -171,28 +171,18 @@
   border-radius: 11px;
   width: 36px;
   height: 36px;
-  color: #1555bf;
-  background: #dfecff;
+  color: var(--foreground);
+  background: var(--muted);
 }
-.glyph[data-kind="manual"] {
-  color: #7042c8;
-  background: #eee6ff;
-}
-.glyph[data-kind="condition"] {
-  color: #00775c;
-  background: #cff5e7;
-}
-.glyph[data-kind="math"] {
-  color: #a45600;
-  background: #ffedcd;
-}
-.glyph[data-kind="merge"] {
-  color: #af3668;
-  background: #ffdfed;
-}
+.glyph[data-kind="manual"],
 .glyph[data-kind="output"] {
-  color: #475571;
-  background: #e6ebf3;
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+.glyph[data-kind="condition"],
+.glyph[data-kind="merge"] {
+  background: var(--secondary);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 .settings,
 .field {
@@ -240,6 +230,15 @@
   box-shadow: none;
 }
 .canvas {
+  --xy-background-color: var(--background);
+  --edge: color-mix(in srgb, var(--input) 84%, var(--border));
+  --xy-connectionline-stroke: var(--primary);
+  --xy-selection-border: 1px solid var(--primary);
+  --xy-selection-background-color: color-mix(
+    in srgb,
+    var(--primary) 8%,
+    transparent
+  );
   position: relative;
   height: 100%;
   width: 100%;
@@ -257,8 +256,8 @@
   background: var(--card);
   border: 1px solid var(--border);
   box-shadow:
-    0 2px 4px #18365c0d,
-    0 4px 12px #18365c0a;
+    0 2px 4px #0000000d,
+    0 4px 12px #0000000a;
 }
 .tile[data-active="true"] {
   border-color: var(--primary);
@@ -310,7 +309,7 @@
   border-radius: 24px;
   font-size: 13px;
   font-weight: 500;
-  box-shadow: 0 2px 8px #18365c12;
+  box-shadow: 0 2px 8px #00000012;
 }
 .zoom span {
   min-width: 50px;
@@ -443,8 +442,8 @@
   }
 }
 .draft[data-published="true"] {
-  color: #00644a;
-  background: #d4f6e8;
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 9%, var(--card));
 }
 @media (max-width: 1160px) {
   .toolbar {

@@ -61,7 +61,7 @@
   text-transform: capitalize;
 }
 .outcome[data-state="succeeded"] svg {
-  color: #16996e;
+  color: var(--success);
 }
 .outcome[data-state="failed"] {
   color: var(--destructive);
@@ -70,7 +70,7 @@
   color: var(--primary);
 }
 .outcome[data-state="queued"] svg {
-  color: #cb8b24;
+  color: var(--warning);
 }
 .identity {
   min-width: 0;
@@ -130,20 +130,16 @@
   background: currentColor;
 }
 .status[data-state="succeeded"] {
-  color: #006449;
-  background: #d0f6e7;
+  color: var(--success);
 }
 .status[data-state="failed"] {
-  color: #a11e1a;
-  background: #ffe3df;
+  color: var(--destructive);
 }
 .status[data-state="running"] {
-  color: #194fa3;
-  background: #deebff;
+  color: var(--primary);
 }
 .status[data-state="queued"] {
-  color: #884900;
-  background: #ffebcc;
+  color: var(--warning);
 }
 .detail {
   padding: 12px 16px;
@@ -330,7 +326,7 @@
   color: var(--destructive);
 }
 .level[data-level="warn"] {
-  color: light-dark(#884900, #ffd485);
+  color: var(--warning);
 }
 .level[data-level="debug"] {
   color: var(--muted-foreground);

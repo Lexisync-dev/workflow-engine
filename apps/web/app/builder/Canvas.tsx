@@ -12,7 +12,6 @@ import {
   useViewport,
 } from "@xyflow/react";
 import { Maximize, Minus, Plus } from "lucide-react";
-import { useTheme } from "next-themes";
 import { useEffect, useRef } from "react";
 import s from "./builder.module.css";
 import type { Tile } from "./graph";
@@ -89,7 +88,6 @@ export function Canvas({
   edges = [],
   ...props
 }: ReactFlowProps<Tile>) {
-  const { resolvedTheme } = useTheme();
   const flow = useReactFlow();
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -114,24 +112,18 @@ export function Canvas({
         edges={edges.map((edge) => {
           const yes = edge.sourceHandle === "yes",
             no = edge.sourceHandle === "no";
-          const color = edge.selected
-            ? "#4285f4"
-            : yes
-              ? "#16a085"
-              : no
-                ? "#ea8655"
-                : "#8296bc";
+          const color = edge.selected ? "var(--primary)" : "var(--edge)";
           return {
             ...edge,
-            style: { stroke: color, strokeWidth: 2.2 },
+            style: { stroke: color, strokeWidth: edge.selected ? 3.5 : 2.2 },
             markerEnd: { type: MarkerType.ArrowClosed, color },
             label: yes ? "Yes" : no ? "No" : undefined,
             labelStyle: {
-              fill: yes ? "#006b4f" : "#9a410c",
+              fill: yes ? "var(--primary-foreground)" : "var(--foreground)",
               fontSize: 13,
               fontWeight: 600,
             },
-            labelBgStyle: { fill: yes ? "#d7f6e9" : "#ffecdd" },
+            labelBgStyle: { fill: yes ? "var(--primary)" : "var(--secondary)" },
             labelBgPadding: [7, 4] as [number, number],
             labelBgBorderRadius: 10,
           };
@@ -143,11 +135,7 @@ export function Canvas({
         fitViewOptions={fitOptions}
         deleteKeyCode={["Backspace", "Delete"]}
       >
-        <Background
-          gap={20}
-          size={1.35}
-          color={resolvedTheme === "dark" ? "#404856" : "#c5cfdf"}
-        />
+        <Background gap={20} size={1.35} color="var(--border)" />
       </ReactFlow>
       <div className={s.count}>
         {nodes.length} {nodes.length === 1 ? "node" : "nodes"} · {edges.length}{" "}

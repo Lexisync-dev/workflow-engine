@@ -114,12 +114,14 @@ export const examples = [
     "Feedback",
     "Badge",
     <div className={row}>
-      <UI.Badge className="bg-emerald-100 text-emerald-900">
+      <UI.Badge className="bg-muted text-success">
         <Check />
         Active
       </UI.Badge>
-      <UI.Badge className="bg-blue-100 text-blue-900">In review</UI.Badge>
-      <UI.Badge className="bg-amber-100 text-amber-900">Pending</UI.Badge>
+      <UI.Badge className="bg-secondary text-secondary-foreground">
+        In review
+      </UI.Badge>
+      <UI.Badge className="bg-muted text-warning">Pending</UI.Badge>
     </div>,
   ),
   demo(
@@ -127,10 +129,10 @@ export const examples = [
     "Avatar",
     <div className="flex -space-x-2">
       {[
-        ["JD", "bg-blue-200 text-blue-900"],
-        ["AM", "bg-violet-200 text-violet-900"],
-        ["SK", "bg-amber-200 text-amber-900"],
-        ["RL", "bg-emerald-200 text-emerald-900"],
+        ["JD", "bg-primary text-primary-foreground"],
+        ["AM", "bg-secondary text-secondary-foreground"],
+        ["SK", "bg-accent text-accent-foreground"],
+        ["RL", "bg-primary text-primary-foreground"],
         ["+3", "bg-muted text-foreground"],
       ].map(([name, color]) => (
         <UI.Avatar className="size-12 ring-[3px] ring-card" key={name}>
@@ -756,7 +758,7 @@ export const examples = [
       />
       <UI.StatusBadge
         status="Failed"
-        className="rounded-full bg-red-100 px-3 py-1 text-sm text-red-900"
+        className="rounded-full bg-muted px-3 py-1 text-sm text-destructive"
       />
     </div>,
   ),

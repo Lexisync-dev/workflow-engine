@@ -71,12 +71,19 @@ export function Gallery() {
               <path
                 d="M10 20H14Q20 20 20 14T26 8H32M14 20Q20 20 20 26T26 32H32"
                 fill="none"
-                stroke="#4285f4"
+                stroke="var(--input)"
                 strokeWidth="5"
               />
-              <rect x="1" y="12" width="16" height="16" rx="5" fill="#0b57d0" />
-              <circle cx="32" cy="8" r="8" fill="#4285f4" />
-              <circle cx="32" cy="32" r="8" fill="#12ac85" />
+              <rect
+                x="1"
+                y="12"
+                width="16"
+                height="16"
+                rx="5"
+                fill="var(--primary)"
+              />
+              <circle cx="32" cy="8" r="8" fill="var(--input)" />
+              <circle cx="32" cy="32" r="8" fill="var(--primary)" />
             </svg>
             Workflow Engine
           </Link>
@@ -132,7 +139,7 @@ export function Gallery() {
                 height="17"
                 patternUnits="userSpaceOnUse"
               >
-                <circle cx="5" cy="5" r="1.7" fill="#87aaf3" />
+                <circle cx="5" cy="5" r="1.7" fill="var(--border)" />
               </pattern>
             </defs>
             <circle cx="225" cy="96" r="195" fill="url(#grid)" opacity=".64" />
@@ -143,7 +150,7 @@ export function Gallery() {
                 width="132"
                 height="132"
                 rx="38"
-                fill="#abc8ff"
+                fill="var(--border)"
               />
               <rect
                 x="58"
@@ -151,20 +158,25 @@ export function Gallery() {
                 width="92"
                 height="48"
                 rx="24"
-                fill="#0b57d0"
+                fill="var(--primary)"
               />
-              <circle cx="126" cy="70" r="17" fill="#fff" />
+              <circle
+                cx="126"
+                cy="70"
+                r="17"
+                fill="var(--primary-foreground)"
+              />
               <path
                 d="M66 122H141"
-                stroke="#fff"
+                stroke="var(--primary-foreground)"
                 strokeWidth="8"
                 strokeLinecap="round"
               />
-              <circle cx="92" cy="122" r="12" fill="#0b57d0" />
+              <circle cx="92" cy="122" r="12" fill="var(--primary)" />
             </g>
             <path
               d="M197 39Q198 66 224 67Q198 68 197 95Q196 68 170 67Q196 66 197 39"
-              fill="#8854dc"
+              fill="var(--input)"
             />
             <g transform="rotate(11 302 80)">
               <rect
@@ -173,19 +185,19 @@ export function Gallery() {
                 width="128"
                 height="108"
                 rx="24"
-                fill="#fff"
+                fill="var(--primary-foreground)"
               />
-              <circle cx="282" cy="46" r="15" fill="#20b891" />
+              <circle cx="282" cy="46" r="15" fill="var(--primary)" />
               <path
                 d="m275 46 5 5 9-10"
-                stroke="white"
+                stroke="var(--primary-foreground)"
                 strokeWidth="3.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
               <path
                 d="M313 46H356M272 78H355M272 96H326"
-                stroke="#aac6ff"
+                stroke="var(--border)"
                 strokeWidth="8"
                 strokeLinecap="round"
               />
@@ -197,24 +209,24 @@ export function Gallery() {
                 width="147"
                 height="57"
                 rx="29"
-                fill="#175ad5"
+                fill="var(--primary)"
               />
               <path
                 d="M188 136H239M263 136H285M274 125V147"
-                stroke="white"
+                stroke="var(--primary-foreground)"
                 strokeWidth="5"
                 strokeLinecap="round"
               />
             </g>
             <path
               d="M247 138L290 162L271 166L263 184Z"
-              fill="#192b59"
-              stroke="white"
+              fill="var(--primary)"
+              stroke="var(--primary-foreground)"
               strokeWidth="4"
               strokeLinejoin="round"
             />
-            <circle cx="373" cy="135" r="33" fill="#ffcf54" />
-            <circle cx="373" cy="135" r="12" fill="#fff1c0" />
+            <circle cx="373" cy="135" r="33" fill="var(--border)" />
+            <circle cx="373" cy="135" r="12" fill="var(--primary-foreground)" />
           </svg>
         </section>
         <nav className={s.filters} aria-label="Component categories">
