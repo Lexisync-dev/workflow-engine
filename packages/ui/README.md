@@ -39,6 +39,6 @@ The [entry point](src/index.ts) also exposes the existing StatusBadge, useIsMobi
 
 ## Theming and maintenance
 
-The defaults use Material 3 colors and shapes. Set `.dark` on the document root for dark mode, including portalled content. Override semantic tokens in the application or pass a className for a single instance. The web app imports Tailwind Preflight before the kit. The kit limits its own base resets to component slots.
+The kit maps Material 3 surface and content roles to two palettes in [styles.css](src/styles.css). Light mode uses Timeless Elegance of Marble Veins and dark mode uses Understated Elegance in Charcoal Grays. Use the semantic success, warning and destructive colors for state feedback. Set `.dark` on the document root for dark mode, including portalled content. Override semantic tokens in the application or pass a className for a single instance. The web app imports Tailwind Preflight before the kit. The kit limits its own base resets to component slots.
 
 Use [components.json](components.json) for registry settings and package import aliases. Review registry updates for local accessibility, theme and server-rendering changes. Re-export new modules in the entry point. Verify with `bun run --cwd packages/ui test`, `bun run --cwd packages/ui typecheck`, `bun run check:boundaries`, `bun run lint` and `bun run --cwd apps/web build`.

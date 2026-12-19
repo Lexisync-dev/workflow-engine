@@ -1,0 +1,109 @@
+import type { PlaygroundKind } from "@workflow/contracts";
+import { definitions } from "@workflow/node-definitions";
+import s from "./node.module.css";
+
+// A different silhouette for each operation, including at overview scale.
+const marks = {
+  manual: (
+    <>
+      <circle cx="24" cy="24" r="22" />
+      <path
+        d="M10 24a14 14 0 0 1 14-14"
+        stroke="white"
+        strokeOpacity=".55"
+        fill="none"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+      <path
+        fill="white"
+        d="M20 15.8a1.6 1.6 0 0 0-2 1.5v13.4a1.6 1.6 0 0 0 2.5 1.4l12-6.7a1.6 1.6 0 0 0 0-2.8Z"
+      />
+    </>
+  ),
+  set: (
+    <>
+      <rect x="2" y="3" width="36" height="35" rx="9" opacity=".38" />
+      <rect x="8" y="9" width="38" height="36" rx="9" />
+      <path
+        stroke="white"
+        strokeLinecap="round"
+        strokeWidth="3"
+        d="M17 22h20M17 32h20"
+      />
+      <path
+        stroke="white"
+        strokeLinecap="round"
+        strokeWidth="5"
+        d="M23 20v4M32 30v4"
+      />
+    </>
+  ),
+  math: (
+    <>
+      <path d="M20 2q4-2 8 0l13 8q4 2 4 7v14q0 5-4 7l-13 8q-4 2-8 0L7 38q-4-2-4-7V17q0-5 4-7Z" />
+      <path
+        fill="none"
+        stroke="white"
+        strokeWidth="3"
+        strokeLinecap="round"
+        d="M12 18h11m-5.5-5.5v11M13 35 35 13M26 31h10"
+      />
+    </>
+  ),
+  condition: (
+    <>
+      <path d="M19 3q5-4 10 0l16 16q4 5 0 10L29 45q-5 4-10 0L3 29q-4-5 0-10Z" />
+      <path
+        d="M11 24h7q5 0 5-5t5-5h1M18 24q5 0 5 5t5 5h1"
+        stroke="white"
+        strokeWidth="3"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <circle cx="31" cy="14" r="3" fill="white" />
+      <circle cx="31" cy="34" r="3" fill="white" />
+    </>
+  ),
+  merge: (
+    <>
+      <rect x="2" y="5" width="29" height="38" rx="14.5" opacity=".6" />
+      <rect x="17" y="5" width="29" height="38" rx="14.5" />
+      <path
+        d="M11 15h3c8 0 5 9 13 9h9m-25 9h3c8 0 5-9 13-9m4-5 5 5-5 5"
+        stroke="white"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+    </>
+  ),
+  output: (
+    <>
+      <path d="M3 12q0-9 9-9h12a21 21 0 0 1 0 42H12q-9 0-9-9Z" />
+      <path
+        d="M12 24h17m-7-7 7 7-7 7m13-15v16"
+        stroke="white"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+    </>
+  ),
+} satisfies Record<PlaygroundKind, React.ReactNode>;
+
+export function Glyph({ kind }: { kind: PlaygroundKind }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={s.mark}
+      viewBox="0 0 48 48"
+      fill={definitions[kind].color}
+      data-kind={kind}
+    >
+      {marks[kind]}
+    </svg>
+  );
+}

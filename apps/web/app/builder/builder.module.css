@@ -17,7 +17,6 @@
 .heading h2,
 .choice,
 .summary,
-.tile,
 .zoom {
   display: flex;
   align-items: center;
@@ -164,36 +163,6 @@
 .choice > svg {
   margin-left: auto;
 }
-.glyph {
-  display: grid;
-  place-items: center;
-  flex: none;
-  border-radius: 11px;
-  width: 36px;
-  height: 36px;
-  color: #1555bf;
-  background: #dfecff;
-}
-.glyph[data-kind="manual"] {
-  color: #7042c8;
-  background: #eee6ff;
-}
-.glyph[data-kind="condition"] {
-  color: #00775c;
-  background: #cff5e7;
-}
-.glyph[data-kind="math"] {
-  color: #a45600;
-  background: #ffedcd;
-}
-.glyph[data-kind="merge"] {
-  color: #af3668;
-  background: #ffdfed;
-}
-.glyph[data-kind="output"] {
-  color: #475571;
-  background: #e6ebf3;
-}
 .settings,
 .field {
   display: grid;
@@ -209,8 +178,7 @@
   font-size: 15px;
 }
 .summary small,
-.hint,
-.tile small {
+.hint {
   display: block;
   color: var(--muted-foreground);
   font-weight: 400;
@@ -240,57 +208,21 @@
   box-shadow: none;
 }
 .canvas {
+  --xy-background-color: var(--background);
+  --edge: color-mix(in srgb, var(--input) 84%, var(--border));
+  --xy-connectionline-stroke: var(--primary);
+  --xy-selection-border: 1px solid var(--primary);
+  --xy-selection-background-color: color-mix(
+    in srgb,
+    var(--primary) 8%,
+    transparent
+  );
   position: relative;
   height: 100%;
   width: 100%;
 }
 .canvas :global(.react-flow) {
   background: var(--background);
-}
-.tile {
-  position: relative;
-  width: 184px;
-  height: 80px;
-  padding: 0 12px;
-  gap: 10px;
-  border-radius: 16px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  box-shadow:
-    0 2px 4px #18365c0d,
-    0 4px 12px #18365c0a;
-}
-.tile[data-active="true"] {
-  border-color: var(--primary);
-  box-shadow:
-    0 0 0 1px var(--primary),
-    0 0 0 6px color-mix(in srgb, var(--primary) 12%, transparent);
-}
-.tile strong,
-.tile small {
-  display: block;
-  max-width: 112px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tile strong {
-  font-weight: 550;
-  font-size: 15px;
-}
-.tile small {
-  font-size: 12px;
-}
-.tile :global(.react-flow__handle) {
-  width: 12px;
-  height: 12px;
-  background: var(--card);
-  border: 2px solid var(--primary);
-  border-radius: 50%;
-  cursor: crosshair;
-}
-.tile :global(.react-flow__handle):hover {
-  background: var(--primary);
 }
 .count,
 .zoom {
@@ -310,9 +242,9 @@
   border-radius: 24px;
   font-size: 13px;
   font-weight: 500;
-  box-shadow: 0 2px 8px #18365c12;
+  box-shadow: 0 2px 8px #00000012;
 }
-.zoom span {
+.zoom button:nth-child(2) {
   min-width: 50px;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -443,8 +375,8 @@
   }
 }
 .draft[data-published="true"] {
-  color: #00644a;
-  background: #d4f6e8;
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 9%, var(--card));
 }
 @media (max-width: 1160px) {
   .toolbar {

@@ -8,21 +8,64 @@ import {
   Position,
   ReactFlow,
   type ReactFlowProps,
+  useNodeConnections,
   useReactFlow,
   useViewport,
+  useViewportStore,
 } from "@xyflow/react";
 import { Maximize, Minus, Plus } from "lucide-react";
-import { useTheme } from "next-themes";
-import { useEffect, useRef } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";
 import s from "./builder.module.css";
 import type { Tile } from "./graph";
-import { Glyph } from "./Nodes";
+import { Glyph } from "./NodeGlyph";
+import n from "./node.module.css";
+
+function MergeCount() {
+  const inputs = useNodeConnections({ handleType: "target" });
+  return (
+    <small>
+      {inputs.length} {inputs.length === 1 ? "input" : "inputs"}
+    </small>
+  );
+}
+
+export function NodeCaption({ data }: { data: Tile["data"] }) {
+  const { kind, label, config } = data;
+  const name = definitions[kind].name;
+  const hasField = kind === "math" || kind === "set" || kind === "condition";
+  const title = label.trim() || name;
+  return (
+    <div className={n.caption}>
+      <span>{kind === "manual" ? "Trigger" : name}</span>
+      <strong>{title}</strong>
+      {hasField && (
+        <small>
+          {config.valueMode === "expression" && <i title="Expression">ƒx</i>}
+          {config.field || "Choose field"}
+        </small>
+      )}
+      {kind === "merge" && <MergeCount />}
+    </div>
+  );
+}
 
 function TileView({ data, selected }: NodeProps<Tile>) {
   const { kind, label } = data;
   const definition = definitions[kind];
+  const overview = useViewportStore((state) => state.transform[2] < 0.6);
   return (
-    <div className={s.tile} data-active={selected}>
+    <div
+      className={n.tile}
+      title={
+        label.trim() && label !== definition.name
+          ? `${label} · ${definition.name}`
+          : definition.name
+      }
+      data-kind={kind}
+      data-active={selected}
+      data-overview={overview}
+      style={{ "--ink": definition.color } as CSSProperties}
+    >
       {kind !== "manual" && (
         <Handle
           type="target"
@@ -32,19 +75,22 @@ function TileView({ data, selected }: NodeProps<Tile>) {
         />
       )}
       <Glyph kind={kind} />
-      <div>
-        <strong>{label || "Untitled"}</strong>
-        <small>{kind === "manual" ? "Trigger" : definition.name}</small>
-      </div>
-      {definition.ports.map((port, i) => (
+      <NodeCaption data={data} />
+      {definition.ports.map((port) => (
         <Handle
           key={port}
           type="source"
           id={port}
           aria-label={`${label} ${port}`}
           position={Position.Right}
-          style={{ top: kind === "condition" ? (i ? "75%" : "25%") : "50%" }}
-        />
+          style={{
+            top: port === "yes" ? "25%" : port === "no" ? "75%" : "50%",
+          }}
+        >
+          {kind === "condition" && (
+            <span className={n.portLabel}>{port === "yes" ? "Yes" : "No"}</span>
+          )}
+        </Handle>
       ))}
     </div>
   );
@@ -64,7 +110,20 @@ function Zoom() {
       >
         <Minus />
       </Button>
-      <span>{Math.round(zoom * 100)}%</span>
+      <Button
+        variant="ghost"
+        size="sm"
+        title="Actual size"
+        aria-label="Zoom to actual size"
+        onClick={() => {
+          const selected = flow.getNodes().filter((node) => node.selected);
+          if (selected.length)
+            void flow.fitView({ nodes: selected, minZoom: 1, maxZoom: 1 });
+          else void flow.zoomTo(1);
+        }}
+      >
+        {Math.round(zoom * 100)}%
+      </Button>
       <Button
         variant="ghost"
         size="icon-sm"
@@ -89,7 +148,6 @@ export function Canvas({
   edges = [],
   ...props
 }: ReactFlowProps<Tile>) {
-  const { resolvedTheme } = useTheme();
   const flow = useReactFlow();
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -112,28 +170,18 @@ export function Canvas({
         {...props}
         nodes={nodes}
         edges={edges.map((edge) => {
-          const yes = edge.sourceHandle === "yes",
-            no = edge.sourceHandle === "no";
+          const branch = edge.sourceHandle;
           const color = edge.selected
-            ? "#4285f4"
-            : yes
-              ? "#16a085"
-              : no
-                ? "#ea8655"
-                : "#8296bc";
+            ? "var(--primary)"
+            : branch === "yes"
+              ? "var(--success)"
+              : branch === "no"
+                ? "var(--warning)"
+                : "var(--edge)";
           return {
             ...edge,
-            style: { stroke: color, strokeWidth: 2.2 },
+            style: { stroke: color, strokeWidth: edge.selected ? 3.5 : 2.2 },
             markerEnd: { type: MarkerType.ArrowClosed, color },
-            label: yes ? "Yes" : no ? "No" : undefined,
-            labelStyle: {
-              fill: yes ? "#006b4f" : "#9a410c",
-              fontSize: 13,
-              fontWeight: 600,
-            },
-            labelBgStyle: { fill: yes ? "#d7f6e9" : "#ffecdd" },
-            labelBgPadding: [7, 4] as [number, number],
-            labelBgBorderRadius: 10,
           };
         })}
         nodeTypes={nodeTypes}
@@ -143,11 +191,7 @@ export function Canvas({
         fitViewOptions={fitOptions}
         deleteKeyCode={["Backspace", "Delete"]}
       >
-        <Background
-          gap={20}
-          size={1.35}
-          color={resolvedTheme === "dark" ? "#404856" : "#c5cfdf"}
-        />
+        <Background gap={20} size={1.35} color="var(--border)" />
       </ReactFlow>
       <div className={s.count}>
         {nodes.length} {nodes.length === 1 ? "node" : "nodes"} · {edges.length}{" "}

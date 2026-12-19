@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-19.** Run metrics are in the working tree on `workflow-logs` after `da0097b`. The old workflow screens are available at `ff5e1d5`.
+**Snapshot taken 2026-12-19.** Node design changes are in the working tree on `marble-charcoal-theme` after `f9ac0de`. The old workflow screens are available at `ff5e1d5`.
 
 ## Resume in five minutes
 
@@ -26,13 +26,15 @@ Four branches were renamed locally and on GitHub without changing their tips. Th
 
 **Metrics** shares run selection with History, Logs and Traces. It derives per-run and per-attempt times from the saved execution records. Active runs refresh every 2.5 seconds while visible. Expand node rows for individual attempt outcomes and durations.
 
+The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/builder/NodeGlyph.tsx) use the catalog colors across the editor and history. Below 60% zoom the canvas simplifies captions. Click the zoom percentage to center the selected node at 100%. Stored coordinates and port IDs are unchanged.
+
 ## Verification
 
-The production web build, typecheck, 39 web tests, lint and boundary checks passed. On the port 3033 preview, two existing runs matched the API's timing and attempt data. Browser verification included switching runs and expanding the slowest node. No new runs were dispatched. Podman on port 3000 still serves the earlier Traces build.
+Production web build, typecheck, 42 web tests, lint and boundary checks passed. The development preview on port 3034 was verified in both themes with the routing example and the 17-node starter. A temporary output was connected by dragging in an unsaved draft. Podman on port 3000 still serves the pre-theme build with Metrics.
 
 ## First next action
 
-When requested, rebuild with `bun run podman:up` and check Metrics for a fresh worker run. Live polling and retry exclusions have yet to be checked in the deployed UI.
+Check densely packed saved layouts for overlap after the node size change from 184 × 80 to 204 × 88. Rebuild the Podman stack when requested.
 
 ## Refresh this file at the next stopping point
 
