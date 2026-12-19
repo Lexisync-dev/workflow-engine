@@ -316,3 +316,39 @@ test("traces require run access and measure only matching spans, without exposin
     else process.env.TEMPO_URL = old;
   }
 });
+
+test("metrics enforce workflow access and reject mismatched run IDs", async () => {
+  const original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async (url) => {
+    expect(url.pathname).toBe(
+      `/playground/workflows/${workflowId}/runs/${runId}`,
+    );
+    calls++;
+    if (calls === 1)
+      return Response.json({ message: "Denied" }, { status: 403 });
+    return Response.json({
+      id: calls === 2 ? versionId : runId,
+      status: "succeeded",
+      queuedAt: "2026-12-19T10:00:00Z",
+      startedAt: "2026-12-19T10:00:01Z",
+      finishedAt: "2026-12-19T10:00:02Z",
+      nodes: [],
+    });
+  };
+  try {
+    await expect(actions.runMetrics(workflowId, "invalid")).rejects.toThrow();
+    expect(await actions.runMetrics(workflowId, runId)).toEqual({
+      error: "Denied",
+    });
+    expect(await actions.runMetrics(workflowId, runId)).toEqual({
+      error: "Run not found.",
+    });
+    expect(
+      (await actions.runMetrics(workflowId, runId)).metrics.executionMs,
+    ).toBe(1000);
+    expect(calls).toBe(3);
+  } finally {
+    globalThis.fetch = original;
+  }
+});

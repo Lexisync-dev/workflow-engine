@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-19.** Run traces are in the working tree on `workflow-logs` after `3759f45`. The old workflow screens are available at `ff5e1d5`.
+**Snapshot taken 2026-12-19.** Run metrics are in the working tree on `workflow-logs` after `da0097b`. The old workflow screens are available at `ff5e1d5`.
 
 ## Resume in five minutes
 
@@ -24,13 +24,15 @@ Four branches were renamed locally and on GitHub without changing their tips. Th
 
 **Traces** and **Logs** share the selected run with History. Traces shows run-scoped Tempo spans with expandable timing and attempt details. Both views use the same polling and refresh controls. Both poll visible active runs and briefly check for late entries after completion. **Logs** shows filtered API and worker events. Empty or unavailable logs fall back to a labeled timeline. See [architecture](ARCHITECTURE.md) for access and retention.
 
+**Metrics** shares run selection with History, Logs and Traces. It derives per-run and per-attempt times from the saved execution records. Active runs refresh every 2.5 seconds while visible. Expand node rows for individual attempt outcomes and durations.
+
 ## Verification
 
-The web production build, typecheck, 34 web tests, lint, workspace boundaries and Compose configuration passed. A local preview on port 3032 showed 17 spans each for two existing worker runs. Browser checks verified expandable node details and preserved selection across Logs and Traces. This used the local Grafana proxy. No new run was dispatched. The running Podman web container still uses the earlier image.
+The production web build, typecheck, 39 web tests, lint and boundary checks passed. On the port 3033 preview, two existing runs matched the API's timing and attempt data. Browser verification included switching runs and expanding the slowest node. No new runs were dispatched. Podman on port 3000 still serves the earlier Traces build.
 
 ## First next action
 
-When a rebuild is requested, run `bun run podman:up` and verify Traces during a fresh worker run through the web container's private Tempo connection. Check a production read-only session separately.
+When requested, rebuild with `bun run podman:up` and check Metrics for a fresh worker run. Live polling and retry exclusions have yet to be checked in the deployed UI.
 
 ## Refresh this file at the next stopping point
 

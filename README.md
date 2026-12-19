@@ -112,6 +112,8 @@ In the builder, open **Logs** beside **History** and select a worker run. The ta
 
 Open **Traces** beside Logs to compare queue, workflow and node timings for the same run. Each bar starts relative to the first matching span in its trace. Expand a row for the service, outcome, start offset, span ID and attempt number when recorded. The builder displays up to 20 traces with 100 spans each. Use **Refresh traces** if recent spans have not arrived. The bundled Tempo configuration retains traces for 72 hours.
 
+Open **Metrics** to see elapsed time, queue wait and execution time for the selected run. Expand a node to inspect its attempts. Bars compare each node’s combined attempt time with the slowest node. Concurrent work can overlap. Reused outputs from a previous run are excluded. Active runs refresh automatically.
+
 Compose starts the OpenTelemetry Collector, Loki, Prometheus, Tempo and Grafana. Open [Workflow executions](http://localhost:3002/d/workflow-executions/workflow-executions), paste a run ID from the API and select a trace ID to see its waterfall and correlated logs. Read the [local observability guide](packages/observability/README.md) for retention, settings and checks. Grafana listens on loopback on `GRAFANA_PORT` (default 3002). Local development allows anonymous viewing. With `WORKFLOW_ENV=production`, Grafana requires a separate login. Set a unique `GRAFANA_ADMIN_PASSWORD` of at least 32 characters before starting production Compose.
 
 ## Run with rootless Podman on Linux

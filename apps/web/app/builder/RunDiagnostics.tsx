@@ -2,12 +2,17 @@ import type { RunSummary } from "@workflow/contracts";
 import { Button, Spinner, StatusBadge } from "@workflow/ui";
 import { RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
-import { runLogs, runTraces } from "./actions";
+import { runLogs, runMetrics, runTraces } from "./actions";
 import s from "./history.module.css";
 import { LogEntries } from "./RunLogs";
+import { MetricSummary } from "./RunMetrics";
 import { TraceList } from "./RunTraces";
 import type { LogPage } from "./run-logs";
+import type { MetricsPage } from "./run-metrics";
 import type { TracePage } from "./run-traces";
+
+const readers = { logs: runLogs, traces: runTraces, metrics: runMetrics };
+export type Diagnostic = keyof typeof readers;
 
 export function RunDiagnostics({
   kind,
@@ -16,13 +21,13 @@ export function RunDiagnostics({
   active,
   update,
 }: {
-  kind: "logs" | "traces";
+  kind: Diagnostic;
   workflowId: string;
   runId: string;
   active: boolean;
   update: (run: RunSummary) => void;
 }) {
-  const [page, setPage] = useState<LogPage | TracePage>();
+  const [page, setPage] = useState<LogPage | TracePage | MetricsPage>();
   const [error, setError] = useState("");
   const [revision, refresh] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -34,10 +39,7 @@ export function RunDiagnostics({
     let retries = 0;
     async function poll() {
       try {
-        const response = await (kind === "logs" ? runLogs : runTraces)(
-          workflowId,
-          runId,
-        );
+        const response = await readers[kind](workflowId, runId);
         if (closed) return;
         if ("error" in response) {
           setError(response.error);
@@ -51,7 +53,8 @@ export function RunDiagnostics({
         if (
           status === "queued" ||
           status === "running" ||
-          (finishedAt &&
+          (kind !== "metrics" &&
+            finishedAt &&
             Date.now() - Date.parse(finishedAt) < 15000 &&
             retries++ < 4)
         )
@@ -91,7 +94,9 @@ export function RunDiagnostics({
           {error}
         </p>
       ) : page ? (
-        "entries" in page ? (
+        "metrics" in page ? (
+          <MetricSummary page={page} />
+        ) : "entries" in page ? (
           <LogEntries page={page} />
         ) : (
           <TraceList page={page} />
