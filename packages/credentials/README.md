@@ -36,7 +36,7 @@ Use comma-separated `id:64-hex-digits` pairs. IDs are unique and contain 1–32 
 
 ## Worker contract
 
-The [contracts](../contracts/src/credentials.ts) reserve a static UUID `credentialId` in node config. The current six nodes do not use it. Future handlers must validate scope, type and status before publication, enforce an approved destination, and independently opt into preview, retry or replay. Never resolve credentials in expression evaluation or temporary previews.
+The [contracts](../contracts/src/credentials.ts) reserve a static UUID `credentialId` in node config. [HTTP Request](../nodes/readme.md#http-request) uses a static ID and requires a matching operator-approved endpoint. Future handlers must validate scope, type and status before publication, enforce an approved destination, and independently opt into preview, retry or replay. Never resolve credentials in expression evaluation or temporary previews.
 
 `createCredentialResolver(db)` returns a callback-based operation. The worker supplies its own run ID, lease token and node key, and the handler pins the node and credential kinds. The [query](src/resolver.ts) derives the reference and workspace from the published graph and verifies the running lease at lookup. The callback receives the current value for immediate use. It must never retain it or expose request headers, provider errors or reflected secrets in outputs, logs, traces or history. The resolver discards callback results and replaces failures with a generic error. It cannot police arbitrary callback side effects.
 

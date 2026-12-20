@@ -1,6 +1,17 @@
-import { ConflictException, Inject, Injectable } from "@nestjs/common";
-import { readGraph, WorkflowVersionEntity } from "@workflow/database";
-import { DataSource } from "typeorm";
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+} from "@nestjs/common";
+import {
+  CredentialEntity,
+  readGraph,
+  WorkflowVersionEntity,
+} from "@workflow/database";
+import { approvedTarget } from "@workflow/nodes";
+import { httpTargets } from "@workflow/orchestrator";
+import { DataSource, IsNull } from "typeorm";
 import { getCurrentWorkflowVersion } from "../queries/workflow-version.query";
 import { mapWorkflowVersion } from "../workflow.mapper";
 import { validateGraph } from "../workflow.validation";
@@ -17,7 +28,34 @@ export class WorkflowPublicationService {
       );
       if (version.publishedAt)
         throw new ConflictException("Already published.");
-      validateGraph(await readGraph(manager, version.id));
+      const graph = await readGraph(manager, version.id);
+      validateGraph(graph);
+      const requests = graph.nodes.filter(
+        (node) => node.kind === "httpRequest",
+      );
+      if (requests.length) {
+        const targets = httpTargets();
+        for (const node of requests) {
+          const target = approvedTarget(targets, node.config);
+          if (!target)
+            throw new BadRequestException(
+              "Choose an approved HTTP method, endpoint and credential.",
+            );
+          if (
+            target.kind &&
+            (!process.env.WORKFLOW_CREDENTIAL_KEYS ||
+              !(await manager.existsBy(CredentialEntity, {
+                workspaceId: workflow.workspaceId,
+                id: target.credentialId,
+                kind: target.kind,
+                revokedAt: IsNull(),
+              })))
+          )
+            throw new BadRequestException(
+              "The selected HTTP credential is unavailable.",
+            );
+        }
+      }
       await manager.update(WorkflowVersionEntity, version.id, {
         publishedAt: () => "clock_timestamp()",
       });

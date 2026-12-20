@@ -3,6 +3,7 @@
 import type {
   CancelWorkflowResponse,
   DispatchResponse,
+  HttpTarget,
   PlaygroundDraft,
   PlaygroundEntry,
   PlaygroundGraph,
@@ -120,4 +121,8 @@ export async function runTraces(workflowId: string, runId: string) {
 export async function runMetrics(workflowId: string, runId: string) {
   const run = await checkedRun(workflowId, runId);
   return "error" in run ? run : measureRun(run);
+}
+
+export async function listHttpTargets() {
+  return request<{ targets: HttpTarget[] }>("http-targets");
 }

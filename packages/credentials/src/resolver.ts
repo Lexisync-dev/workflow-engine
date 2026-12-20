@@ -10,6 +10,7 @@ interface LeasedNode {
   // Both kinds are constants provided by the trusted handler.
   nodeKind: string;
   credentialKind: CredentialKind;
+  credentialId?: string;
 }
 
 export function createCredentialResolver(
@@ -32,7 +33,7 @@ export function createCredentialResolver(
  JOIN workflow_nodes n ON n.version_id=v.id AND n.node_key=$3 AND n.kind=$4
  JOIN credentials c ON c.workspace_id=w.workspace_id AND c.id::text=n.config->>'credentialId'
  WHERE r.id=$1 AND r.worker_token=$2 AND r.status='running' AND r.lease_until>clock_timestamp()
- AND c.kind=$5 AND c.revoked_at IS NULL
+ AND c.kind=$5 AND c.revoked_at IS NULL AND ($6::uuid IS NULL OR c.id=$6)
  `,
         [
           node.runId,
@@ -40,6 +41,7 @@ export function createCredentialResolver(
           node.nodeKey,
           node.nodeKind,
           node.credentialKind,
+          node.credentialId ?? null,
         ],
       );
       if (!row) throw new Error();

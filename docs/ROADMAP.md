@@ -1,6 +1,6 @@
 # Development roadmap
 
-Baseline `fb31d88`. The original restructuring and initial expressions package are merged. See [progress](PROGRESS.md) for existing functionality and [decisions](DECISIONS.md) for constraints. This is a prioritized proposal, not an instruction to build every package or start a deployment. No next implementation has been assigned. Follow the next user request first.
+Baseline `c1c821f`. The original restructuring and initial expressions package are merged. See [progress](PROGRESS.md) for existing functionality and [decisions](DECISIONS.md) for constraints. This is a prioritized proposal, not an instruction to build every package or start a deployment. No next implementation has been assigned. Follow the next user request first.
 
 ## 1. Evaluate further expression editing needs
 
@@ -8,13 +8,12 @@ Quoted delimiters, reference insertion, live previews, field autocomplete and ma
 
 **Open design question.** A local planning note proposed a sandboxed V8 isolate for backend expressions and asked whether browser evaluation needs a different implementation. There is no VM, engine selector or arbitrary JavaScript mode in this checkout. First establish use cases the current grammar cannot serve. Compare extending the parser with a separate isolated runtime. Define restricted capabilities, resource limits, cancellation, deterministic inputs, a versioned syntax, auditability and browser/server parity. Require a compatibility suite for existing workflows before changing evaluation. Do not infer safety from the word sandbox. Browser preview can use the existing evaluator on explicit samples or request a server preview.
 
-## 2. Make external integrations possible
+## 2. Extend external integrations
 
-[Credential management](../packages/credentials/README.md) is implemented. The first external action still needs a handler and builder controls.
+[Credential management](../packages/credentials/README.md) and [HTTP Request](../packages/nodes/readme.md#http-request) are implemented.
 
-1. **Connect the first credential-aware node.** Add a metadata-only picker and a static credential ID in the node contract. Check workspace, kind and revocation during validation and publication. Wire the leased resolver only to the trusted handler. Bind use to approved destinations and test that reflected values cannot enter outputs, histories or telemetry.
-2. **HTTP actions.** Establish an outbound request policy, timeout and abort propagation, destination restrictions, response size bounds, payload redaction and idempotency rules. Extract `@workflow/http-client` when shared use warrants it. Implement the HTTP Request definition and handler through [the node checklist](development/README.md#adding-a-node). Use local fixture servers. Explicitly decide preview, manual retry and crash replay behavior.
-3. **Versioning.** Before changing existing node behavior incompatibly, persist a node implementation version and resolve old handlers. Add migration and replay fixtures. Provide a migration path for existing published graphs.
+1. **External delivery.** Add provider-specific idempotency support before permitting external retries. Review operator controls and outbound network restrictions before expanding dynamic request settings. Extract a shared client when another handler needs it.
+2. **Versioning.** Before changing existing node behavior incompatibly, persist a node implementation version and resolve old handlers. Add migration and replay fixtures. Provide a migration path for existing published graphs.
 
 ## 3. Trigger workflows automatically
 

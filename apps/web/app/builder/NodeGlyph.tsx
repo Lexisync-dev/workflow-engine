@@ -4,6 +4,16 @@ import s from "./node.module.css";
 
 // A different silhouette for each operation, including at overview scale.
 const marks = {
+  httpRequest: (
+    <>
+      <rect x="2" y="2" width="44" height="44" rx="15" />
+      <g fill="none" stroke="white" strokeWidth="2.3">
+        <circle cx="24" cy="24" r="14" />
+        <ellipse cx="24" cy="24" rx="6" ry="14" />
+        <path d="M10 24h28M13 16q11 5 22 0M13 32q11-5 22 0" />
+      </g>
+    </>
+  ),
   manual: (
     <>
       <circle cx="24" cy="24" r="22" />

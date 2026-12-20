@@ -1,4 +1,5 @@
 export type {
+  HttpTarget,
   PlaygroundEdge,
   PlaygroundGraph,
   PlaygroundKind,

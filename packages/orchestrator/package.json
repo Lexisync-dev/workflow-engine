@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@workflow/config": "workspace:*",
+    "@workflow/credentials": "workspace:*",
     "@workflow/engine": "workspace:*",
     "@workflow/database": "workspace:*",
     "@workflow/nodes": "workspace:*",

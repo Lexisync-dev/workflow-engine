@@ -31,6 +31,8 @@ Rootless Linux Podman uses the user systemd socket and Compose provider through 
 
 ## Local entry points
 
+- [HTTP Request](../packages/nodes/readme.md#http-request) needs operator-approved targets on the API and worker. The default list is empty. Use a synthetic loopback server for tests and verify that revoked credentials cannot dispatch.
+
 - [Credentials](http://localhost:3000/credentials) lists workspace metadata. Follow [key setup and rotation](../packages/credentials/README.md) before trying synthetic writes. For vault changes run `bun run --cwd packages/credentials test` and the credential integration test against isolated PostgreSQL. Verify the management UI with storage disabled and enabled.
 
 - [Workflow builder](http://localhost:3000/builder) supports server drafts, publication, temporary previews and worker runs. Use the folder menu to open workflows and the **History** tab next to **Execution results** to inspect node inputs and outputs across published versions. Browse the [UI kit](http://localhost:3000/design-system) separately.

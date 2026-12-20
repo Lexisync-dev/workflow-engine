@@ -211,6 +211,7 @@
       "name": "@workflow/orchestrator",
       "dependencies": {
         "@workflow/config": "workspace:*",
+        "@workflow/credentials": "workspace:*",
         "@workflow/database": "workspace:*",
         "@workflow/engine": "workspace:*",
         "@workflow/logger": "workspace:*",

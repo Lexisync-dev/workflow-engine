@@ -44,6 +44,7 @@ const allowed = {
   ui: ["types"],
   web: ["types", "contracts", "graph", "node-definitions", "ui", "expressions"],
   orchestrator: [
+    "credentials",
     "logger",
     "observability",
     "config",

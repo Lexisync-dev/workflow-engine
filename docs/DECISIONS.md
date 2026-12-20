@@ -83,3 +83,9 @@ Use the same field iterator for mapping and autocomplete. The mapper pages one l
 Keep only static identifiers in future credential-aware node configurations. Workflows retain the reference across secret replacements and resolve the current active value at use time. This lets operators rotate a secret without changing published graphs. Replays can therefore use different authentication material. Revocation blocks future lookups, including retries.
 
 The [vault](../packages/credentials/README.md) binds ciphertext to its workspace and revision. The API returns explicit metadata and applies the existing read/write policy. Trusted handlers must derive access from the published node and current lease. No preview path receives plaintext. The resolver cannot prevent a handler from leaking data, so destination and output controls must precede the first external integration.
+
+## HTTP requests require explicit approval · 2026-12-21
+
+The operator approves exact method, endpoint and credential combinations. Workflow authors can map JSON data into the body. They cannot compute a destination, override authentication headers or follow a redirect. This limits where a stored credential can be sent. Approval is checked at publication and execution so that removal also affects existing versions. Only the worker or leased in-process runner resolves a secret.
+
+The default result stores only status. Operators explicitly opt into JSON persistence per endpoint. No temporary preview, failed HTTP node retry or interrupted attempt replay is allowed because the remote action may have succeeded before the worker lost its response. Full reruns are still deliberate new executions and can repeat effects.

@@ -121,6 +121,12 @@ export function CredentialManager() {
                   {kinds[row.kind]} · Revision {row.revision} · Updated{" "}
                   {new Date(row.updatedAt).toLocaleDateString()}
                 </p>
+                <code
+                  className="block select-all break-all text-xs text-muted-foreground"
+                  title="Credential ID for HTTP target configuration"
+                >
+                  {row.id}
+                </code>
               </div>
               {row.revokedAt ? (
                 <span className="rounded-full bg-muted px-3 py-1 text-xs">

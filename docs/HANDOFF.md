@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-20.** Credential implementation on `workflow-credentials` from `main` at `fb31d88`. No running stack was replaced and no real key was provisioned.
+**Snapshot taken 2026-12-21.** The HTTP Request implementation is on `workflow-http-request`, based on `main` at `c1c821f`. The existing local Podman application stack still runs main with credential storage enabled. No real destination was configured.
 
 ## Resume in five minutes
 
@@ -18,7 +18,9 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-[Credential storage and rotation](../packages/credentials/README.md), [migration](../packages/database/src/migrations/1797510000000-credentials.ts), [management API](../apps/api/README.md#credentials) and [web UI](../apps/web/app/credentials) are implemented. A synthetic leased node exercises the resolver. No production handler consumes credentials. The setup is optional for existing workflows.
+[HTTP Request](../packages/nodes/readme.md#http-request) is registered. [Builder settings](../apps/web/app/builder/HttpSettings.tsx) use the server's approved targets and metadata-only credential list. The [executor](../packages/nodes/src/integrations/http-request/execute.ts) receives access through the [leased handler](../packages/orchestrator/src/http-request.ts). No migration was required. An empty target list disables outbound requests.
+
+[Credential storage and rotation](../packages/credentials/README.md), [migration](../packages/database/src/migrations/1797510000000-credentials.ts), [management API](../apps/api/README.md#credentials) and [web UI](../apps/web/app/credentials) are implemented. HTTP Request consumes credentials only during leased execution. The setup is optional for existing workflows.
 
 [Field mapping](../apps/web/app/builder/field-mapping.ts) and the [mapper UI](../apps/web/app/builder/FieldMapper.tsx) use recorded outputs and the same shared path rules as autocomplete. Mapping changes the expression in one undoable edit. No API or database changes.
 
@@ -62,13 +64,13 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 31 Turbo test tasks passed with isolated PostgreSQL and Redis, including 135 web and 39 integration tests. All 20 typecheck tasks (16 cached) and 21 build tasks (18 cached) passed. Frozen install, quiet Compose config and workspace boundary checks passed.
+All 31 Turbo test tasks passed with disposable PostgreSQL and Redis, including 136 web, 7 API and 40 integration tests. All 20 typecheck tasks (11 cached) and 21 build tasks (18 cached) passed. Frozen install, quiet Compose config, boundaries and lint passed. The local OpenAPI document listed 19 paths and 22 operations.
 
-The migration script passed against disposable PostgreSQL. A temporary API exposed 18 OpenAPI paths and 21 operations. The rotation CLI re-encrypted one synthetic record. Headless Chrome loaded the production web build at /credentials with that record's metadata and no secret in the DOM. Browser interaction with the edit and revoke dialogs and rebuilt service images remains unverified.
+[Integration tests](../tests/integration/http-request.test.ts) verified a loopback bearer POST with a mapped body, preview rejection, approval removal and revocation. A separate API and BullMQ worker smoke test sent one authenticated API key POST to a loopback fixture and confirmed the synthetic key was absent from run history. Headless Chrome rendered a saved HTTP tile and disabled Test. The inspector was tested via rendered markup. Live third-party services, interactive endpoint selection and rebuilt container images were not tested.
 
 ## First next action
 
-Use [local setup](../packages/credentials/README.md#enable-storage) in a disposable environment and check adding, replacing and revoking a synthetic key in the browser, including a stale revision in another tab. For the next feature define the HTTP Request destination policy before giving a handler access to the resolver. See [roadmap](ROADMAP.md).
+Choose a trusted test endpoint and configure [the exact approval](../packages/nodes/readme.md#configure-an-endpoint) on the API and worker before a deployment test. Rebuild the local stack when requested. Exercise credential selection, publishing and run history. Programmatic smoke tests used only temporary services.
 
 ## Refresh this file at the next stopping point
 
