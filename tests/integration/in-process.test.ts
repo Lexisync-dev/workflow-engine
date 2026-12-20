@@ -83,19 +83,24 @@ test("in-process mode runs without Redis, bounds a stalled handler and drains pe
         db.getRepository(WorkflowRunEntity),
       );
       const stalled = await coordinator.enqueue(versionId);
-      process.env.RUN_TIMEOUT_MS = "80";
+      // The run budget includes the PostgreSQL claim and attempt transactions.
+      // Leave room for both on shared CI runners so we exercise an in-flight abort.
+      process.env.RUN_TIMEOUT_MS = "2000";
+      let entered = false;
       let aborted = false;
       const result = await coordinator.execute(stalled.id, {
         ...executors,
         manual: ({ signal }) =>
           new Promise(() => {
+            entered = true;
             signal?.addEventListener("abort", () => {
               aborted = true;
             });
           }),
       });
-      expect(result.status).toBe("failed");
+      expect(entered).toBe(true);
       expect(aborted).toBe(true);
+      expect(result.status).toBe("failed");
       process.env.RUN_TIMEOUT_MS = "5000";
       pending = (await coordinator.enqueue(versionId)).id;
     } finally {
