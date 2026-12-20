@@ -1,6 +1,23 @@
 import { expect, mock, test } from "bun:test";
 import { example, toDraft } from "../app/builder/graph";
 
+// Axios passes a Request to its fetch adapter. Telemetry uses fetch(URL, init).
+async function requestParts(input, options) {
+  if (!(input instanceof Request)) return [input, options];
+  return [
+    new URL(input.url),
+    {
+      method: input.method,
+      redirect: options?.redirect ?? input.redirect,
+      cache: options?.cache ?? input.cache,
+      headers: {
+        Authorization: input.headers.get("authorization") ?? undefined,
+      },
+      body: input.body ? await input.text() : undefined,
+    },
+  ];
+}
+
 const headers = new Headers();
 mock.module("next/headers", () => ({ headers: async () => headers }));
 const actions = await import("../app/builder/actions");
@@ -11,7 +28,8 @@ const runId = "33333333-3333-4333-8333-333333333333";
 test("builder targets the saved revision, published version and persisted run separately", async () => {
   const original = globalThis.fetch;
   const calls = [];
-  globalThis.fetch = async (url, init) => {
+  globalThis.fetch = async (input, options) => {
+    const [url, init] = await requestParts(input, options);
     calls.push([
       init.method,
       url.pathname + url.search,
@@ -72,7 +90,8 @@ test("version conflicts reach the editor and invalid identifiers never reach the
   const token = "w".repeat(32);
   headers.set("authorization", `Bearer ${token}`);
   let calls = 0;
-  globalThis.fetch = async (_, init) => {
+  globalThis.fetch = async (input, options) => {
+    const [, init] = await requestParts(input, options);
     calls++;
     expect(init.headers.Authorization).toBe(`Bearer ${token}`);
     return Response.json({ message: "Reopen this workflow." }, { status: 409 });
@@ -94,7 +113,8 @@ test("version conflicts reach the editor and invalid identifiers never reach the
 test("cancellation targets one workflow run and surfaces a completion conflict", async () => {
   const original = globalThis.fetch;
   const calls = [];
-  globalThis.fetch = async (url, init) => {
+  globalThis.fetch = async (input, options) => {
+    const [url, init] = await requestParts(input, options);
     calls.push([init.method, url.pathname, init.body]);
     return calls.length === 1
       ? Response.json({ runId, status: "cancelled" })
@@ -127,7 +147,8 @@ test("cancellation targets one workflow run and surfaces a completion conflict",
 test("reruns send either an omitted input or an explicit replacement to the selected run", async () => {
   const original = globalThis.fetch;
   const calls = [];
-  globalThis.fetch = async (url, init) => {
+  globalThis.fetch = async (input, options) => {
+    const [url, init] = await requestParts(input, options);
     calls.push([url.pathname, init.method, JSON.parse(init.body)]);
     return Response.json({ runId: "new-run", dispatched: false });
   };
@@ -182,7 +203,8 @@ test("logs require run access and return only matching operational fields in tim
   ];
   let allowed = false;
   let queries = 0;
-  globalThis.fetch = async (url, init) => {
+  globalThis.fetch = async (input, options) => {
+    const [url, init] = await requestParts(input, options);
     if (url.hostname !== "loki") {
       expect(url.pathname).toBe(
         `/playground/workflows/${workflowId}/runs/${runId}`,
@@ -256,7 +278,8 @@ test("traces require run access and measure only matching spans, without exposin
   let allowed = false;
   let queries = 0;
   headers.set("authorization", `Bearer ${"t".repeat(32)}`);
-  globalThis.fetch = async (url, init) => {
+  globalThis.fetch = async (input, options) => {
+    const [url, init] = await requestParts(input, options);
     if (url.hostname !== "tempo") {
       expect(url.pathname).toBe(
         `/playground/workflows/${workflowId}/runs/${runId}`,
@@ -320,7 +343,8 @@ test("traces require run access and measure only matching spans, without exposin
 test("metrics enforce workflow access and reject mismatched run IDs", async () => {
   const original = globalThis.fetch;
   let calls = 0;
-  globalThis.fetch = async (url) => {
+  globalThis.fetch = async (input) => {
+    const [url] = await requestParts(input);
     expect(url.pathname).toBe(
       `/playground/workflows/${workflowId}/runs/${runId}`,
     );
@@ -349,6 +373,30 @@ test("metrics enforce workflow access and reject mismatched run IDs", async () =
     ).toBe(1000);
     expect(calls).toBe(3);
   } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("Axios does not expose upstream failures or carry credentials into another request", async () => {
+  const original = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = async (input) => {
+    seen.push(input.headers.has("authorization"));
+    return Response.json({ message: "internal details" }, { status: 503 });
+  };
+  try {
+    headers.set("authorization", `Bearer ${"x".repeat(32)}`);
+    expect(await actions.executeWorkflow(versionId)).toEqual({
+      error:
+        "Could not confirm the operation. Reopen the workflow before trying again.",
+    });
+    headers.delete("authorization");
+    expect(await actions.listWorkflows()).toEqual({
+      error: "Could not load workflow data. Check the API connection.",
+    });
+    expect(seen).toEqual([true, false]);
+  } finally {
+    headers.delete("authorization");
     globalThis.fetch = original;
   }
 });

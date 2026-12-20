@@ -4,6 +4,7 @@ import { Toaster } from "@workflow/ui";
 import type { Metadata } from "next";
 import { ThemeProvider } from "next-themes";
 import type { ReactNode } from "react";
+import { QueryProvider } from "../components/QueryProvider";
 
 export const metadata: Metadata = {
   title: { default: "Workflow Engine", template: "%s · Workflow Engine" },
@@ -19,7 +20,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           defaultTheme="system"
           disableTransitionOnChange
         >
-          {children}
+          <QueryProvider>{children}</QueryProvider>
           <Toaster />
         </ThemeProvider>
       </body>

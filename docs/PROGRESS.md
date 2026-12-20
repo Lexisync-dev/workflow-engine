@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-20 on top of `6f40acc`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-20 on top of `0d2864b`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## API integration · 2026-12-20
+
+The web workspace uses [generic TanStack Query hooks](development/README.md#calling-workflow-apis-from-react) and a server-side Axios client. Workflow selection, run tracking, history, diagnostics and builder mutations share the provider. [Hook tests](../apps/web/tests/api-hooks.test.mjs) cover deduplication, invalidation and error handling.
 
 ## Live node status · 2026-12-20
 

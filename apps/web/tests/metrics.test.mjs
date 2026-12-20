@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Results } from "../app/builder/Results";
 import { MetricSummary } from "../app/builder/RunMetrics";
 import { measureRun } from "../app/builder/run-metrics";
+import { renderResults } from "./render-results";
 
 const time = (ms) => new Date(ms).toISOString();
 const attempt = (start, end, number = 1, status = "succeeded") => ({
@@ -32,15 +32,13 @@ const run = {
 };
 
 test("Metrics selects the current worker run with refresh and history navigation", () => {
-  const html = renderToStaticMarkup(
-    createElement(Results, {
-      view: "metrics",
-      workflowId: "saved",
-      runId: run.id,
-      panelOpen: true,
-      nodes: [],
-    }),
-  );
+  const html = renderResults({
+    view: "metrics",
+    workflowId: "saved",
+    runId: run.id,
+    panelOpen: true,
+    nodes: [],
+  });
   for (const text of ["Run selected", "Refresh metrics", "Workflow runs"])
     expect(html).toContain(text);
 });

@@ -1,9 +1,12 @@
 import type { RunSummary } from "@workflow/contracts";
 import { Button, Spinner, StatusBadge } from "@workflow/ui";
 import { RefreshCw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { apiMessage } from "../../lib/api/query";
+import { useApiQuery } from "../../lib/api/useApi";
 import { runLogs, runMetrics, runTraces } from "./actions";
 import s from "./history.module.css";
+import { workflowKeys } from "./query-keys";
 import { LogEntries } from "./RunLogs";
 import { MetricSummary } from "./RunMetrics";
 import { TraceList } from "./RunTraces";
@@ -27,51 +30,33 @@ export function RunDiagnostics({
   active: boolean;
   update: (run: RunSummary) => void;
 }) {
-  const [page, setPage] = useState<LogPage | TracePage | MetricsPage>();
-  const [error, setError] = useState("");
-  const [revision, refresh] = useState(0);
-  const [loading, setLoading] = useState(true);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: revision restarts polling on manual refresh.
+  const {
+    data: page,
+    error,
+    isFetching: loading,
+    refetch,
+  } = useApiQuery<LogPage | TracePage | MetricsPage>(
+    workflowKeys.diagnostic(workflowId, runId, kind),
+    () => readers[kind](workflowId, runId),
+    {
+      enabled: active,
+      gcTime: 0,
+      refetchInterval: ({ state }) => {
+        const run = state.data?.run;
+        if (!run || state.error) return false;
+        if (run.status === "queued" || run.status === "running") return 2500;
+        // Allow for collector batching after a worker finishes.
+        return kind !== "metrics" &&
+          run.finishedAt &&
+          Date.now() - Date.parse(run.finishedAt) < 15000
+          ? 2500
+          : false;
+      },
+    },
+  );
   useEffect(() => {
-    if (!active) return;
-    let closed = false;
-    let timer: ReturnType<typeof setTimeout>;
-    let retries = 0;
-    async function poll() {
-      try {
-        const response = await readers[kind](workflowId, runId);
-        if (closed) return;
-        if ("error" in response) {
-          setError(response.error);
-          return;
-        }
-        setError("");
-        setPage(response);
-        update(response.run);
-        const { status, finishedAt } = response.run;
-        // Allow for collector batching immediately after a worker finishes.
-        if (
-          status === "queued" ||
-          status === "running" ||
-          (kind !== "metrics" &&
-            finishedAt &&
-            Date.now() - Date.parse(finishedAt) < 15000 &&
-            retries++ < 4)
-        )
-          timer = setTimeout(poll, 2500);
-      } catch {
-        if (!closed) setError(`Could not load ${kind} for this run.`);
-      } finally {
-        if (!closed) setLoading(false);
-      }
-    }
-    setLoading(true);
-    void poll();
-    return () => {
-      closed = true;
-      clearTimeout(timer);
-    };
-  }, [kind, active, workflowId, runId, revision, update]);
+    if (active && page) update(page.run);
+  }, [active, page, update]);
   return (
     <section className={s.detail} aria-label={`Run ${kind}`}>
       <div className={s.line}>
@@ -84,14 +69,14 @@ export function RunDiagnostics({
           title={`Refresh ${kind}`}
           aria-label={`Refresh ${kind}`}
           disabled={loading}
-          onClick={() => refresh((n) => n + 1)}
+          onClick={() => void refetch()}
         >
           {loading ? <Spinner /> : <RefreshCw />}
         </Button>
       </div>
       {error ? (
         <p role="alert" className={s.error}>
-          {error}
+          {apiMessage(error, `Could not load ${kind} for this run.`)}
         </p>
       ) : page ? (
         "metrics" in page ? (

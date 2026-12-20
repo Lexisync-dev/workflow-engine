@@ -49,3 +49,7 @@ Start again in the existing Next.js workspace. Use the shared [UI kit](../packag
 ## D12 · Separate draft testing from published execution
 
 Keep Test available for temporary previews. Enable Run only for a clean published version so edits cannot silently execute an older graph. Use the workflow revision for save and publish, the immutable version ID for execution and the persisted run ID for delivery retries. This keeps the existing worker and queue responsible for durable execution and prevents a delivery retry from creating a second run.
+
+## D13 · Client query state and server HTTP transport
+
+TanStack Query owns browser request state, deduplication, pagination and polling. A QueryClient belongs to one mounted provider so server renders cannot share user data. The NestJS transport uses Axios with the fetch adapter inside Next.js server actions. This keeps fixed routes, per-request authorization, blocked redirects and uncached HTTP reads. Loki and Tempo keep their separate server transport so workflow credentials stay isolated. Writes do not retry automatically because a missing response can follow a successful dispatch.

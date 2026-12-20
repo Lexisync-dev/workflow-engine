@@ -2,9 +2,9 @@ import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RerunForm } from "../app/builder/RerunForm";
-import { Results } from "../app/builder/Results";
 import { RunInspector, RunRow } from "../app/builder/RunHistory";
 import { rerunRequest } from "../app/builder/rerun-input";
+import { renderResults } from "./render-results";
 
 const time = "2026-12-18T10:00:00Z";
 const node = {
@@ -44,14 +44,12 @@ function inspect(overrides, retrying = false, cancelling = false) {
 
 test("results and history are sibling tabs with no dialog trigger", () => {
   const render = (workflowId, showHistory) =>
-    renderToStaticMarkup(
-      createElement(Results, {
-        workflowId,
-        view: showHistory ? "history" : "results",
-        panelOpen: true,
-        nodes: [],
-      }),
-    );
+    renderResults({
+      workflowId,
+      view: showHistory ? "history" : "results",
+      panelOpen: true,
+      nodes: [],
+    });
   const results = render("saved", false);
   expect(results.match(/role="tab"/g)).toHaveLength(5);
   expect(results).toContain("Execution results");
@@ -183,18 +181,16 @@ test("history offers cancellation only while a worker run is queued or running",
 });
 
 test("cancelled results explain how to inspect recorded steps", () => {
-  const html = renderToStaticMarkup(
-    createElement(Results, {
-      nodes: [],
-      runId: "test-run",
-      result: {
-        status: "cancelled",
-        attempts: [],
-        output: null,
-        durationMs: 35,
-      },
-    }),
-  );
+  const html = renderResults({
+    nodes: [],
+    runId: "test-run",
+    result: {
+      status: "cancelled",
+      attempts: [],
+      output: null,
+      durationMs: 35,
+    },
+  });
   expect(html).toContain("Run cancelled");
   expect(html).not.toContain("<pre>null</pre>");
 });
@@ -249,15 +245,13 @@ test("rerun input must be valid JSON with an object at the root", () => {
 });
 
 test("Logs opens on the current worker run and offers the run list", () => {
-  const html = renderToStaticMarkup(
-    createElement(Results, {
-      view: "logs",
-      workflowId: "saved",
-      runId: "selected-run",
-      panelOpen: true,
-      nodes: [],
-    }),
-  );
+  const html = renderResults({
+    view: "logs",
+    workflowId: "saved",
+    runId: "selected-run",
+    panelOpen: true,
+    nodes: [],
+  });
   expect(html).toContain('aria-label="Workflow runs"');
   expect(html).toContain('aria-label="Refresh logs"');
   expect(html).toContain("Run selected");
@@ -299,15 +293,13 @@ test("saved events remain inspectable without logging infrastructure or after re
 });
 
 test("Traces opens on the current run and renders expandable span details", async () => {
-  const html = renderToStaticMarkup(
-    createElement(Results, {
-      view: "traces",
-      workflowId: "saved",
-      runId: "selected-run",
-      panelOpen: true,
-      nodes: [],
-    }),
-  );
+  const html = renderResults({
+    view: "traces",
+    workflowId: "saved",
+    runId: "selected-run",
+    panelOpen: true,
+    nodes: [],
+  });
   expect(html).toContain('aria-label="Workflow runs"');
   expect(html).toContain('aria-label="Refresh traces"');
   expect(html).toContain("Run selected");

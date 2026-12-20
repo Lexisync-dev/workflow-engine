@@ -28,3 +28,30 @@ Open the [starter](http://localhost:3000/) for the component preview. Use the [A
 Run `bun run check:boundaries`, `bun run lint`, `bun run typecheck`, `TEST_REDIS=1 bun run test` and `bun run build`. Use a dedicated test Redis instance for integration tests. The [database fixture](../../tests/integration/fixtures/database.ts) manages the PostgreSQL test database.
 
 Each [container file](../../infrastructure/containers) builds from the repository root. Keep its install stages consistent with the other images so Podman can reuse layers. Run `bun run podman:up` to rebuild and start the stack.
+
+## Calling workflow APIs from React
+
+Define a typed [server action](../../apps/web/app/builder/actions.ts) with a fixed method and path, validated identifiers and a shared response contract. The [Axios client](../../apps/web/lib/api/client.ts) forwards credentials from the current request. Keep it in server modules. Call actions directly from Server Components for initial data.
+
+Client Components use [useApiQuery and useApiMutation](../../apps/web/lib/api/useApi.ts) under the root QueryProvider. This example assumes the builder's actions and query keys are imported.
+
+```tsx
+const workflows = useApiQuery(workflowKeys.list, () => listWorkflows(), {
+  enabled: menuOpen,
+});
+const publish = useApiMutation(publishWorkflow, [workflowKeys.list]);
+
+async function onPublish() {
+  try {
+    const version = await publish.mutateAsync([workflowId, revision]);
+    setVersion(version);
+  } catch (error) {
+    toast.error(apiMessage(error, "Reopen the workflow to check publication."));
+  }
+}
+```
+
+- Include all identifiers that change a read in its [query key](../../apps/web/app/builder/query-keys.ts). Keep credentials and payloads out of keys. Use `enabled` to defer reads and `refetchInterval` to stop polling on error or completion.
+- Actions return a response object or array on success and `{ error: string }` on failure. The hooks convert the failure into an exception. Use `apiMessage` from [query.ts](../../apps/web/lib/api/query.ts) for safe fallback messages. A failed workflow execution is valid response data.
+- Pass the action arguments as one tuple to `mutateAsync`. The optional second hook argument lists query keys to invalidate on success. Mutations never retry automatically. Reconcile uncertain writes against the server before another submission.
+- For cursor pagination use `useInfiniteQuery` with `unwrap` as in [RunHistory](../../apps/web/app/builder/RunHistory.tsx). Execution queries discard inactive data with `gcTime: 0`.

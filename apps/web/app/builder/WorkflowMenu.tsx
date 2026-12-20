@@ -1,4 +1,3 @@
-import type { PlaygroundEntry } from "@workflow/contracts";
 import {
   Button,
   DropdownMenu,
@@ -16,8 +15,11 @@ import {
   PackageOpen,
 } from "lucide-react";
 import { useState } from "react";
+import { apiMessage } from "../../lib/api/query";
+import { useApiQuery } from "../../lib/api/useApi";
 import { listWorkflows } from "./actions";
 import { orderStarterName } from "./order-starter";
+import { workflowKeys } from "./query-keys";
 
 export function WorkflowMenu({
   disabled,
@@ -28,25 +30,15 @@ export function WorkflowMenu({
   localSave: () => void;
   open: (id?: string) => void;
 }) {
-  const [items, setItems] = useState<PlaygroundEntry[]>();
-  const [error, setError] = useState("");
-  async function refresh() {
-    setItems(undefined);
-    setError("");
-    try {
-      const entries = await listWorkflows();
-      if ("error" in entries) setError(entries.error);
-      else setItems(entries);
-    } catch {
-      setError("Could not load workflows. Reopen this menu to retry.");
-    }
-  }
+  const [visible, setVisible] = useState(false);
+  const { data, error } = useApiQuery(
+    workflowKeys.list,
+    () => listWorkflows(),
+    { enabled: visible },
+  );
+  const items = error ? undefined : data;
   return (
-    <DropdownMenu
-      onOpenChange={(visible) => {
-        if (visible) void refresh();
-      }}
-    >
+    <DropdownMenu onOpenChange={setVisible}>
       <DropdownMenuTrigger asChild>
         <Button
           size="icon"
@@ -91,7 +83,14 @@ export function WorkflowMenu({
           ))
         ) : (
           <DropdownMenuItem disabled>
-            {error || (items ? "No saved workflows" : "Loading…")}
+            {error
+              ? apiMessage(
+                  error,
+                  "Could not load workflows. Reopen this menu to retry.",
+                )
+              : items
+                ? "No saved workflows"
+                : "Loading…"}
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>

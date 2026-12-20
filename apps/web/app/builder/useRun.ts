@@ -1,6 +1,9 @@
 import type { PlaygroundResult } from "@workflow/contracts";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { apiMessage } from "../../lib/api/query";
+import { useApiQuery } from "../../lib/api/useApi";
 import { runResult } from "./actions";
+import { workflowKeys } from "./query-keys";
 
 export function isActive(result?: PlaygroundResult) {
   return !result || result.status === "queued" || result.status === "running";
@@ -19,48 +22,44 @@ export function cancellableRunId(
 
 // Ignore late responses when the tracked run changes or the user starts a preview.
 export function useRun(initial?: string | null) {
-  const [target, setTarget] = useState({
+  const [target, setTarget] = useState(() => ({
+    started: Date.now(),
     id: initial ?? null,
     uncertain: !!initial,
     submitted: false,
-  });
+  }));
   const { id: runId, uncertain } = target;
-  const [result, setResult] = useState<PlaygroundResult>();
-  const [error, setError] = useState("");
-  useEffect(() => {
-    if (!target.id) return;
-    let stopped = false;
-    const started = Date.now();
-    let timer: ReturnType<typeof setTimeout>;
-    async function poll(id: string) {
-      try {
-        const response = await runResult(id);
-        if (stopped) return;
-        if ("error" in response) {
-          setError(response.error);
-          return;
-        }
-        setError("");
-        setResult(response);
-        if (isActive(response)) {
-          // Sample short runs more frequently. Never overlap requests or
-          // keep polling at interactive speed in background tabs.
-          const fast = !document.hidden && Date.now() - started < 5000;
-          timer = setTimeout(() => void poll(id), fast ? 120 : 1100);
-        }
-      } catch {
-        if (!stopped) setError("Could not check this run. Refresh its status.");
-      }
-    }
-    void poll(target.id);
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-    };
-  }, [target]);
-
+  const [preview, setResult] = useState<PlaygroundResult>();
+  const [previewError, setError] = useState("");
+  const query = useApiQuery(
+    workflowKeys.result(runId),
+    () => runResult(runId ?? ""),
+    {
+      enabled: !!runId,
+      gcTime: 0,
+      refetchIntervalInBackground: true,
+      refetchInterval: ({ state }) => {
+        if (state.error || !isActive(state.data)) return false;
+        return typeof document !== "undefined" &&
+          !document.hidden &&
+          Date.now() - target.started < 5000
+          ? 120
+          : 1100;
+      },
+    },
+  );
+  const result = runId ? query.data : preview;
+  const error = query.error
+    ? apiMessage(query.error, "Could not check this run. Refresh its status.")
+    : previewError;
   function track(id: string | null, deliveryUncertain = false) {
-    setTarget({ id, uncertain: deliveryUncertain, submitted: !!id });
+    if (id && id === runId) void query.refetch();
+    setTarget({
+      started: Date.now(),
+      id,
+      uncertain: deliveryUncertain,
+      submitted: !!id,
+    });
     setResult(undefined);
     setError("");
   }
@@ -75,9 +74,7 @@ export function useRun(initial?: string | null) {
     activeRunId: cancellableRunId(runId, target.submitted, result),
     uncertain: uncertain && result?.status === "queued",
     refresh: () => {
-      setTarget({ ...target, submitted: false });
-      setError("");
-      setResult(undefined);
+      if (runId) void query.refetch();
     },
   };
 }

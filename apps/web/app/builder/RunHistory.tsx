@@ -1,3 +1,8 @@
+import {
+  type InfiniteData,
+  useInfiniteQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { RunDetail, RunPage, RunSummary } from "@workflow/contracts";
 import { Button, Spinner, StatusBadge, toast } from "@workflow/ui";
 import {
@@ -11,6 +16,8 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { apiMessage, unwrap } from "../../lib/api/query";
+import { useApiMutation, useApiQuery } from "../../lib/api/useApi";
 import {
   cancelRun,
   inspectRun,
@@ -21,6 +28,7 @@ import {
 } from "./actions";
 import s from "./history.module.css";
 import { Glyph } from "./NodeGlyph";
+import { workflowKeys } from "./query-keys";
 import { RerunForm } from "./RerunForm";
 import { type Diagnostic, RunDiagnostics } from "./RunDiagnostics";
 
@@ -138,16 +146,41 @@ export function RunHistory({
   workflowId: string;
   active: boolean;
 }) {
-  const [page, setPage] = useState<RunPage>({ runs: [], next: null });
-  const [query, load] = useState<{ before?: string }>({});
-  const [selected, select] = useState<string | undefined>(
-    initialRunId ?? undefined,
-  );
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const client = useQueryClient();
+  const history = useInfiniteQuery({
+    queryKey: workflowKeys.history(workflowId),
+    queryFn: ({ pageParam }) => unwrap(runHistory(workflowId, pageParam)),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next,
+    gcTime: 0,
+  });
+  const rows = history.data?.pages.flatMap((page) => page.runs) ?? [];
+  const [selection, select] = useState(initialRunId);
+  const selected = selection ?? rows[0]?.id;
+  const cancelRequest = useApiMutation(cancelRun);
+  const rerun = useApiMutation(rerunWorkflow);
+  const deliver = useApiMutation(retryDelivery);
+  const retry = useApiMutation(retryFailedRun);
 
+  const update = useCallback(
+    ({ id, status, finishedAt }: RunSummary) => {
+      client.setQueryData<InfiniteData<RunPage>>(
+        workflowKeys.history(workflowId),
+        (prev) =>
+          prev && {
+            ...prev,
+            pages: prev.pages.map((page) => ({
+              ...page,
+              runs: page.runs.map((row) =>
+                row.id === id ? { ...row, status, finishedAt } : row,
+              ),
+            })),
+          },
+      );
+    },
+    [client, workflowId],
+  );
   const [pending, setPending] = useState<RunControls["pending"]>(null);
-  const [detailRevision, refreshDetail] = useState(0);
   const list = useRef<HTMLElement>(null);
 
   async function cancel(run: RunDetail) {
@@ -159,25 +192,21 @@ export function RunHistory({
       return;
     setPending("cancel");
     try {
-      const response = await cancelRun(workflowId, run.id);
-      if ("error" in response) {
-        toast.error(response.error);
-        return;
-      }
-      setPage((prev) => ({
-        ...prev,
-        runs: prev.runs.map((row) =>
-          row.id === response.runId ? { ...row, status: response.status } : row,
-        ),
-      }));
+      const response = await cancelRequest.mutateAsync([workflowId, run.id]);
+      update({ ...run, status: response.status });
       toast.success("Run cancelled");
-    } catch {
+    } catch (error) {
       toast.error(
-        "Could not confirm cancellation. Check the refreshed run status.",
+        apiMessage(
+          error,
+          "Could not confirm cancellation. Check the refreshed run status.",
+        ),
       );
     } finally {
       // The worker may have finished first. Read the authoritative attempts and timestamps.
-      refreshDetail((n) => n + 1);
+      void client.resetQueries({
+        queryKey: workflowKeys.detail(workflowId, run.id),
+      });
       setPending(null);
     }
   }
@@ -202,14 +231,10 @@ export function RunHistory({
     try {
       const response =
         action === "rerun"
-          ? await rerunWorkflow(workflowId, run.id, inputText)
+          ? await rerun.mutateAsync([workflowId, run.id, inputText])
           : delivery
-            ? await retryDelivery(run.id)
-            : await retryFailedRun(workflowId, run.id);
-      if ("error" in response) {
-        toast.error(response.error);
-        return;
-      }
+            ? await deliver.mutateAsync([run.id])
+            : await retry.mutateAsync([workflowId, run.id]);
       if (!response.dispatched)
         toast.warning(
           "Run saved. Delivery is unconfirmed. Use Retry delivery on the queued run.",
@@ -224,57 +249,21 @@ export function RunHistory({
         );
       select(response.runId);
       onHistoryDispatch(response.runId, run.versionNo, !response.dispatched);
-      load({});
+      void client.resetQueries({ queryKey: workflowKeys.history(workflowId) });
       list.current?.scrollTo({ top: 0, left: 0 });
-    } catch {
+    } catch (error) {
       toast.error(
-        "Could not confirm the request. Refresh history before trying again.",
+        apiMessage(
+          error,
+          "Could not confirm the request. Refresh history before trying again.",
+        ),
       );
     } finally {
       setPending(null);
     }
   }
 
-  useEffect(() => {
-    let closed = false;
-    async function fetchPage() {
-      setLoading(true);
-      setError("");
-      try {
-        const response = await runHistory(workflowId, query.before);
-        if (closed) return;
-        if ("error" in response) {
-          setError(response.error);
-          return;
-        }
-        setPage((prev) =>
-          query.before
-            ? { runs: [...prev.runs, ...response.runs], next: response.next }
-            : response,
-        );
-        select((prev) => prev ?? response.runs[0]?.id);
-      } catch {
-        if (!closed) setError("Could not load execution history.");
-      } finally {
-        if (!closed) setLoading(false);
-      }
-    }
-    void fetchPage();
-    return () => {
-      closed = true;
-    };
-  }, [workflowId, query]);
-
-  const update = useCallback(({ id, status, finishedAt }: RunSummary) => {
-    setPage((prev) => ({
-      ...prev,
-      runs: prev.runs.map((row) =>
-        row.id === id ? { ...row, status, finishedAt } : row,
-      ),
-    }));
-  }, []);
-
-  if (!page.runs.length && !loading && !error)
+  if (!rows.length && !history.isFetching && !history.error)
     return (
       <p className={s.message}>
         No worker runs yet. Publish and run this workflow to see its history.
@@ -283,7 +272,7 @@ export function RunHistory({
   return (
     <div className={s.layout}>
       <nav ref={list} className={s.runs} aria-label="Workflow runs">
-        {page.runs.map((row) => (
+        {rows.map((row) => (
           <RunRow
             key={row.id}
             run={row}
@@ -292,25 +281,29 @@ export function RunHistory({
             onSelect={select}
           />
         ))}
-        {loading ? (
+        {history.isFetching ? (
           <Spinner className="m-4" />
-        ) : error ? (
+        ) : history.error ? (
           <div role="alert" className="p-2 text-sm">
-            {error}
+            {apiMessage(history.error, "Could not load execution history.")}
             <Button
               size="sm"
               variant="outline"
-              onClick={() => load({ ...query })}
+              onClick={() =>
+                history.isFetchNextPageError
+                  ? void history.fetchNextPage()
+                  : void history.refetch()
+              }
             >
               Try again
             </Button>
           </div>
         ) : (
-          page.next && (
+          history.hasNextPage && (
             <Button
               variant="outline"
               size="sm"
-              onClick={() => load({ before: page.next ?? undefined })}
+              onClick={() => void history.fetchNextPage()}
             >
               Load older runs
             </Button>
@@ -330,7 +323,7 @@ export function RunHistory({
       {selected && (
         <SelectedRun
           hidden={!!diagnostic}
-          key={`${selected}:${detailRevision}`}
+          key={selected}
           active={active && !diagnostic && pending !== "cancel"}
           workflowId={workflowId}
           runId={selected}
@@ -358,41 +351,30 @@ function SelectedRun({
   active: boolean;
   update: (run: RunSummary) => void;
 }) {
-  const [detail, setDetail] = useState<RunDetail>();
-  const [error, setError] = useState("");
+  const { data: detail, error } = useApiQuery(
+    workflowKeys.detail(workflowId, runId),
+    () => inspectRun(workflowId, runId),
+    {
+      enabled: active,
+      gcTime: 0,
+      refetchInterval: ({ state }) =>
+        !state.error &&
+        (state.data?.status === "queued" || state.data?.status === "running")
+          ? 2000
+          : false,
+    },
+  );
   useEffect(() => {
-    if (!active) return;
-    let closed = false;
-    let timer: ReturnType<typeof setTimeout>;
-    async function fetchDetail() {
-      try {
-        const response = await inspectRun(workflowId, runId);
-        if (closed) return;
-        if ("error" in response) {
-          setError(response.error);
-          return;
-        }
-        setError("");
-        setDetail(response);
-        update(response);
-        if (response.status === "queued" || response.status === "running")
-          timer = setTimeout(fetchDetail, 2000);
-      } catch {
-        if (!closed)
-          setError("Could not load this run. Refresh history to try again.");
-      }
-    }
-    void fetchDetail();
-    return () => {
-      closed = true;
-      clearTimeout(timer);
-    };
-  }, [active, workflowId, runId, update]);
+    if (active && detail) update(detail);
+  }, [active, detail, update]);
   if (hidden && !detail) return null;
   if (error && !hidden)
     return (
       <p className={s.message} role="alert">
-        {error}
+        {apiMessage(
+          error,
+          "Could not load this run. Refresh history to try again.",
+        )}
       </p>
     );
   return detail ? (

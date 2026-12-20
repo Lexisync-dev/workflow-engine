@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-20.** Live canvas status changes are uncommitted on `live-node-status` based on local main at `6f40acc` (Nodes drawer alignment).
+**Snapshot taken 2026-12-20.** The React Query and Axios integration is uncommitted on `main` after `0d2864b`, which includes the live canvas badges.
 
 ## Resume in five minutes
 
@@ -18,6 +18,8 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
+The [web API hooks](development/README.md#calling-workflow-apis-from-react) now handle interactive reads and writes. Next.js actions retain the authorization boundary. Run `bun install --frozen-lockfile` after updating the checkout. No API, worker or schema changes.
+
 The [canvas](../apps/web/app/builder/Canvas.tsx) shows live worker attempts, completed previews and matching history dispatches. [Status mapping](../apps/web/app/builder/node-status.ts) infers skipped paths from missing output ports and marks unattempted nodes skipped at termination. Graph edits clear badges while moving nodes preserves them. No schema or API changes.
 
 The [Next.js web workspace](../apps/web) has a [home page](../apps/web/app/page.tsx) and a searchable [design system gallery](../apps/web/app/design-system) with 52 examples at `/design-system`. The [builder](../apps/web/app/builder) at `/builder` opens an order-routing example or the last manually saved browser draft. Resize or collapse the palette, inspector and results. At 920px and below the side panels become sheets. Test workflow uses a temporary API preview with the caller’s credentials. Save persists to PostgreSQL. Publish freezes the saved revision and Run dispatches its version to the queue. The folder menu opens saved workflows, a new graph or a fresh order fulfillment example via `/builder?workflow=order-starter`. Reloading `/builder?workflow=<id>` loads the current version and its latest worker result. Open the **History** tab next to **Execution results** to view older runs across all published versions. Select a run and expand a node to inspect incoming values and attempts. Active selections refresh every two seconds while History is visible. Switching tabs keeps the selected run and expanded node. Starting a test or run switches to Execution results. History offers **Retry from failed node** for failed runs with an API-provided failedNode. It selects the returned run, keeps the original version and input, and identifies reused upstream outputs. Retry delivery resubmits the queued retry ID. The toolbar replaces Run with Cancel run when a worker run is dispatched or a reopened run is confirmed active. This sends cancellation immediately. History also offers inline confirmation for a selected active run. The builder fetches the selected run again after cancellation or a conflict. **Rerun** opens an inline form. Same input omits the override, while Edit input validates a replacement JSON object, including an explicit empty object. History selects and tracks the returned run. A delivery retry uses its existing ID.
@@ -32,11 +34,11 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-Production web build, typecheck, 46 web tests, lint and boundary checks passed. The local web preview on port 3035 used the local Podman API and worker. The browser showed two completed nodes during execution and then 14 successes and three skips in the 17-node order starter. The Podman web image is unchanged.
+Production web build, 49 web tests, lint, typecheck and boundary checks passed. A local production build on port 3036 used the local Podman API and worker. An order starter execution succeeded. History and Metrics selected the same run and loading the next page showed 27 runs with the selection preserved. The Podman web image still predates this integration.
 
 ## First next action
 
-Check a longer worker run and a failing workflow in the browser. Short attempts can finish between polls. Rebuild the Podman stack when requested.
+Check cancellation and retry on a longer failing worker run with the new hooks. Rebuild the Podman stack when requested.
 
 ## Refresh this file at the next stopping point
 

@@ -1,7 +1,6 @@
 "use server";
 
 import type {
-  ApiError,
   CancelWorkflowResponse,
   DispatchResponse,
   PlaygroundDraft,
@@ -13,8 +12,7 @@ import type {
   RunPage,
   SavedPlayground,
 } from "@workflow/contracts";
-import { headers } from "next/headers";
-import { authorization } from "../../lib/api/authorization";
+import { request } from "../../lib/api/client";
 import { rerunRequest } from "./rerun-input";
 import { readRunLogs } from "./run-logs";
 import { measureRun } from "./run-metrics";
@@ -29,46 +27,6 @@ function id(value: string) {
   )
     throw new Error("Invalid workflow identifier.");
   return value;
-}
-
-async function request<T>(
-  path: string,
-  method: "GET" | "POST" | "PUT" = "GET",
-  body?: unknown,
-): Promise<T | ApiError> {
-  const token = authorization((await headers()).get("authorization"));
-  try {
-    const response = await fetch(
-      new URL(
-        `/playground/${path}`,
-        process.env.API_URL ?? "http://127.0.0.1:3001",
-      ),
-      {
-        method,
-        redirect: "error",
-        cache: "no-store",
-        signal: AbortSignal.timeout(15000),
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: token } : {}),
-        },
-        body: JSON.stringify(body),
-      },
-    );
-    if (response.ok) return await response.json();
-    if (response.status >= 400 && response.status < 500) {
-      const { message } = await response.json();
-      if (typeof message === "string") return { error: message };
-    }
-  } catch {
-    // A lost mutation response does not mean the transaction was rolled back.
-  }
-  return {
-    error:
-      method === "GET"
-        ? "Could not load workflow data. Check the API connection."
-        : "Could not confirm the operation. Reopen the workflow before trying again.",
-  };
 }
 
 export async function listWorkflows() {

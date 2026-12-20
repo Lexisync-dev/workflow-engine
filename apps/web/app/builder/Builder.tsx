@@ -1,6 +1,5 @@
 "use client";
 import type {
-  ApiError,
   DispatchResponse,
   PlaygroundKind,
   PlaygroundVersion,
@@ -38,6 +37,8 @@ import {
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ThemeToggle } from "../../components/ThemeToggle";
+import { apiMessage } from "../../lib/api/query";
+import { useApiMutation } from "../../lib/api/useApi";
 import {
   cancelRun,
   executeWorkflow,
@@ -63,6 +64,7 @@ import {
 import { Inspector, Palette } from "./Nodes";
 import { nodeStatuses } from "./node-status";
 import { orderStarter } from "./order-starter";
+import { workflowKeys } from "./query-keys";
 import { type ExecutionView, Results } from "./Results";
 import { RunButton } from "./RunButton";
 import { useRun } from "./useRun";
@@ -145,6 +147,12 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
   const [pending, setPending] = useState<
     "save" | "publish" | "run" | "test" | "dispatch" | "cancel" | null
   >(null);
+  const save = useApiMutation(saveWorkflow, [workflowKeys.list]);
+  const publish = useApiMutation(publishWorkflow, [workflowKeys.list]);
+  const execute = useApiMutation(executeWorkflow);
+  const cancel = useApiMutation(cancelRun);
+  const preview = useApiMutation(testWorkflow);
+  const deliver = useApiMutation(retryDelivery);
   const busy = pending !== null;
   const [version, setVersion] = useState<PlaygroundVersion | undefined>(saved);
   const run = useRun(saved?.runId);
@@ -227,20 +235,16 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
     setPending(action);
     try {
       if (action === "save" || action === "publish") {
-        let response: PlaygroundVersion | ApiError;
+        let response: PlaygroundVersion;
         if (action === "publish") {
           if (!savedCurrent || version.published) return;
-          response = await publishWorkflow(version.id, version.revision);
+          response = await publish.mutateAsync([version.id, version.revision]);
         } else {
           if (savedCurrent || !name.trim()) return;
-          response = await saveWorkflow(
+          response = await save.mutateAsync([
             toDraft({ name, nodes, edges }),
             version && { id: version.id, revision: version.revision },
-          );
-        }
-        if ("error" in response) {
-          toast.error(response.error);
-          return;
+          ]);
         }
         setVersion(response);
         rename(response.name);
@@ -260,9 +264,8 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
       if (action === "cancel") {
         if (!version || !run.activeRunId) return;
         try {
-          const response = await cancelRun(version.id, run.activeRunId);
-          if ("error" in response) toast.error(response.error);
-          else toast.success("Run cancelled");
+          await cancel.mutateAsync([version.id, run.activeRunId]);
+          toast.success("Run cancelled");
         } finally {
           // The worker may have completed first. Reconcile with persisted state.
           run.refresh();
@@ -273,30 +276,32 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
       if (action === "test") {
         setMatchesCanvas(true);
         run.track(null);
-        const response = await testWorkflow(serialize({ name, nodes, edges }));
-        if ("error" in response) run.setError(response.error);
-        else run.setResult(response);
+        run.setResult(
+          await preview.mutateAsync([serialize({ name, nodes, edges })]),
+        );
         return;
       }
-      let response: DispatchResponse | ApiError;
+      let response: DispatchResponse;
       if (action === "dispatch") {
         if (!run.runId) return;
-        response = await retryDelivery(run.runId);
+        response = await deliver.mutateAsync([run.runId]);
       } else {
         if (!canRun) return;
-        response = await executeWorkflow(version.versionId);
-      }
-      if ("error" in response) {
-        toast.error(response.error);
-        return;
+        response = await execute.mutateAsync([version.versionId]);
       }
       if (action === "run") setMatchesCanvas(true);
       run.track(response.runId, !response.dispatched);
       refreshHistory((n) => n + 1);
-    } catch {
-      toast.error(
-        "Could not confirm the request. Reopen the workflow to check its status.",
-      );
+    } catch (error) {
+      if (action === "test")
+        run.setError(apiMessage(error, "Could not test the workflow."));
+      else
+        toast.error(
+          apiMessage(
+            error,
+            "Could not confirm the request. Reopen the workflow to check its status.",
+          ),
+        );
     } finally {
       setPending(null);
     }
