@@ -11,6 +11,7 @@ export interface HealthResponse {
 export type { AnnotationColor, CanvasAnnotation } from "@workflow/types";
 export * from "./common/error";
 export * from "./common/pagination";
+export * from "./credentials";
 export * from "./executions/cancel-workflow";
 export * from "./executions/execute-workflow";
 export * from "./executions/execution-response";

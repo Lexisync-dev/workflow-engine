@@ -4,7 +4,7 @@ Baseline `e0f3215`. See [component diagrams](architecture/README.md), [execution
 
 ## Ownership and dependency direction
 
-The 19 workspaces comprise 3 apps, 15 shared packages and [integration tests](../tests/integration). All 11 packages from the original restructuring plan exist. Orchestration, logging, observability and expressions were added separately.
+The 20 workspaces comprise 3 apps, 16 shared packages and [integration tests](../tests/integration). All 11 packages from the original restructuring plan exist. Orchestration, logging, observability, expressions and credentials were added separately.
 
 | Owner                                                                                           | Boundary and starting point                                                                                                                                                      |
 | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -15,6 +15,7 @@ The 19 workspaces comprise 3 apps, 15 shared packages and [integration tests](..
 | [graph](../packages/graph/src) and [fsm](../packages/fsm/src)                                   | Directed graph validation, traversal, ordering and readiness. Pure run and attempt transition rules and timestamps.                                                              |
 | [engine](../packages/engine/src)                                                                | Execution plan, input routing, scheduler, checkpoint restore, ephemeral engine and store-backed runtime. Independent of Nest, Redis and TypeORM.                                 |
 | [orchestrator](../packages/orchestrator/src)                                                    | Binds the engine to the execution store, adds deadlines, abort signals, spans, lease renewal and duplicate-delivery handling.                                                    |
+| [credentials](../packages/credentials/README.md)                                                | Server-only encrypted storage, workspace metadata, rotation and leased node resolution.                                                                                          |
 | [database](../packages/database/src)                                                            | PostgreSQL options, migrations, entities, repositories, row locks, checkpoints and execution persistence.                                                                        |
 | [queue](../packages/queue/src) and [config](../packages/config/src)                             | Producer, job format and Redis connection. Server environment, access validation, execution mode and limits.                                                                     |
 | [node-definitions](../packages/node-definitions/src) and [nodes](../packages/nodes/src)         | Browser-compatible metadata, defaults, property controls, ports and validation. Server handlers and independent preview, retry and replay allowlists.                            |
@@ -75,7 +76,7 @@ Absent mode means fixed. Expression mode accepts `{{ $json.items[0].price }}`, `
 
 ## PostgreSQL schema
 
-[Options](../packages/database/src/options.ts) explicitly register 8 [migrations](../packages/database/src/migrations) and 10 [entities](../packages/database/src/entities). The live catalog has 11 application tables plus TypeORM's `migrations` and `typeorm_metadata`. The SQL-only checkpoint table has no entity. API startup runs migrations. Synchronization is disabled. Migration order is initial workflows, graph conversion, transitions, leases, playground, retries, reruns and canvas annotations. The last is `CanvasAnnotations1797500000000`. No expression migration was needed.
+[Options](../packages/database/src/options.ts) explicitly register 9 [migrations](../packages/database/src/migrations) and 11 [entities](../packages/database/src/entities). The migrated catalog has 12 application tables plus TypeORM's `migrations` and `typeorm_metadata`. The SQL-only checkpoint table has no entity. API startup runs migrations. Synchronization is disabled. Migration order is initial workflows, graph conversion, transitions, leases, playground, retries, reruns, canvas annotations and credentials. The last is `Credentials1797510000000`. No expression migration was needed.
 
 | Table                    | Columns and constraints to preserve                                                                                                                                                                                                                                                                            |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -95,27 +96,31 @@ Database triggers guard published graph writes. Additional indexes cover incomin
 
 ## HTTP contracts
 
-The local OpenAPI document lists 15 paths and 17 method/path combinations. Nest [workflow](../apps/api/src/modules/workflows/workflows.controller.ts), [execution](../apps/api/src/modules/executions/executions.controller.ts) and [preview](../apps/api/src/modules/executions/playground.controller.ts) controllers define the routes. Use [shared contracts](../packages/contracts/src) with the actual DTO and service validation. IDs in playground route parameters are UUIDs. Success is normally 200 for GET/PUT and 201 for POST except cancel (200).
+The local OpenAPI document lists 18 paths and 21 method/path combinations. Nest [workflow](../apps/api/src/modules/workflows/workflows.controller.ts), [execution](../apps/api/src/modules/executions/executions.controller.ts) and [preview](../apps/api/src/modules/executions/playground.controller.ts) controllers define the routes. Use [shared contracts](../packages/contracts/src) with the actual DTO and service validation. IDs in playground route parameters are UUIDs. Success is normally 200 for GET/PUT and 201 for POST except cancel and credential revocation (200).
 
-| Method and path                                   | Request and success result                                                                       |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| GET /health                                       | Public. Returns `{status:"ok"}` or 503 on DB failure.                                            |
-| GET /api/v1/nodes                                 | Serializable definition list without executable validation functions.                            |
-| GET /api/v1/nodes/:type                           | One definition by kind or 404.                                                                   |
-| GET /playground/workflows                         | Array of `{id,name}`.                                                                            |
-| POST /playground/workflows                        | Draft → version metadata.                                                                        |
-| GET /playground/workflows/:id                     | Saved draft/graph with annotations, metadata and nullable latest run ID for the loaded version.  |
-| PUT /playground/workflows/:id                     | Draft plus positive integer revision → version metadata.                                         |
-| POST /playground/workflows/:id/publish            | `{revision}` → published metadata.                                                               |
-| POST /playground/execute                          | Graph → temporary PlaygroundResult including executionId.                                        |
-| POST /playground/versions/:id/runs                | Published version → DispatchResponse.                                                            |
-| GET /playground/runs/:id                          | Latest PlaygroundResult including executionId for a persisted run.                               |
-| POST /playground/runs/:id/dispatch                | Retry delivery → DispatchResponse.                                                               |
-| GET /playground/workflows/:id/runs                | Optional `before` UUID cursor → `{runs,next}`, 20 per page, newest first by queued time then ID. |
-| GET /playground/workflows/:id/runs/:runId         | RunDetail including node inputs and attempts.                                                    |
-| POST /playground/workflows/:id/runs/:runId/cancel | → `{runId,status:"cancelled"}`.                                                                  |
-| POST /playground/workflows/:id/runs/:runId/retry  | Failed-node retry → DispatchResponse.                                                            |
-| POST /playground/workflows/:id/runs/:runId/rerun  | Empty object or `{input: JSON object}` → DispatchResponse.                                       |
+| Method and path                                   | Request and success result                                                                                      |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| GET /health                                       | Public. Returns `{status:"ok"}` or 503 on DB failure.                                                           |
+| GET /api/v1/nodes                                 | Serializable definition list without executable validation functions.                                           |
+| GET /api/v1/nodes/:type                           | One definition by kind or 404.                                                                                  |
+| GET /playground/credentials                       | Workspace metadata and key configuration status. See [credential contracts](../apps/api/README.md#credentials). |
+| POST /playground/credentials                      | Name, kind and write-only secret → metadata.                                                                    |
+| PUT /playground/credentials/:id                   | Revision and replacement secret → metadata.                                                                     |
+| POST /playground/credentials/:id/revoke           | Revision → revoked metadata.                                                                                    |
+| GET /playground/workflows                         | Array of `{id,name}`.                                                                                           |
+| POST /playground/workflows                        | Draft → version metadata.                                                                                       |
+| GET /playground/workflows/:id                     | Saved draft/graph with annotations, metadata and nullable latest run ID for the loaded version.                 |
+| PUT /playground/workflows/:id                     | Draft plus positive integer revision → version metadata.                                                        |
+| POST /playground/workflows/:id/publish            | `{revision}` → published metadata.                                                                              |
+| POST /playground/execute                          | Graph → temporary PlaygroundResult including executionId.                                                       |
+| POST /playground/versions/:id/runs                | Published version → DispatchResponse.                                                                           |
+| GET /playground/runs/:id                          | Latest PlaygroundResult including executionId for a persisted run.                                              |
+| POST /playground/runs/:id/dispatch                | Retry delivery → DispatchResponse.                                                                              |
+| GET /playground/workflows/:id/runs                | Optional `before` UUID cursor → `{runs,next}`, 20 per page, newest first by queued time then ID.                |
+| GET /playground/workflows/:id/runs/:runId         | RunDetail including node inputs and attempts.                                                                   |
+| POST /playground/workflows/:id/runs/:runId/cancel | → `{runId,status:"cancelled"}`.                                                                                 |
+| POST /playground/workflows/:id/runs/:runId/retry  | Failed-node retry → DispatchResponse.                                                                           |
+| POST /playground/workflows/:id/runs/:runId/rerun  | Empty object or `{input: JSON object}` → DispatchResponse.                                                      |
 
 - Graph = nodes `{id,kind,config}` and edges `{source,target,sourcePort}`. Draft adds name and per-node label, x and y. Name and label up to 120 characters, nonblank name, coordinates within ±10,000,000. Version metadata includes id, name, revision, versionId, versionNo and published.
 - DispatchResponse = `{runId,dispatched}`. False means delivery uncertain after persistence. Poll or redispatch that ID. PlaygroundResult contains status, durationMs, events, attempts, output and errorMessage. Events are destination statuses. The [mapper](../apps/api/src/modules/executions/execution.mapper.ts) selects the latest attempt per node.

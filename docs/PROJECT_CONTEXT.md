@@ -31,6 +31,8 @@ Rootless Linux Podman uses the user systemd socket and Compose provider through 
 
 ## Local entry points
 
+- [Credentials](http://localhost:3000/credentials) lists workspace metadata. Follow [key setup and rotation](../packages/credentials/README.md) before trying synthetic writes. For vault changes run `bun run --cwd packages/credentials test` and the credential integration test against isolated PostgreSQL. Verify the management UI with storage disabled and enabled.
+
 - [Workflow builder](http://localhost:3000/builder) supports server drafts, publication, temporary previews and worker runs. Use the folder menu to open workflows and the **History** tab next to **Execution results** to inspect node inputs and outputs across published versions. Browse the [UI kit](http://localhost:3000/design-system) separately.
 - [Health](http://localhost:3001/health) checks PostgreSQL connectivity. It cannot prove Redis dispatch, worker processing or telemetry delivery. [Swagger](http://localhost:3001/docs) and [OpenAPI](http://localhost:3001/docs/openapi.json) are local only. Generate ignored Compodoc output with `bun run --cwd apps/api docs`.
 - [Grafana](http://localhost:3002) is a loopback viewer in local mode. PostgreSQL defaults to host 5433 and Redis to 6379. Internal hosts and ports differ. Inspect [Compose](../compose.yaml) for overrides and networks.

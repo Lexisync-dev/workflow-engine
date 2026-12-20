@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { databaseOptions } from "@workflow/database";
+import { CredentialsModule } from "./modules/credentials/credentials.module";
 import { ExecutionsModule } from "./modules/executions/executions.module";
 import { HealthController } from "./modules/health/health.controller";
 
@@ -15,6 +16,7 @@ import { WorkflowsModule } from "./modules/workflows/workflows.module";
       }),
     }),
     NodesModule,
+    CredentialsModule,
     WorkflowsModule,
 
     ExecutionsModule,

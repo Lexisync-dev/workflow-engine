@@ -1,4 +1,5 @@
 import { postgresConfig } from "@workflow/config";
+import { CredentialEntity } from "./entities/credential.entity";
 import { NodeAttemptEntity } from "./entities/node-attempt.entity";
 import { WorkflowRunTransitionEntity } from "./entities/run-transition.entity";
 import { UserEntity } from "./entities/user.entity";
@@ -9,7 +10,6 @@ import { WorkflowRunEntity } from "./entities/workflow-run.entity";
 import { WorkflowVersionEntity } from "./entities/workflow-version.entity";
 import { WorkspaceEntity } from "./entities/workspace.entity";
 import { WorkspaceMemberEntity } from "./entities/workspace-member.entity";
-
 import { InitialWorkflows1797434000000 } from "./migrations/1797434000000-initial-workflows";
 import { WorkflowGraph1797438000000 } from "./migrations/1797438000000-workflow-graph";
 import { RunTransitions1797456000000 } from "./migrations/1797456000000-run-transitions";
@@ -17,8 +17,8 @@ import { WorkerLeases1797460000000 } from "./migrations/1797460000000-worker-lea
 import { Playground1797470000000 } from "./migrations/1797470000000-playground";
 import { RunRetries1797480000000 } from "./migrations/1797480000000-run-retries";
 import { RunReruns1797490000000 } from "./migrations/1797490000000-run-reruns";
-
 import { CanvasAnnotations1797500000000 } from "./migrations/1797500000000-canvas-annotations";
+import { Credentials1797510000000 } from "./migrations/1797510000000-credentials";
 export function databaseOptions() {
   return {
     ...postgresConfig(),
@@ -29,6 +29,7 @@ export function databaseOptions() {
     entities: [
       UserEntity,
       WorkspaceEntity,
+      CredentialEntity,
       WorkspaceMemberEntity,
       WorkflowEntity,
       WorkflowVersionEntity,
@@ -48,6 +49,7 @@ export function databaseOptions() {
       RunRetries1797480000000,
       RunReruns1797490000000,
       CanvasAnnotations1797500000000,
+      Credentials1797510000000,
     ],
     migrationsRun: true,
   };

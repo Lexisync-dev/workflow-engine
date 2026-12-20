@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-20 on top of `0f48890`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-20 on top of `fb31d88`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Workspace credentials · 2026-12-20
+
+The [credentials page](../apps/web/app/credentials/page.tsx) manages API keys and bearer tokens through [metadata-only responses](../apps/api/README.md#credentials). The [vault](../packages/credentials/README.md) provides encrypted storage, revision checks, irreversible revocation, key rotation and a worker resolver. [Integration tests](../tests/integration/credentials.test.ts) exercise the resolver with a synthetic leased node. No registered node consumes credentials yet.
 
 ## Drag-and-drop field mapping · 2026-12-20
 
@@ -105,7 +109,7 @@ The builder shows pending, running, succeeded, failed, skipped and cancelled sta
 - Cancellation closes durable state and discards late outputs. It cannot forcibly stop a non-cooperative handler or reverse an external side effect. Preview rollback only affects database work in its transaction.
 - Older workflows without the playground flag are excluded from the library. Historical prompt nodes have no current built-in executor. There is no public workflow archive/delete endpoint or general import/export UI.
 - A workspace schema exists, but the application has no user sign-up, interactive account sessions, enforced member roles or per-tenant telemetry authorization. Production access still shares one workspace. Browser drafts can survive page reloads and sign-in changes.
-- No credential vault, arbitrary outbound HTTP action, webhook/cron trigger, AI provider, durable wait/resume or cyclic graph execution is registered. Published versions do not pin executor implementation versions.
+- No arbitrary outbound HTTP action, webhook/cron trigger, AI provider, durable wait/resume or cyclic graph execution is registered. Published versions do not pin executor implementation versions.
 - Telemetry is asynchronous, filtered, bounded and expiring. Empty logs or traces can reflect retention or collection timing. Distinguish missing data from store errors. Durable history comes from PostgreSQL.
 
 ## Verification evidence

@@ -33,7 +33,8 @@
     "typeorm": "^1.1.4",
     "@workflow/orchestrator": "workspace:*",
     "@workflow/logger": "workspace:*",
-    "@workflow/observability": "workspace:*"
+    "@workflow/observability": "workspace:*",
+    "@workflow/credentials": "workspace:*"
   },
   "devDependencies": {
     "@compodoc/compodoc": "^2.0.0",

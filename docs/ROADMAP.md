@@ -1,6 +1,6 @@
 # Development roadmap
 
-Baseline `0f48890`. The original restructuring and initial expressions package are merged. See [progress](PROGRESS.md) for existing functionality and [decisions](DECISIONS.md) for constraints. This is a prioritized proposal, not an instruction to build every package or start a deployment. No next implementation has been assigned. Follow the next user request first.
+Baseline `fb31d88`. The original restructuring and initial expressions package are merged. See [progress](PROGRESS.md) for existing functionality and [decisions](DECISIONS.md) for constraints. This is a prioritized proposal, not an instruction to build every package or start a deployment. No next implementation has been assigned. Follow the next user request first.
 
 ## 1. Evaluate further expression editing needs
 
@@ -10,9 +10,9 @@ Quoted delimiters, reference insertion, live previews, field autocomplete and ma
 
 ## 2. Make external integrations possible
 
-This was the next proposed platform milestone after expressions. Package names below are candidates, not existing imports.
+[Credential management](../packages/credentials/README.md) is implemented. The first external action still needs a handler and builder controls.
 
-1. **Credentials.** Define the workflow-to-credential reference and authorization policy first. Design server-only `@workflow/credentials` with encrypted storage, key rotation, workspace scope, redacted responses and controlled worker resolution. Keep raw secrets out of node config, browser storage, logs, traces and history. Test denied scope, revoked credentials and rotation. Do not expose shared integrations to multiple tenants before access isolation.
+1. **Connect the first credential-aware node.** Add a metadata-only picker and a static credential ID in the node contract. Check workspace, kind and revocation during validation and publication. Wire the leased resolver only to the trusted handler. Bind use to approved destinations and test that reflected values cannot enter outputs, histories or telemetry.
 2. **HTTP actions.** Establish an outbound request policy, timeout and abort propagation, destination restrictions, response size bounds, payload redaction and idempotency rules. Extract `@workflow/http-client` when shared use warrants it. Implement the HTTP Request definition and handler through [the node checklist](development/README.md#adding-a-node). Use local fixture servers. Explicitly decide preview, manual retry and crash replay behavior.
 3. **Versioning.** Before changing existing node behavior incompatibly, persist a node implementation version and resolve old handlers. Add migration and replay fixtures. Provide a migration path for existing published graphs.
 

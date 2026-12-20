@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-20.** Field mapping is implemented in the working tree on `expression-field-mapping`, based on `main` at `0f48890`. The local Podman stack still runs the base revision.
+**Snapshot taken 2026-12-20.** Credential implementation on `workflow-credentials` from `main` at `fb31d88`. No running stack was replaced and no real key was provisioned.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Credential storage and rotation](../packages/credentials/README.md), [migration](../packages/database/src/migrations/1797510000000-credentials.ts), [management API](../apps/api/README.md#credentials) and [web UI](../apps/web/app/credentials) are implemented. A synthetic leased node exercises the resolver. No production handler consumes credentials. The setup is optional for existing workflows.
 
 [Field mapping](../apps/web/app/builder/field-mapping.ts) and the [mapper UI](../apps/web/app/builder/FieldMapper.tsx) use recorded outputs and the same shared path rules as autocomplete. Mapping changes the expression in one undoable edit. No API or database changes.
 
@@ -60,11 +62,13 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 29 Turbo test tasks passed with disposable PostgreSQL and Redis, including 134 web tests and 38 integration tests. All 19 typecheck tasks passed (18 cached on the final pass). Production web build, lint and boundary checks passed. The local development builder returned HTTP 200. The [mapping tests](../apps/web/tests/field-mapping.test.mjs) cover transfer markers, stale drops, nested paths, rendered controls, previews, serialization and undo. Browser automation was unavailable, so native drag gestures remain unverified.
+All 31 Turbo test tasks passed with isolated PostgreSQL and Redis, including 135 web and 39 integration tests. All 20 typecheck tasks (16 cached) and 21 build tasks (18 cached) passed. Frozen install, quiet Compose config and workspace boundary checks passed.
+
+The migration script passed against disposable PostgreSQL. A temporary API exposed 18 OpenAPI paths and 21 operations. The rotation CLI re-encrypted one synthetic record. Headless Chrome loaded the production web build at /credentials with that record's metadata and no secret in the DOM. Browser interaction with the edit and revoke dialogs and rebuilt service images remains unverified.
 
 ## First next action
 
-Follow the [order starter example](../packages/expressions/README.md#map-fields-from-previous-outputs) and verify a pointer drop, keyboard insertion and undo in the inspector. Repeat with History and a nested output. Rebuild Podman when requested.
+Use [local setup](../packages/credentials/README.md#enable-storage) in a disposable environment and check adding, replacing and revoking a synthetic key in the browser, including a stale revision in another tab. For the next feature define the HTTP Request destination policy before giving a handler access to the resolver. See [roadmap](ROADMAP.md).
 
 ## Refresh this file at the next stopping point
 

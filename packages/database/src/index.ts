@@ -1,5 +1,6 @@
 export * from "./adapters/retry-outputs";
 export * from "./adapters/typeorm-execution-store";
+export * from "./entities/credential.entity";
 export * from "./entities/node-attempt.entity";
 export * from "./entities/run-transition.entity";
 export * from "./entities/user.entity";
@@ -18,6 +19,7 @@ export * from "./migrations/1797470000000-playground";
 export * from "./migrations/1797480000000-run-retries";
 export * from "./migrations/1797490000000-run-reruns";
 export * from "./migrations/1797500000000-canvas-annotations";
+export * from "./migrations/1797510000000-credentials";
 export * from "./options";
 export * from "./repositories/execution.repository";
 export * from "./repositories/version.repository";

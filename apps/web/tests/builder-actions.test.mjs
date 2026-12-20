@@ -400,3 +400,42 @@ test("Axios does not expose upstream failures or carry credentials into another 
     globalThis.fetch = original;
   }
 });
+
+test("credential actions restrict paths and keep provider error details server-side", async () => {
+  const { listCredentials, saveCredential, revokeCredential } = await import(
+    "../app/credentials/actions"
+  );
+  const original = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (input, options) => {
+    const [url, init] = await requestParts(input, options);
+    calls.push([init.method, url.pathname]);
+    if (init.method === "PUT")
+      return Response.json({ message: "internal fixture" }, { status: 500 });
+    return Response.json({});
+  };
+  try {
+    await listCredentials();
+    await saveCredential(null, {
+      name: "Example",
+      kind: "apiKey",
+      secret: "fixture",
+    });
+    const result = await saveCredential(workflowId, {
+      revision: 1,
+      secret: "fixture",
+    });
+    expect(result.error).not.toContain("fixture");
+    await revokeCredential(workflowId, 2);
+    await saveCredential("../workflows", {});
+    await revokeCredential("../workflows", 2);
+    expect(calls).toEqual([
+      ["GET", "/playground/credentials"],
+      ["POST", "/playground/credentials"],
+      ["PUT", `/playground/credentials/${workflowId}`],
+      ["POST", `/playground/credentials/${workflowId}/revoke`],
+    ]);
+  } finally {
+    globalThis.fetch = original;
+  }
+});

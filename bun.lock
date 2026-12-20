@@ -21,6 +21,7 @@
         "@nestjs/typeorm": "^12.0.3",
         "@workflow/config": "workspace:*",
         "@workflow/contracts": "workspace:*",
+        "@workflow/credentials": "workspace:*",
         "@workflow/database": "workspace:*",
         "@workflow/engine": "workspace:*",
         "@workflow/fsm": "workspace:*",
@@ -106,6 +107,18 @@
         "@workflow/node-definitions": "workspace:*",
         "@workflow/types": "workspace:*",
         "zod": "4",
+      },
+    },
+    "packages/credentials": {
+      "name": "@workflow/credentials",
+      "dependencies": {
+        "@workflow/contracts": "workspace:*",
+        "@workflow/database": "workspace:*",
+        "typeorm": "^1.1.4",
+      },
+      "devDependencies": {
+        "@types/bun": "^1",
+        "@types/node": "^24",
       },
     },
     "packages/database": {
@@ -265,6 +278,7 @@
         "@types/node": "^24",
         "@workflow/api": "workspace:*",
         "@workflow/contracts": "workspace:*",
+        "@workflow/credentials": "workspace:*",
         "@workflow/database": "workspace:*",
         "@workflow/engine": "workspace:*",
         "@workflow/fsm": "workspace:*",
@@ -742,6 +756,8 @@
     "@workflow/config": ["@workflow/config@workspace:packages/config"],
 
     "@workflow/contracts": ["@workflow/contracts@workspace:packages/contracts"],
+
+    "@workflow/credentials": ["@workflow/credentials@workspace:packages/credentials"],
 
     "@workflow/database": ["@workflow/database@workspace:packages/database"],
 
