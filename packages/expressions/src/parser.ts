@@ -111,6 +111,8 @@ export function editingReference(source: string, caret: number) {
     const end = closingDelimiter(source, start + 2);
     if (end < 0 || caret <= end)
       return {
+        start,
+        end: end < 0 ? source.length : end + 2,
         prefix: source.slice(start + 2, caret).trimStart(),
         closed: end >= 0,
       };

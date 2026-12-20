@@ -7,7 +7,11 @@ import {
   validateExpression,
 } from "./parser";
 
-export { ExpressionError, validateExpression } from "./parser";
+export {
+  ExpressionError,
+  editingReference,
+  validateExpression,
+} from "./parser";
 
 export interface ExpressionContext {
   json: Json;
@@ -127,6 +131,27 @@ export function completeFields(
   if (suffix.includes("}}") && suffix.includes("{{")) return [];
   const end = caret + suffix.length;
   if (!parent || /\s$/.test(parent)) return [];
+  const result: FieldCompletion[] = [];
+  const close = !closed && end === source.length;
+  for (const field of expressionFields(parent, context, ancestors, filter)) {
+    if (
+      source.length - (end - start) + field.insert.length + (close ? 3 : 0) >
+      4096
+    )
+      continue;
+    result.push({ ...field, start, end, close });
+    if (result.length === 40) break;
+  }
+  return result;
+}
+
+// Iterate lazily so the field mapper can page large outputs without exposing values.
+export function* expressionFields(
+  parent: string,
+  context: ExpressionContext,
+  ancestors: readonly string[],
+  filter = "",
+): Generator<Pick<FieldCompletion, "key" | "type" | "insert">> {
   try {
     const parts = parseExpression(`{{${parent}}}`);
     const ref = parts[0];
@@ -137,22 +162,15 @@ export function completeFields(
       ref.path.length >= 32 ||
       (ref.nodeId && !ancestors.includes(ref.nodeId))
     )
-      return [];
+      return;
     const target = resolve(ref, context);
-    if (target === null || typeof target !== "object") return [];
-    const result: FieldCompletion[] = [];
+    if (target === null || typeof target !== "object") return;
     for (const key of Object.keys(target)) {
       if (!key.toLowerCase().startsWith(filter)) continue;
       const insert = fieldToken(key, Array.isArray(target));
       if (!insert) continue;
       const descriptor = Object.getOwnPropertyDescriptor(target, key);
       if (!descriptor || !("value" in descriptor)) continue;
-      const close = !closed && end === source.length;
-      if (
-        source.length - (end - start) + insert.length + (close ? 3 : 0) >
-        4096
-      )
-        continue;
       try {
         validateExpression(`{{${parent}${insert}}}`, ancestors);
       } catch (error) {
@@ -162,12 +180,10 @@ export function completeFields(
       const value = descriptor.value;
       const type =
         value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
-      result.push({ key, type, insert, start, end, close });
-      if (result.length === 40) break;
+      yield { key, type, insert };
     }
-    return result;
   } catch (error) {
-    if (error instanceof ExpressionError) return [];
+    if (error instanceof ExpressionError) return;
     throw error;
   }
 }

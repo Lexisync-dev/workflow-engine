@@ -17,6 +17,14 @@ Choose Expression on Set field, Math or Condition. Use Insert reference to inser
 
 Quoted keys may contain delimiters. For example, `{{ $json["a}}b"] }}` reads the key `a}}b`. Single and double quotes are supported. Backslash escapes are outside the grammar.
 
+## Map fields from previous outputs
+
+Run **Test**, or choose **Use for previews** on a finished run in **History**. Select a downstream Set field, Math or Condition node and choose Expression mode. Open **Map fields**, select an upstream node and filter its fields. Use the arrow next to an object or array to explore children. Filtering applies to the current level.
+
+Drag a field onto **Value**, click it, or focus it and press Enter. A selection or caret inside a reference replaces that reference. A caret in literal text inserts at that position. With no selection history, a single reference is replaced and a mixed template is extended. Select the entire value to replace a template. Use the builder’s Undo button to revert a mapping.
+
+For example, in the order starter, run Test and select Subtotal. Choose New order in Map fields and drag quantity onto Value. The expression becomes `{{ $node['order'].json.quantity }}`. It resolves against each execution’s output. Only the reference is saved. The preview snapshot remains in memory.
+
 ## Field autocomplete
 
 Choose **Expression** in the inspector. Type `{{ $json.` or use **Insert reference** to see available fields. Type more characters to filter the first 40 matches. Use the arrow keys to navigate, Enter or Tab to accept, Escape to close and Ctrl+Space to reopen. Click a field to insert it directly.

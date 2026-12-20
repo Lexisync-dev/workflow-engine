@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-20 on top of `8f2065b`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-20 on top of `0f48890`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Drag-and-drop field mapping · 2026-12-20
+
+[Map fields](../apps/web/app/builder/FieldMapper.tsx) browses connected upstream outputs from Test or History. Filter fields, navigate nested objects and array indexes, and drag or activate a field to map it into the expression editor. [Usage and insertion behavior](../packages/expressions/README.md#map-fields-from-previous-outputs).
 
 ## Expression field autocomplete · 2026-12-20
 

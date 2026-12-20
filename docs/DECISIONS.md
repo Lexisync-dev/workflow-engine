@@ -73,3 +73,7 @@ Editing a graph clears execution badges. Preserve the last test and one explicit
 ## Derive field completions from the selected preview · 2026-12-20
 
 Reuse the preview source and ancestor list so suggestions reflect the same data as evaluation. The expressions package resolves the parent path, inspects own data properties and validates candidate paths. The browser handles caret placement and keyboard interaction. Suggestions contain keys and types without payload values. No schema inference service or persistent field index is required.
+
+## Map recorded fields as references · 2026-12-20
+
+Use the same field iterator for mapping and autocomplete. The mapper pages one level at a time and offers only connected nodes with a recorded single output. A drag transfers an opaque marker. The active editor holds the path and checks the snapshot identity before inserting. This keeps output data out of drag payloads and allows future runs to resolve their own values.

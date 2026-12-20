@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-20.** Field autocomplete was implemented on `expression-field-autocomplete`, based on `main` at `8f2065b`. The running local Podman stack still uses the base revision.
+**Snapshot taken 2026-12-20.** Field mapping is implemented in the working tree on `expression-field-mapping`, based on `main` at `0f48890`. The local Podman stack still runs the base revision.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Field mapping](../apps/web/app/builder/field-mapping.ts) and the [mapper UI](../apps/web/app/builder/FieldMapper.tsx) use recorded outputs and the same shared path rules as autocomplete. Mapping changes the expression in one undoable edit. No API or database changes.
 
 [ExpressionField](../apps/web/app/builder/ExpressionField.tsx) supports field autocomplete with keyboard navigation. [Shared completions](../packages/expressions/src/index.ts) use the same data source and upstream restrictions as live previews. The list shows up to 40 matching keys and types. See [usage](../packages/expressions/README.md#field-autocomplete). No API or database changes.
 
@@ -58,11 +60,11 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 137 web and expressions tests passed directly. All 29 Turbo test tasks passed with isolated PostgreSQL and Redis, including 38 integration tests. The production build and all 19 typecheck tasks passed (18 cached on the final run). Browser checks with the order starter confirmed sample completion, temporary test output suggestions, arrow navigation, Enter, Tab, Escape, Ctrl+Space, live result updates and undo. Historical output selection and sample overrides were covered by fixtures.
+All 29 Turbo test tasks passed with disposable PostgreSQL and Redis, including 134 web tests and 38 integration tests. All 19 typecheck tasks passed (18 cached on the final pass). Production web build, lint and boundary checks passed. The local development builder returned HTTP 200. The [mapping tests](../apps/web/tests/field-mapping.test.mjs) cover transfer markers, stale drops, nested paths, rendered controls, previews, serialization and undo. Browser automation was unavailable, so native drag gestures remain unverified.
 
 ## First next action
 
-When requested, rebuild Podman and verify the menu against a saved run through History → Use for previews. Check the sample override and a nested field with a quoted key.
+Follow the [order starter example](../packages/expressions/README.md#map-fields-from-previous-outputs) and verify a pointer drop, keyboard insertion and undo in the inspector. Repeat with History and a nested output. Rebuild Podman when requested.
 
 ## Refresh this file at the next stopping point
 
