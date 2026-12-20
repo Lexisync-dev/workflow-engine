@@ -11,6 +11,12 @@ A browser-compatible expression parser, validator and evaluator for workflow val
 
 Node references store the node ID. For a trigger with ID `order`, use `{{ $node['order'].json.total }}` to get the original 8 downstream of Math.
 
+## Builder inspector
+
+Choose Expression on Set field, Math or Condition. Use Insert reference to insert at the cursor or replace a selection. For current input and upstream references, type a field path before the closing braces. Connected upstream nodes can still be skipped at runtime.
+
+Quoted keys may contain delimiters. For example, `{{ $json["a}}b"] }}` reads the key `a}}b`. Single and double quotes are supported. Backslash escapes are outside the grammar.
+
 ## Supported expressions
 
 | Value                                     | Result                                                  |

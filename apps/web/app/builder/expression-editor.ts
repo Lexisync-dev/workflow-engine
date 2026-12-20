@@ -1,0 +1,39 @@
+import { expressionSuggestions } from "@workflow/expressions";
+import { DirectedGraph, GraphError } from "@workflow/graph";
+import type { Draft } from "./graph";
+
+export function referenceOptions(
+  id: string,
+  { nodes, edges }: Pick<Draft, "nodes" | "edges">,
+) {
+  const labels = new Map(nodes.map((n) => [n.id, n.data.label]));
+  try {
+    const graph = new DirectedGraph(
+      [...labels.keys()],
+      edges.map(({ source, target, sourceHandle }) => ({
+        source,
+        target,
+        sourcePort: sourceHandle ?? "out",
+      })),
+    );
+    return expressionSuggestions(
+      graph.ancestors(id).map((id) => ({ id, label: labels.get(id) ?? id })),
+    );
+  } catch (error) {
+    if (!(error instanceof GraphError)) throw error;
+    return expressionSuggestions([]);
+  }
+}
+
+export function insertReference(
+  value: string,
+  reference: string,
+  start = value.length,
+  end = start,
+) {
+  const text = value.slice(0, start) + reference + value.slice(end);
+  // Leave the caret ready for a field path after an object reference.
+  const caret =
+    start + reference.length - (reference.endsWith(".id }}") ? 0 : 3);
+  return { text, caret };
+}

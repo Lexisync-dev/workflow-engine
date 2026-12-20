@@ -1,0 +1,56 @@
+import { expect, test } from "bun:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+  insertReference,
+  referenceOptions,
+} from "../app/builder/expression-editor";
+import { tile } from "../app/builder/graph";
+import { Inspector } from "../app/builder/Nodes";
+
+test("reference menu includes only connected upstream nodes with stable IDs", () => {
+  const nodes = ["a", "b", "c", "d", "other"].map((id) =>
+    tile("set", id, 0, 0, "Same label"),
+  );
+  const edges = [
+    { source: "a", target: "b" },
+    { source: "b", target: "c" },
+    { source: "c", target: "d" },
+  ];
+  const options = referenceOptions("c", { nodes, edges });
+  expect(options.map((o) => o.value)).toEqual([
+    "{{ $json }}",
+    "{{ $execution.id }}",
+    "{{ $node['b'].json }}",
+    "{{ $node['a'].json }}",
+  ]);
+  expect(
+    referenceOptions("c", {
+      nodes,
+      edges: [...edges, { source: "missing", target: "c" }],
+    }),
+  ).toEqual(options.slice(0, 2));
+});
+
+test("insert preserves surrounding text, replaces selection and positions the caret for paths", () => {
+  const result = insertReference("Cost: OLD USD", "{{ $json }}", 6, 9);
+  expect(result.text).toBe("Cost: {{ $json }} USD");
+  expect(result.text.slice(0, result.caret)).toBe("Cost: {{ $json");
+  const node = insertReference("A B", "{{ $node['a'].json }}", 2);
+  expect(node.text.slice(node.caret)).toBe(" }}B");
+  const run = insertReference("Run ", "{{ $execution.id }}");
+  expect(run.text).toBe("Run {{ $execution.id }}");
+  expect(run.caret).toBe(run.text.length);
+});
+
+test("only opted-in fields get a multiline expression editor and reference menu", () => {
+  for (const kind of ["set", "math", "condition"]) {
+    const node = tile(kind, "test", 0, 0);
+    const render = () =>
+      renderToStaticMarkup(createElement(Inspector, { node }));
+    expect(render()).not.toContain("Insert reference");
+    node.data.config.valueMode = "expression";
+    expect(render()).toContain("Insert reference");
+    expect(render()).toContain("<textarea");
+  }
+});

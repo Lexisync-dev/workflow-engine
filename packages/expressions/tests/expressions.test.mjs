@@ -79,3 +79,23 @@ test("suggestions use stable node IDs and validate against connected ancestors",
     ExpressionError,
   );
 });
+
+test("quoted path keys can contain delimiters without changing adjacent references", () => {
+  const input = { ...context, json: { "a}}b": 12, "{{": false, "it's }}": 3 } };
+  expect(evaluateExpression('{{ $json["a}}b"] }}', input)).toBe(12);
+  expect(
+    evaluateExpression(
+      "before {{ $json['a}}b'] }}{{ $json['{{'] }} after",
+      input,
+    ),
+  ).toBe("before 12false after");
+  expect(evaluateExpression(`{{ $json["it's }}"] }}`, input)).toBe(3);
+  for (const source of [
+    '{{ $json["a}}b] }}',
+    "{{ $json['}}'] ",
+    '{{ $json["a}}b"] }} }}',
+    '{{ $json["a}}b"].constructor }}',
+  ]) {
+    expect(() => validateExpression(source)).toThrow(ExpressionError);
+  }
+});

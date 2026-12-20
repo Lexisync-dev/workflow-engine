@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-20 on top of `97d077a`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-20 on top of `a32f760`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Expression editing · 2026-12-20
+
+The [inspector](../apps/web/app/builder/ExpressionField.tsx) offers current input, execution ID and connected ancestors for Set field, Math and Condition in Expression mode. Insertion preserves surrounding text and positions the caret for a field path. The shared parser now accepts closing braces in quoted keys. [Integration coverage](../tests/integration/expressions.test.ts) verifies preview, reopen, worker processing, rerun with changed input, checkpoint retry and legacy fixed values.
 
 ## Sticky notes and groups · 2026-12-20
 
@@ -76,10 +80,6 @@ The builder shows pending, running, succeeded, failed, skipped and cancelled sta
 - **Operations.** Local and production access, read-only token support at the API, request validation, sanitized HTTP errors, DB health, local OpenAPI, rootless Podman and Docker Compose, backups, build and test automation. See [verification](PROJECT_CONTEXT.md#verification-matrix).
 
 ## Defects, limitations and open questions
-
-### Reproduced at this baseline
-
-**Expression delimiter inside a quoted key.** In [parser.ts](../packages/expressions/src/parser.ts), the closing delimiter is located before quoted path tokens are parsed. With input `{"a}}b":12}`, evaluating `{{ $json["a}}b"] }}` raises `ExpressionError` instead of returning 12. A normal quoted field returned 12 in the same check. Quoted keys with escapes are also outside today's grammar. Add an explicit test before choosing a quote-aware scanner or documenting a narrower key grammar. No code fix was made in this documentation pass.
 
 ### Code observations to reproduce before changing behavior
 

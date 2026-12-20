@@ -11,7 +11,8 @@ import {
 import { Plus, Search, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import s from "./builder.module.css";
-import type { Tile } from "./graph";
+import { ExpressionField } from "./ExpressionField";
+import type { Draft, Tile } from "./graph";
 import { Glyph } from "./NodeGlyph";
 import { type PaletteDrag, usePaletteDrag } from "./usePaletteDrag";
 import v from "./validation.module.css";
@@ -100,6 +101,7 @@ export function Palette({
 }
 
 export function Inspector({
+  graph = { nodes: [], edges: [] },
   node,
   selection,
   issues,
@@ -107,6 +109,7 @@ export function Inspector({
   remove,
   close,
 }: {
+  graph?: Pick<Draft, "nodes" | "edges">;
   node?: Tile;
   selection?: { count: number; connections: number; hasTrigger: boolean };
   issues?: string[];
@@ -180,6 +183,18 @@ export function Inspector({
                       </NativeSelectOption>
                     ))}
                   </NativeSelect>
+                ) : key === "value" &&
+                  data.config.valueMode === "expression" &&
+                  node ? (
+                  <ExpressionField
+                    key={node.id}
+                    nodeId={node.id}
+                    graph={graph}
+                    value={props.value}
+                    change={(value) =>
+                      update({ ...data, config: { ...data.config, value } })
+                    }
+                  />
                 ) : multiline ? (
                   <Textarea className="min-h-36 font-mono" {...props} />
                 ) : (

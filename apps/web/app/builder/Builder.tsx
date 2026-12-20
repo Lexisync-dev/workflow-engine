@@ -402,6 +402,7 @@ function Editor({
   );
   const right = (
     <Inspector
+      graph={{ nodes, edges }}
       node={current}
       selection={{
         count: group.nodes.length,

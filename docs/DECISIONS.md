@@ -61,3 +61,7 @@ Each keyed workflow workspace creates its own vanilla Zustand store. This keeps 
 ## Keep canvas annotations on the workflow version · 2026-12-20
 
 Notes and groups share the draft revision and publication boundary. Store them separately from executable nodes and edges so workers never interpret note text or group membership. Group bounds derive from member positions, keeping existing coordinates and graph algorithms intact.
+
+## Suggest references from graph structure · 2026-12-20
+
+The editor derives suggestions from connected ancestors and inserts stable IDs. This works before a first run and avoids copying historical payloads into the draft. Availability still depends on branch execution. Quoted delimiters are handled in the shared parser so validation and worker evaluation agree.

@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-20.** Sticky notes and groups are uncommitted on `builder-editor-experience` at `97d077a`, five commits ahead of its tracking branch.
+**Snapshot taken 2026-12-20.** Expression editor changes are uncommitted on `builder-editor-experience` at `a32f760`. The local Podman stack runs that commit, including sticky notes and groups.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Expression editor](../apps/web/app/builder/ExpressionField.tsx) uses the shared suggestion helper and the graph package for ancestor lookup. [Parser](../packages/expressions/src/parser.ts) recognizes quoted delimiters without changing fixed mode. The web workspace now depends directly on `@workflow/expressions`. No database change.
 
 [Canvas annotations](../apps/web/app/builder/AnnotationsLayer.tsx) support inline editing, colors, resizing notes, grouping and moving selected nodes, undo and fit. [Draft persistence](../apps/api/src/modules/workflows/services/workflow-draft.service.ts) uses versioned JSONB with a new migration. See [API limits](../apps/api/README.md#workflow-operations). Annotations stay outside execution graphs.
 
@@ -52,11 +54,11 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 29 test tasks passed with isolated PostgreSQL and Redis, including 115 web, 7 API and 38 integration tests. Integration coverage includes save, reopen, publication, immutability and migration rollback. All 19 typecheck tasks passed (18 cached), along with the production web build, lint and boundary checks. In the development browser, added and edited a note, grouped 17 nodes, verified another note cleared the group, dragged it and undid all temporary changes. Server persistence was tested separately via HTTP. No live worker test or Podman stack replacement.
+All 29 Turbo test tasks passed, including 118 web, 7 API and 38 integration tests with disposable PostgreSQL and Redis. The expression fixture invokes the worker processor directly with controlled delivery for rerun and retry. All 19 typechecks passed (18 cached on the last pass). The production web build passed. A separate browser preview confirmed selection replacement, upstream ID insertion, field path typing and undo on the order starter. No live stack rebuild for this patch.
 
 ## First next action
 
-When requested, rebuild the local stack together so the API applies the migration and accepts the new web payload. Open the order starter, group a branch, add a note, save, reopen and publish. Check a worker run and verify the original version remains unchanged after a new edit.
+Review the expression changes and rebuild web, API and worker together when requested. To verify the deployed stack, use a manual input with a quoted delimiter key and test the [example](../packages/expressions/README.md) through preview and publication. See the [roadmap](ROADMAP.md) for optional sample previews and credential design.
 
 ## Refresh this file at the next stopping point
 
