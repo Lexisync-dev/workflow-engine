@@ -21,6 +21,7 @@ export async function mapExecutionResult(
   attempts.push(...(await reusedAttempts(manager, run)));
   const latest = new Map(attempts.map((a) => [a.nodeKey, a]));
   return {
+    executionId: run.id,
     status: run.status,
     errorMessage: run.errorMessage,
     output: run.output,

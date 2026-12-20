@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-20.** Expression editor changes are uncommitted on `builder-editor-experience` at `a32f760`. The local Podman stack runs that commit, including sticky notes and groups.
+**Snapshot taken 2026-12-20.** Live expression previews were implemented on `live-expression-previews` based on `main` at `c6ba5a7`. The local Podman stack still runs that base revision.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Live preview](../apps/web/app/builder/ExpressionPreview.tsx) uses [in-memory samples and snapshots](../apps/web/app/builder/expression-preview.ts). Test captures the last graph's emitted ports. History → Use for previews selects a terminal run. The sample override replaces only `$json`. The shared result mapper returns an optional `executionId` so tests can resolve the real temporary ID. Older responses lack that field. No schema migration.
 
 [Expression editor](../apps/web/app/builder/ExpressionField.tsx) uses the shared suggestion helper and the graph package for ancestor lookup. [Parser](../packages/expressions/src/parser.ts) recognizes quoted delimiters without changing fixed mode. The web workspace now depends directly on `@workflow/expressions`. No database change.
 
@@ -54,11 +56,11 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 29 Turbo test tasks passed, including 118 web, 7 API and 38 integration tests with disposable PostgreSQL and Redis. The expression fixture invokes the worker processor directly with controlled delivery for rerun and retry. All 19 typechecks passed (18 cached on the last pass). The production web build passed. A separate browser preview confirmed selection replacement, upstream ID insertion, field path typing and undo on the order starter. No live stack rebuild for this patch.
+All 29 Turbo test tasks passed with disposable PostgreSQL and Redis, including 38 integration and 7 API tests. All 125 web tests passed after adding the combined sample override and terminal run checks. All 19 typechecks passed uncached and the production web build passed. In a separate browser preview, changing the starter price to 725 left the draft clean. Test captured the original 3200. Combining the override with upstream quantity returned “725 / 4”. Undo and clear restored the original value. Historical snapshot behavior was covered with fixtures, without using a real saved workflow.
 
 ## First next action
 
-Review the expression changes and rebuild web, API and worker together when requested. To verify the deployed stack, use a manual input with a quoted delimiter key and test the [example](../packages/expressions/README.md) through preview and publication. See the [roadmap](ROADMAP.md) for optional sample previews and credential design.
+When requested, rebuild Podman to expose the updated UI and API. Verify **History → Use for previews** with a published worker run and a retry. Compare the execution ID and inputs against the run inspector. See [usage and limits](../packages/expressions/README.md#live-preview).
 
 ## Refresh this file at the next stopping point
 

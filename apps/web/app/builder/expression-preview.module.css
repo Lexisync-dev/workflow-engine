@@ -1,0 +1,52 @@
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  padding: 12px;
+  font-size: 13px;
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.line strong {
+  margin-right: auto;
+  font-weight: 500;
+}
+.type {
+  font: 12px var(--font-mono, monospace);
+  color: light-dark(#17634e, #80d9b7);
+}
+.panel pre {
+  max-height: 160px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  padding: 9px;
+  border-radius: 7px;
+  background: var(--muted);
+  user-select: text;
+}
+.panel small {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.panel summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+.panel details[open] > * + * {
+  margin-top: 8px;
+}
+.error {
+  color: var(--destructive);
+  overflow-wrap: anywhere;
+}

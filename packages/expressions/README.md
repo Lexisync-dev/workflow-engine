@@ -17,6 +17,17 @@ Choose Expression on Set field, Math or Condition. Use Insert reference to inser
 
 Quoted keys may contain delimiters. For example, `{{ $json["a}}b"] }}` reads the key `a}}b`. Single and double quotes are supported. Backslash escapes are outside the grammar.
 
+## Live preview
+
+The inspector evaluates the expression as you type and shows the JSON type and value before the node applies its operation. It uses the same path evaluator as the worker. Editing preview data never executes a node.
+
+- **Sample input** starts with the manual trigger JSON. Edit the object to model the current node’s input. The sample execution ID is `sample`.
+- **Last test** uses the input routed through the ports in the tested graph. Run Test again to refresh the snapshot.
+- **History** lets you choose **Use for previews** on a finished run. The inspector shows its short ID and version. It reads recorded inputs and successful outputs, including reused attempts.
+- **Use sample for $json** replaces only the current input. References to upstream nodes and the execution ID still use the snapshot. A skipped node has no output. A disconnected node cannot be referenced.
+
+The sample is shared across this workflow’s inspector fields until reset or reload. **Clear preview data** removes both snapshots and resets the sample. Preview data is excluded from workflow saves, browser drafts and undo history. Values longer than 4,096 characters are abbreviated in the result.
+
 ## Supported expressions
 
 | Value                                     | Result                                                  |

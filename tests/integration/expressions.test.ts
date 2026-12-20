@@ -62,14 +62,16 @@ test("expressions resolve in preview and on a published worker run", async () =>
       sourcePort: i === 2 ? "yes" : "out",
     }));
     const preview = await post("execute", { nodes, edges });
-    expect(await preview.json()).toMatchObject({
+    const testResult = await preview.json();
+    expect(testResult.executionId).toBeString();
+    expect(testResult).toMatchObject({
       status: "succeeded",
       output: {
         legacy: {
           out: {
             total: 24,
             literal: "{{ $json.total }}",
-            receipt: expect.stringMatching(/^8 to 24 \/ .+/),
+            receipt: `8 to 24 / ${testResult.executionId}`,
           },
         },
       },

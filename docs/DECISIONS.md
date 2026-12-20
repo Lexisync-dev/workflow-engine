@@ -65,3 +65,7 @@ Notes and groups share the draft revision and publication boundary. Store them s
 ## Suggest references from graph structure · 2026-12-20
 
 The editor derives suggestions from connected ancestors and inserts stable IDs. This works before a first run and avoids copying historical payloads into the draft. Availability still depends on branch execution. Quoted delimiters are handled in the shared parser so validation and worker evaluation agree.
+
+## Keep expression preview data in workspace memory · 2026-12-20
+
+Editing a graph clears execution badges. Preserve the last test and one explicitly selected history snapshot independently so expressions remain editable against known data. Use the current ancestor allowlist and the recorded execution ID. Never run handlers, dispatch jobs or persist trial input on keystrokes. An unavailable branch reports missing data instead of falling back to another run.

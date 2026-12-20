@@ -48,6 +48,7 @@ import { createBuilderStore } from "./builder-store";
 import { Canvas } from "./Canvas";
 import type { MenuSubject, MenuTarget } from "./CanvasMenu";
 import { EditorControls } from "./EditorControls";
+import { testSnapshot } from "./expression-preview";
 import { GraphValidation } from "./GraphValidation";
 import {
   cleanDraft,
@@ -181,6 +182,7 @@ function Editor({
     rename,
     markSaved,
     showExecution,
+    setPreview,
     addNode,
     insertOnEdge,
     updateSelected,
@@ -331,9 +333,10 @@ function Editor({
       if (action === "test") {
         showExecution();
         run.track(null);
-        run.setResult(
-          await preview.mutateAsync([serialize({ name, nodes, edges })]),
-        );
+        const graph = serialize({ name, nodes, edges });
+        const result = await preview.mutateAsync([graph]);
+        run.setResult(result);
+        setPreview({ source: "test", test: testSnapshot(graph, result) });
         return;
       }
       let response: DispatchResponse;

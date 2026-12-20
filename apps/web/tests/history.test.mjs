@@ -27,6 +27,7 @@ function inspect(overrides, retrying = false, cancelling = false) {
     createElement(RunInspector, {
       pending: cancelling ? "cancel" : retrying ? "retry" : null,
       onCancel: () => {},
+      onUseForPreview: () => {},
       onDispatch: () => {},
       run: {
         id: "test-run",
@@ -398,4 +399,11 @@ test("compact execution rows preserve state, duration, version and retry identit
     expect(row).toContain("Rerun");
     expect(row).not.toContain("NaN");
   }
+});
+
+test("only terminal run details can supply a preview snapshot", () => {
+  expect(inspect({ status: "running" })).not.toContain("Use for previews");
+  expect(inspect({ status: "queued" })).not.toContain("Use for previews");
+  expect(inspect({ status: "succeeded" })).toContain("Use for previews");
+  expect(inspect({ status: "failed" })).toContain("Use for previews");
 });

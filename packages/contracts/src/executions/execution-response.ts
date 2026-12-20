@@ -8,6 +8,7 @@ import type {
 } from "@workflow/types";
 import type { CursorPage } from "../common/pagination";
 export interface PlaygroundResult {
+  executionId?: string;
   status: RunStatus;
   durationMs: number;
   events: RunStatus[];
