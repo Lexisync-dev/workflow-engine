@@ -154,3 +154,25 @@ export function fromDraft(draft: PlaygroundDraft): Draft {
     ),
   };
 }
+
+export function duplicateTile(node: Tile, nodes: Tile[], id: string): Tile {
+  const { kind, label, config } = node.data;
+  const x = node.position.x;
+  let y = node.position.y + 128;
+  while (
+    nodes.some(
+      (n) =>
+        Math.abs(n.position.x - x) < 210 && Math.abs(n.position.y - y) < 110,
+    )
+  )
+    y += 128;
+  const copy = tile(
+    kind,
+    id,
+    x,
+    y,
+    `${(label.trim() || definitions[kind].name).slice(0, 115)} copy`,
+  );
+  copy.data.config = { ...config };
+  return copy;
+}

@@ -48,6 +48,7 @@ import { Canvas, fitOptions } from "./Canvas";
 import {
   cleanDraft,
   draftKey,
+  duplicateTile,
   example,
   fromDraft,
   restore,
@@ -57,7 +58,7 @@ import {
   toDraft,
 } from "./graph";
 import { Inspector, Palette } from "./Nodes";
-import { nodeStatuses } from "./node-status";
+import { edgeStatuses, nodeStatuses } from "./node-status";
 import { orderStarter } from "./order-starter";
 import { workflowKeys } from "./query-keys";
 import { Results } from "./Results";
@@ -179,6 +180,7 @@ function Editor({
     matchesCanvas && !run.error && pending !== "run" && pending !== "test"
       ? run.result
       : undefined;
+  const states = nodeStatuses(nodes, edges, canvasResult);
   const [historyRevision, refreshHistory] = useState(0);
   const palette = usePanel(),
     inspector = usePanel(),
@@ -197,7 +199,7 @@ function Editor({
     if (compact) setSheet("inspector");
     else inspector.expand();
   }
-  function add(kind: PlaygroundKind) {
+  function add(kind: PlaygroundKind, original?: Tile) {
     if (kind === "manual" && nodes.some((n) => n.data.kind === kind)) {
       toast.info("A workflow has one manual trigger.");
       return;
@@ -207,6 +209,12 @@ function Editor({
       return;
     }
     const id = crypto.randomUUID();
+    if (original) {
+      addNode(duplicateTile(original, nodes, id));
+      clearInactiveRun();
+      requestAnimationFrame(() => void flow.fitView(fitOptions));
+      return;
+    }
     const anchor = current ?? nodes.at(-1);
     const x = anchor ? anchor.position.x + 254 : 0;
     let y = anchor?.position.y ?? 0;
@@ -352,7 +360,25 @@ function Editor({
       <ResizablePanel id="canvas" minSize="40%">
         <div inert={busy} className="h-full">
           <Canvas
-            states={nodeStatuses(nodes, edges, canvasResult)}
+            states={states}
+            routes={edgeStatuses(edges, states, canvasResult)}
+            restored={
+              !!saved?.runId && run.runId === saved.runId && !run.active
+            }
+            onAction={(id, action) => {
+              const node = nodes.find((n) => n.id === id);
+              if (!node) return;
+              if (action === "edit") choose(id);
+              else if (action === "duplicate") add(node.data.kind, node);
+              else if (action === "focus") {
+                select(id);
+                void flow.fitView({ nodes: [node], minZoom: 1, maxZoom: 1.22 });
+              } else {
+                select(id);
+                removeSelected();
+                clearInactiveRun();
+              }
+            }}
             executionLabel={
               canvasResult
                 ? `${run.runId ? `Run ${run.runId.slice(0, 8)}` : "Preview"} · ${canvasResult.status}`

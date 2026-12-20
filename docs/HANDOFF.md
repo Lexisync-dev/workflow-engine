@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-20.** Zustand editor changes are on `main` after the local React Query and Axios commit `de755db`.
+**Snapshot taken 2026-12-20.** Canvas changes are on `builder-canvas-polish` after `88d9f99` on main.
 
 ## Resume in five minutes
 
@@ -18,6 +18,8 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
+The [canvas](../apps/web/app/builder/Canvas.tsx) uses solid node surfaces, screen-sized actions and animated execution paths. [Route mapping](../apps/web/app/builder/node-status.ts) checks the emitted output port before highlighting an incoming merge edge. Only the editor changes. Existing drafts and workflow versions use the same graph format.
+
 The [builder store](../apps/web/app/builder/builder-store.ts) holds the editable graph and shared UI state for one workspace. [Query hooks](development/README.md#calling-workflow-apis-from-react) own requests. Run `bun install --frozen-lockfile` on a fresh checkout. The saved draft format and server contracts are unchanged.
 
 The [canvas](../apps/web/app/builder/Canvas.tsx) shows live worker attempts, completed previews and matching history dispatches. [Status mapping](../apps/web/app/builder/node-status.ts) infers skipped paths from missing output ports and marks unattempted nodes skipped at termination. Graph edits clear badges while moving nodes preserves them. No schema or API changes.
@@ -34,11 +36,11 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-Production web build, 53 web tests, lint, typecheck and boundary checks passed. In a local preview on port 3037, adding and deleting a temporary node updated the inspector and node count while preserving the History tab. No workflow was saved. The previous API integration was tested against a local worker. The Podman frontend predates both changes.
+Production web build, 57 web tests, typecheck, lint and boundary checks passed. A local preview on port 3039 used the local Podman worker. The order starter kept 122% zoom during execution, with 15 successful connections and three skipped nodes. Duplicating then deleting a temporary node restored 17 nodes and 21 connections without saving. The Podman frontend still serves main.
 
 ## First next action
 
-Check cancellation and retry on a longer failing worker run with the new hooks. Rebuild the Podman stack when requested.
+Check the toolbar on physical touch devices and run a longer workflow to assess motion during slow steps. Fast steps can finish between worker polls. Rebuild Podman when requested.
 
 ## Refresh this file at the next stopping point
 
