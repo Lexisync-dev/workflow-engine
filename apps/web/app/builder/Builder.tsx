@@ -61,6 +61,7 @@ import {
   wire,
 } from "./graph";
 import { Inspector, Palette } from "./Nodes";
+import { nodeStatuses } from "./node-status";
 import { orderStarter } from "./order-starter";
 import { type ExecutionView, Results } from "./Results";
 import { RunButton } from "./RunButton";
@@ -147,6 +148,11 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
   const busy = pending !== null;
   const [version, setVersion] = useState<PlaygroundVersion | undefined>(saved);
   const run = useRun(saved?.runId);
+  const [matchesCanvas, setMatchesCanvas] = useState(true);
+  const canvasResult =
+    matchesCanvas && !run.error && pending !== "run" && pending !== "test"
+      ? run.result
+      : undefined;
   const [view, setView] = useState<ExecutionView>("results");
   const [historyRevision, refreshHistory] = useState(0);
   const [dirty, setDirty] = useState(false);
@@ -158,6 +164,7 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
   const flow = useReactFlow<Tile>();
   function changed() {
     setDirty(true);
+    setMatchesCanvas(false);
     if (!run.active && (run.runId || run.result || run.error)) run.track(null);
   }
   function choose(id: string) {
@@ -264,6 +271,7 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
         return;
       }
       if (action === "test") {
+        setMatchesCanvas(true);
         run.track(null);
         const response = await testWorkflow(serialize({ name, nodes, edges }));
         if ("error" in response) run.setError(response.error);
@@ -282,6 +290,7 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
         toast.error(response.error);
         return;
       }
+      if (action === "run") setMatchesCanvas(true);
       run.track(response.runId, !response.dispatched);
       refreshHistory((n) => n + 1);
     } catch {
@@ -329,14 +338,17 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
       <ResizablePanel id="canvas" minSize="40%">
         <div inert={busy} className="h-full">
           <Canvas
+            states={nodeStatuses(nodes, edges, canvasResult)}
+            executionLabel={
+              canvasResult
+                ? `${run.runId ? `Run ${run.runId.slice(0, 8)}` : "Preview"} · ${canvasResult.status}`
+                : undefined
+            }
             nodes={nodes.map((n) => ({ ...n, selected: n.id === selected }))}
             edges={edges}
             onNodesChange={(changes) => {
-              if (
-                changes.getByType("position").length ||
-                changes.getByType("remove").length
-              )
-                changed();
+              if (changes.getByType("remove").length) changed();
+              else if (changes.getByType("position").length) setDirty(true);
               onNodesChange(changes);
             }}
             onEdgesChange={(changes) => {
@@ -380,6 +392,17 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
           view={view}
           panelOpen={results.open}
           onViewChange={setView}
+          onHistoryDispatch={(id, versionNo, uncertain) => {
+            if (
+              !savedCurrent ||
+              version.versionNo !== versionNo ||
+              run.active ||
+              busy
+            )
+              return;
+            setMatchesCanvas(true);
+            run.track(id, uncertain);
+          }}
           onFirstHistoryOpen={() => {
             const panel = results.props.panelRef.current;
             if (panel && panel.getSize().asPercentage < 42) panel.resize("50%");

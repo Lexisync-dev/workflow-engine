@@ -30,6 +30,7 @@ export function useRun(initial?: string | null) {
   useEffect(() => {
     if (!target.id) return;
     let stopped = false;
+    const started = Date.now();
     let timer: ReturnType<typeof setTimeout>;
     async function poll(id: string) {
       try {
@@ -41,7 +42,12 @@ export function useRun(initial?: string | null) {
         }
         setError("");
         setResult(response);
-        if (isActive(response)) timer = setTimeout(() => void poll(id), 1100);
+        if (isActive(response)) {
+          // Sample short runs more frequently. Never overlap requests or
+          // keep polling at interactive speed in background tabs.
+          const fast = !document.hidden && Date.now() - started < 5000;
+          timer = setTimeout(() => void poll(id), fast ? 120 : 1100);
+        }
       } catch {
         if (!stopped) setError("Could not check this run. Refresh its status.");
       }

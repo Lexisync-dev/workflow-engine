@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-19 on top of `f41c95a`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-20 on top of `6f40acc`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Live node status · 2026-12-20
+
+The builder shows pending, running, succeeded, failed, skipped and cancelled states on nodes. Icons remain visible when zoomed out. [Tests](../apps/web/tests/node-status.test.mjs) cover status mapping and conditional routes. The builder polls active runs more frequently during the first five seconds while visible. Brief running states can fall between samples.
 
 ## Shared frontend foundation · 2026-12-18
 

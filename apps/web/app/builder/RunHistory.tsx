@@ -120,12 +120,19 @@ type RunControls = {
   ) => void;
 };
 
+export type HistoryDispatch = (
+  runId: string,
+  versionNo: number,
+  uncertain: boolean,
+) => void;
 export function RunHistory({
+  onHistoryDispatch,
   workflowId,
   active,
   diagnostic,
   initialRunId,
 }: {
+  onHistoryDispatch: HistoryDispatch;
   diagnostic?: Diagnostic;
   initialRunId?: string | null;
   workflowId: string;
@@ -216,6 +223,7 @@ export function RunHistory({
               : "Retry requested",
         );
       select(response.runId);
+      onHistoryDispatch(response.runId, run.versionNo, !response.dispatched);
       load({});
       list.current?.scrollTo({ top: 0, left: 0 });
     } catch {

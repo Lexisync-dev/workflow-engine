@@ -160,8 +160,8 @@
 .choice:focus-visible {
   background: var(--muted);
 }
-.choice > svg {
-  margin-left: auto;
+.choice > span {
+  flex: 1;
 }
 .settings,
 .field {
