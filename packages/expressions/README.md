@@ -17,6 +17,14 @@ Choose Expression on Set field, Math or Condition. Use Insert reference to inser
 
 Quoted keys may contain delimiters. For example, `{{ $json["a}}b"] }}` reads the key `a}}b`. Single and double quotes are supported. Backslash escapes are outside the grammar.
 
+## Field autocomplete
+
+Choose **Expression** in the inspector. Type `{{ $json.` or use **Insert reference** to see available fields. Type more characters to filter the first 40 matches. Use the arrow keys to navigate, Enter or Tab to accept, Escape to close and Ctrl+Space to reopen. Click a field to insert it directly.
+
+Type a dot after an object or `[` after an array to explore nested data. For example, entering `{{ $json.items[0].` can suggest `["unit price"]`. Accepting a field at the end of an unfinished expression adds closing braces.
+
+Suggestions use the live preview source. Use **Test** or **History → Use for previews**, then insert an upstream reference such as `{{ $node['order'].json }}`. Only connected ancestors with captured, single-port outputs supply fields. Sample overrides apply to `$json` alone. Keys outside the supported path grammar are omitted.
+
 ## Live preview
 
 The inspector evaluates the expression as you type and shows the JSON type and value before the node applies its operation. It uses the same path evaluator as the worker. Editing preview data never executes a node.

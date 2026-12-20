@@ -1,3 +1,5 @@
+import { completeFields, type FieldCompletion } from "@workflow/expressions";
+import { ValidationError } from "@workflow/node-definitions";
 import {
   Button,
   DropdownMenu,
@@ -8,10 +10,17 @@ import {
   Textarea,
 } from "@workflow/ui";
 import { Braces, ChevronDown } from "lucide-react";
-import { useRef } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { ExpressionPreview } from "./ExpressionPreview";
-import { insertReference, referenceOptions } from "./expression-editor";
+import {
+  applyCompletion,
+  insertReference,
+  referenceOptions,
+} from "./expression-editor";
+import s from "./expression-fields.module.css";
+import { previewContext, previewSource } from "./expression-preview";
 import type { Draft } from "./graph";
+import { useBuilderStore } from "./useBuilderStore";
 
 export function ExpressionField({
   nodeId,
@@ -26,7 +35,59 @@ export function ExpressionField({
 }) {
   const input = useRef<HTMLTextAreaElement>(null);
   const caret = useRef<number | null>(null);
-  const options = referenceOptions(nodeId, graph);
+  const { options, ancestors } = referenceOptions(nodeId, graph);
+  const state = useBuilderStore((s) => s.preview);
+  const trigger =
+    graph.nodes.find((n) => n.data.kind === "manual")?.data.config.json ?? "{}";
+  const data = previewSource(state, trigger);
+  const listId = useId();
+  const [position, setPosition] = useState<number | null>(null);
+  const [index, setIndex] = useState(0);
+  const pendingCaret = useRef<number | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  function matches() {
+    if (position === null) return [];
+    try {
+      return completeFields(
+        value,
+        position,
+        previewContext(nodeId, data.source, data.override),
+        ancestors,
+      );
+    } catch (error) {
+      if (error instanceof SyntaxError || error instanceof ValidationError)
+        return [];
+      throw error;
+    }
+  }
+  const fields = matches();
+  const active = index < fields.length ? index : 0;
+  const open = fields.length > 0;
+  useLayoutEffect(() => {
+    if (pendingCaret.current !== null) {
+      input.current?.setSelectionRange(
+        pendingCaret.current,
+        pendingCaret.current,
+      );
+      pendingCaret.current = null;
+    }
+  });
+  useLayoutEffect(() => {
+    if (open)
+      list.current?.children[active]?.scrollIntoView({ block: "nearest" });
+  }, [open, active]);
+  function suggest(field: HTMLTextAreaElement) {
+    setPosition(
+      field.selectionStart === field.selectionEnd ? field.selectionStart : null,
+    );
+    setIndex(0);
+  }
+  function accept(item: FieldCompletion) {
+    const next = applyCompletion(value, item);
+    pendingCaret.current = next.caret;
+    setPosition(null);
+    change(next.text);
+  }
   return (
     <>
       <Textarea
@@ -35,9 +96,78 @@ export function ExpressionField({
         className="min-h-24 max-h-60 resize-y font-mono text-sm"
         spellCheck={false}
         value={value}
-        onChange={(e) => change(e.target.value)}
+        autoComplete="off"
+        aria-autocomplete="list"
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={open ? `${listId}-${active}` : undefined}
+        aria-describedby={`${listId}-hint`}
+        onBlur={() => setPosition(null)}
+        onPointerDown={() => setPosition(null)}
+        onChange={(e) => {
+          change(e.target.value);
+          if (!(e.nativeEvent as InputEvent).isComposing)
+            suggest(e.currentTarget);
+        }}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
+          if ((e.ctrlKey || e.metaKey) && e.code === "Space") {
+            e.preventDefault();
+            suggest(e.currentTarget);
+            return;
+          }
+          if (!open) return;
+          const plain = !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey;
+          if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            setPosition(null);
+          } else if (plain && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+            e.preventDefault();
+            setIndex(
+              (active + (e.key === "ArrowDown" ? 1 : -1) + fields.length) %
+                fields.length,
+            );
+          } else if (plain && (e.key === "Enter" || e.key === "Tab")) {
+            e.preventDefault();
+            accept(fields[active]);
+          } else if (e.key.length > 1 || e.ctrlKey || e.metaKey)
+            setPosition(null);
+        }}
         placeholder="{{ $json.field }}"
       />
+      {open && (
+        <div
+          className={s.menu}
+          ref={list}
+          role="listbox"
+          id={listId}
+          aria-label="Expression fields"
+        >
+          {fields.map((item, i) => (
+            <div
+              key={item.key}
+              tabIndex={-1}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") accept(item);
+              }}
+              role="option"
+              id={`${listId}-${i}`}
+              aria-selected={i === active}
+              className={s.item}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => accept(item)}
+            >
+              <span title={item.key}>{item.key}</span>
+              <small>{item.type}</small>
+            </div>
+          ))}
+        </div>
+      )}
+      <small id={`${listId}-hint`} className={s.hint}>
+        {open
+          ? "↑ ↓ Navigate · Tab to insert · Esc to close"
+          : "Type . or press Ctrl+Space for fields"}
+      </small>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -59,6 +189,8 @@ export function ExpressionField({
             event.preventDefault();
             input.current?.focus();
             input.current?.setSelectionRange(caret.current, caret.current);
+            setPosition(caret.current);
+            setIndex(0);
             caret.current = null;
           }}
         >
@@ -67,7 +199,12 @@ export function ExpressionField({
           {options.slice(2).map((option) => entry(option))}
         </DropdownMenuContent>
       </DropdownMenu>
-      <ExpressionPreview nodeId={nodeId} graph={graph} value={value} />
+      <ExpressionPreview
+        nodeId={nodeId}
+        data={data}
+        ancestors={ancestors}
+        value={value}
+      />
     </>
   );
 

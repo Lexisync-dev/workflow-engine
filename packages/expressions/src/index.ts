@@ -1,5 +1,11 @@
 import type { Json } from "@workflow/types";
-import { ExpressionError, parseExpression, type Segment } from "./parser";
+import {
+  ExpressionError,
+  editingReference,
+  parseExpression,
+  type Segment,
+  validateExpression,
+} from "./parser";
 
 export { ExpressionError, validateExpression } from "./parser";
 
@@ -68,4 +74,100 @@ export function expressionSuggestions(
       value: `{{ $node['${id}'].json }}`,
     })),
   ];
+}
+
+export interface FieldCompletion {
+  key: string;
+  type: string;
+  insert: string;
+  start: number;
+  end: number;
+  close: boolean;
+}
+
+function fieldToken(key: string, array: boolean) {
+  if (array) return /^(0|[1-9]\d{0,8})$/.test(key) ? `[${key}]` : undefined;
+  if (/^[a-zA-Z_$][\w$]*$/.test(key)) return `.${key}`;
+  if (!key || /[\\\r\n]/.test(key)) return;
+  if (!key.includes('"')) return `["${key}"]`;
+  if (!key.includes("'")) return `['${key}']`;
+}
+
+// Resolve only the completed parent path. Never enumerate inherited properties,
+// invoke getters or return payload values in completion items.
+export function completeFields(
+  source: string,
+  caret: number,
+  context: ExpressionContext,
+  ancestors: readonly string[],
+): FieldCompletion[] {
+  const active = editingReference(source, caret);
+  if (!active) return [];
+  const { prefix, closed } = active;
+  const partial =
+    /(?:\.([\w$]*)|\[(\d*)|\["([^"\\\r\n]*)|\['([^'\\\r\n]*))$/.exec(prefix);
+  // The .json in a node reference belongs to the root.
+  const token = /^\$node\[(["'])[\w-]+\1\]\.json$/.test(prefix)
+    ? undefined
+    : partial;
+  const start = caret - (token?.[0].length ?? 0);
+  const parent = token ? prefix.slice(0, token.index) : prefix;
+  const filter = (
+    token?.slice(1).find((v) => v !== undefined) ?? ""
+  ).toLowerCase();
+  const tail = source.slice(caret);
+  let suffix = "";
+  if (token?.[1] !== undefined) suffix = /^[\w$]*/.exec(tail)?.[0] ?? "";
+  else if (token?.[2] !== undefined) suffix = /^\d*\]?/.exec(tail)?.[0] ?? "";
+  else if (token?.[3] !== undefined)
+    suffix = /^[^"\\\r\n]*"\]/.exec(tail)?.[0] ?? "";
+  else if (token?.[4] !== undefined)
+    suffix = /^[^'\\\r\n]*'\]/.exec(tail)?.[0] ?? "";
+  // An incomplete quoted key must never consume a neighboring reference.
+  if (suffix.includes("}}") && suffix.includes("{{")) return [];
+  const end = caret + suffix.length;
+  if (!parent || /\s$/.test(parent)) return [];
+  try {
+    const parts = parseExpression(`{{${parent}}}`);
+    const ref = parts[0];
+    if (
+      parts.length !== 1 ||
+      typeof ref === "string" ||
+      ref.root === "execution" ||
+      ref.path.length >= 32 ||
+      (ref.nodeId && !ancestors.includes(ref.nodeId))
+    )
+      return [];
+    const target = resolve(ref, context);
+    if (target === null || typeof target !== "object") return [];
+    const result: FieldCompletion[] = [];
+    for (const key of Object.keys(target)) {
+      if (!key.toLowerCase().startsWith(filter)) continue;
+      const insert = fieldToken(key, Array.isArray(target));
+      if (!insert) continue;
+      const descriptor = Object.getOwnPropertyDescriptor(target, key);
+      if (!descriptor || !("value" in descriptor)) continue;
+      const close = !closed && end === source.length;
+      if (
+        source.length - (end - start) + insert.length + (close ? 3 : 0) >
+        4096
+      )
+        continue;
+      try {
+        validateExpression(`{{${parent}${insert}}}`, ancestors);
+      } catch (error) {
+        if (!(error instanceof ExpressionError)) throw error;
+        continue;
+      }
+      const value = descriptor.value;
+      const type =
+        value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
+      result.push({ key, type, insert, start, end, close });
+      if (result.length === 40) break;
+    }
+    return result;
+  } catch (error) {
+    if (error instanceof ExpressionError) return [];
+    throw error;
+  }
 }

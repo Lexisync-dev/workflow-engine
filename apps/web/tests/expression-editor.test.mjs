@@ -19,7 +19,8 @@ test("reference menu includes only connected upstream nodes with stable IDs", ()
     { source: "b", target: "c" },
     { source: "c", target: "d" },
   ];
-  const options = referenceOptions("c", { nodes, edges });
+  const { options, ancestors } = referenceOptions("c", { nodes, edges });
+  expect(ancestors).toEqual(["b", "a"]);
   expect(options.map((o) => o.value)).toEqual([
     "{{ $json }}",
     "{{ $execution.id }}",
@@ -30,7 +31,7 @@ test("reference menu includes only connected upstream nodes with stable IDs", ()
     referenceOptions("c", {
       nodes,
       edges: [...edges, { source: "missing", target: "c" }],
-    }),
+    }).options,
   ).toEqual(options.slice(0, 2));
 });
 

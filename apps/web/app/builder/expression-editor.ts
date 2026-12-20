@@ -1,8 +1,11 @@
-import { expressionSuggestions } from "@workflow/expressions";
+import {
+  expressionSuggestions,
+  type FieldCompletion,
+} from "@workflow/expressions";
 import { DirectedGraph, GraphError } from "@workflow/graph";
 import type { Draft } from "./graph";
 
-export function upstreamNodes(
+function upstreamNodes(
   id: string,
   { nodes, edges }: Pick<Draft, "nodes" | "edges">,
 ) {
@@ -29,7 +32,11 @@ export function referenceOptions(
   id: string,
   graph: Pick<Draft, "nodes" | "edges">,
 ) {
-  return expressionSuggestions(upstreamNodes(id, graph));
+  const upstream = upstreamNodes(id, graph);
+  return {
+    options: expressionSuggestions(upstream),
+    ancestors: upstream.map((n) => n.id),
+  };
 }
 
 export function insertReference(
@@ -43,4 +50,12 @@ export function insertReference(
   const caret =
     start + reference.length - (reference.endsWith(".id }}") ? 0 : 3);
   return { text, caret };
+}
+
+export function applyCompletion(value: string, item: FieldCompletion) {
+  const before = value.slice(0, item.start) + item.insert;
+  return {
+    text: before + (item.close ? " }}" : "") + value.slice(item.end),
+    caret: before.length,
+  };
 }

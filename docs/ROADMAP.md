@@ -1,10 +1,10 @@
 # Development roadmap
 
-Baseline `c6ba5a7`. The original restructuring and initial expressions package are merged. See [progress](PROGRESS.md) for existing functionality and [decisions](DECISIONS.md) for constraints. This is a prioritized proposal, not an instruction to build every package or start a deployment. No next implementation has been assigned. Follow the next user request first.
+Baseline `8f2065b`. The original restructuring and initial expressions package are merged. See [progress](PROGRESS.md) for existing functionality and [decisions](DECISIONS.md) for constraints. This is a prioritized proposal, not an instruction to build every package or start a deployment. No next implementation has been assigned. Follow the next user request first.
 
 ## 1. Evaluate further expression editing needs
 
-Quoted delimiters, reference insertion and live previews are [implemented](PROGRESS.md). Evaluate field suggestions from explicitly selected samples or snapshots before expanding the grammar.
+Quoted delimiters, reference insertion, live previews and field autocomplete from samples or snapshots are [implemented](PROGRESS.md).
 
 **Open design question.** A local planning note proposed a sandboxed V8 isolate for backend expressions and asked whether browser evaluation needs a different implementation. There is no VM, engine selector or arbitrary JavaScript mode in this checkout. First establish use cases the current grammar cannot serve. Compare extending the parser with a separate isolated runtime. Define restricted capabilities, resource limits, cancellation, deterministic inputs, a versioned syntax, auditability and browser/server parity. Require a compatibility suite for existing workflows before changing evaluation. Do not infer safety from the word sandbox. Browser preview can use the existing evaluator on explicit samples or request a server preview.
 

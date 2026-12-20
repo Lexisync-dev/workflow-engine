@@ -69,3 +69,7 @@ The editor derives suggestions from connected ancestors and inserts stable IDs. 
 ## Keep expression preview data in workspace memory · 2026-12-20
 
 Editing a graph clears execution badges. Preserve the last test and one explicitly selected history snapshot independently so expressions remain editable against known data. Use the current ancestor allowlist and the recorded execution ID. Never run handlers, dispatch jobs or persist trial input on keystrokes. An unavailable branch reports missing data instead of falling back to another run.
+
+## Derive field completions from the selected preview · 2026-12-20
+
+Reuse the preview source and ancestor list so suggestions reflect the same data as evaluation. The expressions package resolves the parent path, inspects own data properties and validates candidate paths. The browser handles caret placement and keyboard interaction. Suggestions contain keys and types without payload values. No schema inference service or persistent field index is required.
