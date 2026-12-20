@@ -24,6 +24,7 @@ import {
   useRef,
 } from "react";
 import { AlignmentGuides } from "./AlignmentControls";
+import { AnnotationsLayer, useFitCanvas } from "./AnnotationsLayer";
 import s from "./builder.module.css";
 import { ExecutionEdge } from "./ExecutionEdge";
 import type { Tile } from "./graph";
@@ -151,6 +152,7 @@ const edgeTypes = { execution: ExecutionEdge };
 const nodeTypes = { workflow: TileView };
 export const fitOptions = { padding: "9%" as const, maxZoom: 1.22 };
 function Zoom() {
+  const fitCanvas = useFitCanvas();
   const { zoom } = useViewport();
   const flow = useReactFlow();
   return (
@@ -189,7 +191,7 @@ function Zoom() {
         variant="ghost"
         size="icon-sm"
         aria-label="Fit workflow"
-        onClick={() => flow.fitView(fitOptions)}
+        onClick={fitCanvas}
       >
         <Maximize />
       </Button>
@@ -216,10 +218,10 @@ export function Canvas({
   onInsert: (id: string, x: number, y: number) => void;
   onAction: (id: string, action: NodeAction) => void;
 }) {
-  const flow = useReactFlow();
+  const fitCanvas = useFitCanvas();
   const selectedCount = nodes.filter((n) => n.selected).length;
   const clickProblem = useRef<string | undefined>(undefined);
-  const fitOnResize = useEffectEvent(() => void flow.fitView(fitOptions));
+  const fitOnResize = useEffectEvent(fitCanvas);
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = container.current;
@@ -319,6 +321,7 @@ export function Canvas({
               fitViewOptions={fitOptions}
               deleteKeyCode={null}
             >
+              <AnnotationsLayer />
               <Background gap={20} size={1.35} color="var(--border)" />
             </ReactFlow>
           </StatusContext.Provider>

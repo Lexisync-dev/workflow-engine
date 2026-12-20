@@ -1,6 +1,8 @@
 # PostgreSQL design for Workflow Engine
 
-The seven TypeORM migrations create eleven application tables. Ten have entity mappings. The retry service queries `reused_node_outputs` directly. The [connection options](../../packages/database/src/options.ts) register the [workspace entities](../../packages/database/src/entities/workspace.entity.ts), [workflow graph](../../packages/database/src/entities/workflow.entity.ts) and [execution history](../../packages/database/src/entities/workflow-run.entity.ts). The [graph migration](../../packages/database/src/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
+The eight TypeORM migrations create eleven application tables. Ten have entity mappings. The retry service queries `reused_node_outputs` directly. The [connection options](../../packages/database/src/options.ts) register the [workspace entities](../../packages/database/src/entities/workspace.entity.ts), [workflow graph](../../packages/database/src/entities/workflow.entity.ts) and [execution history](../../packages/database/src/entities/workflow-run.entity.ts). The [graph migration](../../packages/database/src/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
+
+[Canvas annotations](../../packages/database/src/migrations/1797500000000-canvas-annotations.ts) adds `workflow_versions.annotations` as a JSONB array with an empty default and up to 40 items. The `guard_annotations` trigger rejects changes after publication, including during author removal. Rolling this migration back discards notes and groups.
 
 ## Relationships
 

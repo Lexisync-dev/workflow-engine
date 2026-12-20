@@ -34,6 +34,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import { apiMessage } from "../../lib/api/query";
 import { useApiMutation } from "../../lib/api/useApi";
+import { useFitCanvas } from "./AnnotationsLayer";
 import {
   cancelRun,
   executeWorkflow,
@@ -42,10 +43,9 @@ import {
   saveWorkflow,
   testWorkflow,
 } from "./actions";
-
 import s from "./builder.module.css";
 import { createBuilderStore } from "./builder-store";
-import { Canvas, fitOptions } from "./Canvas";
+import { Canvas } from "./Canvas";
 import type { MenuSubject, MenuTarget } from "./CanvasMenu";
 import { EditorControls } from "./EditorControls";
 import { GraphValidation } from "./GraphValidation";
@@ -162,6 +162,7 @@ function Editor({
     setMenu({ ...target, x: event.clientX, y: event.clientY });
   }
   const [recoveryFailed, setRecoveryFailed] = useState(failed);
+  const annotations = useBuilderStore((s) => s.annotations);
   const name = useBuilderStore((s) => s.name);
   const nodes = useBuilderStore((s) => s.nodes);
   const edges = useBuilderStore((s) => s.edges);
@@ -214,6 +215,7 @@ function Editor({
   const columns = useDefaultLayout({ id: "builder-columns-v1" });
   const rows = useDefaultLayout({ id: "builder-rows-v1" });
   const flow = useReactFlow<Tile>();
+  const fitCanvas = useFitCanvas();
   function clearInactiveRun() {
     if (!run.active && (run.runId || run.result || run.error)) run.track(null);
   }
@@ -246,7 +248,7 @@ function Editor({
     addNode(tile(kind, id, x, y));
     openInspector();
     clearInactiveRun();
-    if (!at) requestAnimationFrame(() => void flow.fitView(fitOptions));
+    if (!at) requestAnimationFrame(fitCanvas);
   }
   function localSave() {
     if (
@@ -259,7 +261,7 @@ function Editor({
     try {
       localStorage.setItem(
         draftKey,
-        JSON.stringify(cleanDraft({ name, nodes, edges })),
+        JSON.stringify(cleanDraft({ name, nodes, edges, annotations })),
       );
       setRecoveryFailed(false);
       if (!version) markSaved(name);
@@ -296,7 +298,7 @@ function Editor({
         } else {
           if (!canSave) return;
           response = await save.mutateAsync([
-            toDraft({ name, nodes, edges }),
+            toDraft({ name, nodes, edges, annotations }),
             version && { id: version.id, revision: version.revision },
           ]);
         }
@@ -391,7 +393,7 @@ function Editor({
           }
           openInspector();
           clearInactiveRun();
-          requestAnimationFrame(() => void flow.fitView(fitOptions));
+          requestAnimationFrame(fitCanvas);
         },
       }}
       add={add}
@@ -427,6 +429,7 @@ function Editor({
     >
       <ResizablePanel id="canvas" minSize="40%">
         <div
+          data-canvas-host=""
           ref={host}
           inert={busy}
           className={s.canvasHost}
@@ -442,8 +445,7 @@ function Editor({
             save={() => void perform("save")}
             afterEdit={(fit) => {
               if (!store?.getState().matchesCanvas) clearInactiveRun();
-              if (fit)
-                requestAnimationFrame(() => void flow.fitView(fitOptions));
+              if (fit) requestAnimationFrame(fitCanvas);
             }}
           />
           <GraphValidation
@@ -469,7 +471,7 @@ function Editor({
                 if (!duplicate(id))
                   return toast.error("This builder supports up to 40 nodes.");
                 clearInactiveRun();
-                requestAnimationFrame(() => void flow.fitView(fitOptions));
+                requestAnimationFrame(fitCanvas);
               } else if (action === "focus") {
                 select(id);
                 void flow.fitView({ nodes: [node], minZoom: 1, maxZoom: 1.22 });

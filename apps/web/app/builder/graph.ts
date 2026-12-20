@@ -1,8 +1,10 @@
 import type {
+  CanvasAnnotation,
   PlaygroundDraft,
   PlaygroundGraph,
   PlaygroundKind,
 } from "@workflow/contracts";
+import { CanvasAnnotationsSchema, pruneGroups } from "@workflow/contracts";
 import { definitions, ports, validateNode } from "@workflow/node-definitions";
 import type { Edge, Node } from "@xyflow/react";
 
@@ -10,7 +12,12 @@ export type Tile = Node<
   { kind: PlaygroundKind; label: string; config: Record<string, string> },
   "workflow"
 >;
-export type Draft = { name: string; nodes: Tile[]; edges: Edge[] };
+export type Draft = {
+  annotations?: CanvasAnnotation[];
+  name: string;
+  nodes: Tile[];
+  edges: Edge[];
+};
 export const draftKey = "workflow-builder:draft:v1";
 
 export function tile(
@@ -77,8 +84,9 @@ export function serialize({ nodes, edges }: Draft): PlaygroundGraph {
 }
 
 // Persist only the graph and user edits. React Flow dimensions and selection belong to the view.
-export function cleanDraft({ name, nodes, edges }: Draft): Draft {
+export function cleanDraft({ name, nodes, edges, annotations }: Draft): Draft {
   return {
+    ...(annotations?.length ? { annotations } : {}),
     name,
     nodes: nodes.map(({ id, position, data }) => ({
       id,
@@ -122,12 +130,17 @@ export function restore(text: string): Draft {
     )
       throw Error("Invalid connection");
   }
+  if (draft.annotations !== undefined) {
+    const items = CanvasAnnotationsSchema.parse(draft.annotations);
+    draft.annotations = pruneGroups(items, draft.nodes);
+  }
   return cleanDraft(draft);
 }
 
 export function toDraft(draft: Draft): PlaygroundDraft {
   return {
     name: draft.name.trim(),
+    annotations: draft.annotations ?? [],
     nodes: draft.nodes.map(({ id, data, position }) => ({
       id,
       kind: data.kind,
@@ -143,6 +156,7 @@ export function toDraft(draft: Draft): PlaygroundDraft {
 export function fromDraft(draft: PlaygroundDraft): Draft {
   return {
     name: draft.name,
+    ...(draft.annotations?.length ? { annotations: draft.annotations } : {}),
     nodes: draft.nodes.map(({ id, kind, label, config, x, y }) => ({
       id,
       type: "workflow",

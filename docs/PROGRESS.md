@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-20 on top of `0fe234e`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-20 on top of `97d077a`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Sticky notes and groups · 2026-12-20
+
+Use the toolbar to add a note in free space or right-click the canvas to place one. Drag the grip, resize from the corner, edit inline or cycle through five colors. Select two or more ungrouped nodes and choose Group. The frame follows its members through edits and auto-layout. Drag the frame grip to move members together. Ungroup preserves the nodes and edges. Annotations support undo, redo, fit, local drafts and server versions.
 
 ## Workflow auto-layout · 2026-12-20
 

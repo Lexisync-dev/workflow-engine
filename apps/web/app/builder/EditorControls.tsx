@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { Fragment, useEffect, useEffectEvent } from "react";
 import { ArrangeMenu } from "./AlignmentControls";
+import { AddNote, GroupAction } from "./AnnotationsLayer";
 import s from "./builder.module.css";
 import { CanvasMenu, type MenuTarget } from "./CanvasMenu";
 import { insertionIssue, selectedGroup, type Tile } from "./graph";
@@ -196,6 +197,7 @@ export function EditorControls({
       )}
       {count > 1 && (
         <fieldset className={s.groupTools} aria-label="Selection actions">
+          <GroupAction disabled={disabled} />
           <ArrangeMenu count={count} disabled={disabled} />
           {entries
             .filter(
@@ -235,6 +237,7 @@ export function EditorControls({
           <Icon />
         </Button>
       ))}
+      <AddNote disabled={disabled} />
       <Button
         size="icon-sm"
         variant="ghost"

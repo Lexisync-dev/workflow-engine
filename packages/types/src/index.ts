@@ -6,6 +6,7 @@ export * from "./execution/event";
 export * from "./execution/output";
 export * from "./execution/run";
 export * from "./execution/status";
+export * from "./workflow/annotation";
 export * from "./workflow/definition";
 export * from "./workflow/edge";
 export * from "./workflow/node";

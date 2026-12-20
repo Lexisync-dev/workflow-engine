@@ -1,4 +1,9 @@
-import { connectionIssue, type PlaygroundKind } from "@workflow/contracts";
+import {
+  type CanvasAnnotation,
+  connectionIssue,
+  type PlaygroundKind,
+  pruneGroups,
+} from "@workflow/contracts";
 import type { OnEdgesChange, OnNodesChange } from "@xyflow/react";
 import { createStore } from "zustand/vanilla";
 import {
@@ -7,6 +12,7 @@ import {
   type Guide,
   snapDrag,
 } from "./alignment";
+import { canGroup, noteSize } from "./annotations";
 import { layoutWorkflow } from "./auto-layout";
 import { splitEdge } from "./edge-insertion";
 import { createEditorHistory } from "./editor-history";
@@ -27,6 +33,7 @@ type Sheet = "nodes" | "inspector" | null;
 type ExecutionView = "results" | "history" | Diagnostic;
 
 export type BuilderState = Draft & {
+  annotations: CanvasAnnotation[];
   selected: string;
   sheet: Sheet;
   view: ExecutionView;
@@ -38,6 +45,12 @@ export type BuilderState = Draft & {
   snapping: boolean;
   guides: Guide[];
   actions: {
+    addNote: (point: Tile["position"]) => void;
+    groupSelection: () => void;
+    updateAnnotation: (item: CanvasAnnotation, key?: string) => void;
+    removeAnnotation: (id: string) => void;
+    moveGroup: (id: string, delta: Tile["position"]) => void;
+    selectGroup: (id: string) => void;
     selectAll: () => void;
     select: (id: string) => void;
     setSheet: (sheet: Sheet) => void;
@@ -101,6 +114,8 @@ export function createBuilderStore(
       layoutOnly = false,
     ) {
       const state = get();
+      if (patch.nodes && patch.nodes.length < state.nodes.length)
+        patch.annotations = pruneGroups(state.annotations, patch.nodes);
       set({
         ...patch,
         ...history.record(state, { ...state, ...patch }, layoutOnly, key),
@@ -139,6 +154,7 @@ export function createBuilderStore(
     }
     return {
       ...initial,
+      annotations: initial.annotations ?? [],
       snapping: true,
       guides: [],
       ...selectOne(
@@ -155,6 +171,110 @@ export function createBuilderStore(
       canRedo: false,
       actions: {
         finishEdit: history.finish,
+        addNote: ({ x, y }) => {
+          const { annotations } = get();
+          if (annotations.length >= 40) return;
+          const note: CanvasAnnotation = {
+            id: crypto.randomUUID(),
+            type: "note",
+            color: "amber",
+            text: "",
+            x,
+            y,
+            ...noteSize,
+          };
+          while (
+            annotations.some(
+              (a) => a.type === "note" && a.x === note.x && a.y === note.y,
+            )
+          ) {
+            note.x += 28;
+            note.y += 28;
+          }
+          edit({ annotations: [...annotations, note] }, undefined, true);
+        },
+        groupSelection: () => {
+          const { nodes, annotations } = get();
+          const nodeIds = nodes.filter((n) => n.selected).map((n) => n.id);
+          if (!canGroup(nodes, annotations)) return;
+          edit(
+            {
+              annotations: [
+                ...annotations,
+                {
+                  type: "group",
+                  id: crypto.randomUUID(),
+                  title: "New group",
+                  color: "sky",
+                  nodeIds,
+                },
+              ],
+            },
+            undefined,
+            true,
+          );
+        },
+        updateAnnotation: (item, key) => {
+          const { annotations } = get();
+          const previous = annotations.find((a) => a.id === item.id);
+          if (!previous || JSON.stringify(previous) === JSON.stringify(item))
+            return;
+          edit(
+            {
+              annotations: annotations.map((a) =>
+                a.id === item.id ? item : a,
+              ),
+            },
+            key,
+            true,
+          );
+        },
+        removeAnnotation: (id) => {
+          const { annotations } = get();
+          if (annotations.some((a) => a.id === id))
+            edit(
+              { annotations: annotations.filter((a) => a.id !== id) },
+              undefined,
+              true,
+            );
+        },
+        selectGroup: (id) => {
+          const { annotations, nodes, edges } = get();
+          const group = annotations.find((a) => a.id === id);
+          if (group?.type !== "group") return;
+          history.finish();
+          set({
+            ...selection(
+              nodes.map((n) => ({
+                ...n,
+                selected: group.nodeIds.includes(n.id),
+              })),
+            ),
+            edges: clearEdges(edges),
+          });
+        },
+        moveGroup: (id, delta) => {
+          const { nodes, annotations } = get();
+          const group = annotations.find((a) => a.id === id);
+          if (group?.type !== "group" || (!delta.x && !delta.y)) return;
+          edit(
+            {
+              nodes: nodes.map((n) =>
+                group.nodeIds.includes(n.id)
+                  ? {
+                      ...n,
+                      position: {
+                        x: n.position.x + delta.x,
+                        y: n.position.y + delta.y,
+                      },
+                    }
+                  : n,
+              ),
+            },
+            `drag:group:${id}`,
+            true,
+          );
+        },
         undo: () => move("undo"),
         redo: () => move("redo"),
         copy,

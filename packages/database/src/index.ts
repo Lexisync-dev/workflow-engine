@@ -17,6 +17,7 @@ export * from "./migrations/1797460000000-worker-leases";
 export * from "./migrations/1797470000000-playground";
 export * from "./migrations/1797480000000-run-retries";
 export * from "./migrations/1797490000000-run-reruns";
+export * from "./migrations/1797500000000-canvas-annotations";
 export * from "./options";
 export * from "./repositories/execution.repository";
 export * from "./repositories/version.repository";

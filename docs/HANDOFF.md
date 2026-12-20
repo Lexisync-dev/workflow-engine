@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-20.** Auto-layout was verified on `builder-editor-experience` on top of `0fe234e`.
+**Snapshot taken 2026-12-20.** Sticky notes and groups are uncommitted on `builder-editor-experience` at `97d077a`, five commits ahead of its tracking branch.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Canvas annotations](../apps/web/app/builder/AnnotationsLayer.tsx) support inline editing, colors, resizing notes, grouping and moving selected nodes, undo and fit. [Draft persistence](../apps/api/src/modules/workflows/services/workflow-draft.service.ts) uses versioned JSONB with a new migration. See [API limits](../apps/api/README.md#workflow-operations). Annotations stay outside execution graphs.
 
 [Auto-layout](../apps/web/app/builder/auto-layout.ts) uses `@workflow/graph` directly in the web workspace. Run it from the toolbar, the canvas menu or Shift+A. It changes positions across the workflow as a single undoable layout edit. It fits the view and leaves execution order, port wiring and graph data intact. The arrangement reduces crossings but cannot guarantee that all curves avoid all tiles.
 
@@ -50,11 +52,11 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 109 web tests passed, including seven auto-layout tests. A separate check of 200 generated 40-node DAGs found no node overlaps, backwards edges or changes on a second layout pass. The offline frozen install passed. The production web build, lint, boundary checks and 19 typecheck tasks passed (18 cached). The development preview on port 3043 returned HTTP 200. Podman on port 3000 is still running `31ed2b8`. Browser automation was unavailable. No backend or persistence changes.
+All 29 test tasks passed with isolated PostgreSQL and Redis, including 115 web, 7 API and 38 integration tests. Integration coverage includes save, reopen, publication, immutability and migration rollback. All 19 typecheck tasks passed (18 cached), along with the production web build, lint and boundary checks. In the development browser, added and edited a note, grouped 17 nodes, verified another note cleared the group, dragged it and undid all temporary changes. Server persistence was tested separately via HTTP. No live worker test or Podman stack replacement.
 
 ## First next action
 
-In the development preview, move a few nodes in the order starter. Press Shift+A and inspect the fit and branch spacing, then undo. Verify the toolbar and canvas menu at narrow widths. Rebuild Podman when requested.
+When requested, rebuild the local stack together so the API applies the migration and accepts the new web payload. Open the order starter, group a branch, add a note, save, reopen and publish. Check a worker run and verify the original version remains unchanged after a new edit.
 
 ## Refresh this file at the next stopping point
 

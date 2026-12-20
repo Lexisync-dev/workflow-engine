@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { ArrangeItems } from "./AlignmentControls";
+import { AddNote, GroupAction, useFitCanvas } from "./AnnotationsLayer";
 import { fitOptions } from "./Canvas";
 import { insertChoices } from "./edge-insertion";
 import { selectedGroup, type Tile } from "./graph";
@@ -55,6 +56,7 @@ export function CanvasMenu({
   const state = useBuilderStore((s) => s);
   const { nodes, edges, actions } = state;
   const flow = useReactFlow<Tile>();
+  const fitCanvas = useFitCanvas();
   const selection = selectedGroup(state).nodes;
   const position = flow.screenToFlowPosition({ x: target.x, y: target.y });
   const at = centeredPosition(position);
@@ -115,6 +117,7 @@ export function CanvasMenu({
                 </DropdownMenuSubContent>
               </DropdownMenuPortal>
             </DropdownMenuSub>
+            <AddNote at={position} />
             {command("paste", at)}
             <DropdownMenuSeparator />
             {command("undo")}
@@ -122,7 +125,7 @@ export function CanvasMenu({
             <DropdownMenuSeparator />
             {command("autoLayout")}
             {command("selectAll")}
-            <DropdownMenuItem onSelect={() => void flow.fitView(fitOptions)}>
+            <DropdownMenuItem onSelect={fitCanvas}>
               <Maximize />
               Fit workflow
             </DropdownMenuItem>
@@ -195,6 +198,7 @@ export function CanvasMenu({
               <Maximize />
               Focus selection
             </DropdownMenuItem>
+            {selection.length > 1 && <GroupAction menu />}
             {selection.length > 1 && (
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>

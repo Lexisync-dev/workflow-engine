@@ -8,6 +8,7 @@ export interface HealthResponse {
   status: "ok";
 }
 
+export type { AnnotationColor, CanvasAnnotation } from "@workflow/types";
 export * from "./common/error";
 export * from "./common/pagination";
 export * from "./executions/cancel-workflow";
@@ -15,6 +16,7 @@ export * from "./executions/execute-workflow";
 export * from "./executions/execution-response";
 export * from "./executions/rerun-workflow";
 export * from "./executions/retry-workflow";
+export * from "./workflows/annotations";
 export {
   type CreateWorkflowRequest,
   CreateWorkflowSchema,

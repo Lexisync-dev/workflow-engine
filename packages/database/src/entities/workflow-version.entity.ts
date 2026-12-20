@@ -1,3 +1,4 @@
+import type { CanvasAnnotation } from "@workflow/types";
 import {
   Check,
   Column,
@@ -25,6 +26,8 @@ import { WorkflowNodeEntity } from "./workflow-node.entity";
 @Check("version_no > 0")
 @Check("published_at >= created_at")
 export class WorkflowVersionEntity {
+  @Column({ type: "jsonb", default: () => "'[]'::jsonb" })
+  annotations!: CanvasAnnotation[];
   @PrimaryGeneratedColumn("uuid") id!: string;
   @Column("text", { name: "workflow_id" }) workflowId!: string;
   @ManyToOne(

@@ -8,6 +8,9 @@ const limit = 80;
 function reverted(before: Snapshot, next: Draft) {
   return (
     before.name === next.name &&
+    (before.annotations === next.annotations ||
+      JSON.stringify(before.annotations ?? []) ===
+        JSON.stringify(next.annotations ?? [])) &&
     before.nodes.every((node, index) => {
       const { position, data } = next.nodes[index];
       return (
@@ -93,8 +96,16 @@ export function createEditorHistory() {
       const layoutOnly = graphRevision === next.graphRevision;
       revision = next.revision;
       graphRevision = next.graphRevision;
-      const { name, nodes, edges, selected } = next;
-      return { name, nodes, edges, selected, ...flags(), layoutOnly };
+      const { name, nodes, edges, selected, annotations = [] } = next;
+      return {
+        name,
+        nodes,
+        edges,
+        selected,
+        annotations,
+        ...flags(),
+        layoutOnly,
+      };
     },
   };
 }

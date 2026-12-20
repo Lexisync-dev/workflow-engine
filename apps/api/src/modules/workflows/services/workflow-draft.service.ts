@@ -1,5 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { PlaygroundDraft, Revision } from "@workflow/contracts";
+import {
+  type PlaygroundDraft,
+  pruneGroups,
+  type Revision,
+} from "@workflow/contracts";
 import {
   LOCAL_WORKSPACE_ID,
   WorkflowEntity,
@@ -37,6 +41,7 @@ export class WorkflowDraftService {
         manager.create(WorkflowVersionEntity, {
           workflowId: workflow.id,
           versionNo: 1,
+          annotations: body.annotations ?? [],
         }),
       );
       await writeGraph(manager, version.id, body);
@@ -52,17 +57,22 @@ export class WorkflowDraftService {
         workflowId,
         body,
       );
+      const annotations =
+        body.annotations ?? pruneGroups(version.annotations, body.nodes);
       const draft = version.publishedAt
         ? await manager.save(
             WorkflowVersionEntity,
             manager.create(WorkflowVersionEntity, {
               workflowId,
               versionNo: version.versionNo + 1,
+              annotations,
             }),
           )
         : version;
-      if (!version.publishedAt)
+      if (!version.publishedAt) {
+        await manager.update(WorkflowVersionEntity, draft.id, { annotations });
         await manager.delete(WorkflowNodeEntity, { versionId: draft.id });
+      }
       await writeGraph(manager, draft.id, body);
       workflow.name = body.name.trim();
       workflow.updatedAt = new Date();

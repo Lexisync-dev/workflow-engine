@@ -1,4 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
+import type { CanvasAnnotation } from "@workflow/contracts";
 import { Type } from "class-transformer";
 import {
   ArrayMaxSize,
@@ -10,6 +11,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from "class-validator";
 import { EdgesDto, NodeDto } from "../../../common/dto/workflow-graph.dto";
@@ -20,6 +22,16 @@ class DraftNodeDto extends NodeDto {
   @ApiProperty({ type: Number }) @IsNumber() @Min(-1e7) @Max(1e7) y!: number;
 }
 export class DraftDto extends EdgesDto {
+  @ApiProperty({
+    required: false,
+    type: [Object],
+    description: "Canvas notes and named node groups, stored per version.",
+  })
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsArray()
+  @ArrayMaxSize(40)
+  annotations?: CanvasAnnotation[];
+
   @ApiProperty({ type: String })
   @IsString()
   @MaxLength(120)

@@ -1,0 +1,125 @@
+import "reflect-metadata";
+import { expect, test } from "bun:test";
+import { NestFactory } from "@nestjs/core";
+import type { CanvasAnnotation } from "@workflow/contracts";
+import { readGraph, WorkflowVersionEntity } from "@workflow/database";
+import { DataSource } from "typeorm";
+import { AppModule } from "../../apps/api/src/app.module";
+import { configureHttp } from "../../apps/api/src/http.config";
+import { useTestDatabase } from "./fixtures/database";
+
+useTestDatabase();
+
+test("canvas metadata survives saves and publication without entering execution graphs", async () => {
+  const app = await NestFactory.create<Parameters<typeof configureHttp>[0]>(
+    AppModule,
+    { bodyParser: false, logger: false, abortOnError: false },
+  );
+  try {
+    configureHttp(app, { production: false });
+    await app.listen(0, "127.0.0.1");
+    const url = `${await app.getUrl()}/playground/workflows`;
+    const send = (method: string, path: string, body: unknown) =>
+      fetch(url + path, {
+        method,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const note: CanvasAnnotation = {
+      type: "note",
+      id: "note",
+      text: "Check input",
+      color: "amber",
+      x: 1,
+      y: -30,
+      width: 264,
+      height: 172,
+    };
+    const group: CanvasAnnotation = {
+      type: "group",
+      id: "frame",
+      title: "Intake",
+      nodeIds: ["start", "finish"],
+      color: "sky",
+    };
+    const draft = {
+      name: "Annotated",
+      nodes: [
+        {
+          id: "start",
+          label: "Start",
+          kind: "manual",
+          config: { json: "{}" },
+          x: 0,
+          y: 0,
+        },
+        {
+          id: "finish",
+          label: "Finish",
+          kind: "output",
+          config: {},
+          x: 300,
+          y: 0,
+        },
+      ],
+      edges: [{ source: "start", target: "finish", sourcePort: "out" }],
+    };
+    for (const annotations of [
+      null,
+      [{ ...group, nodeIds: ["start", "missing"] }],
+      [note, note],
+      [{ ...note, width: 0 }],
+      [{ ...note, text: "x".repeat(2001) }],
+      [group, { ...group, id: "other" }],
+    ]) {
+      expect((await send("POST", "", { ...draft, annotations })).status).toBe(
+        400,
+      );
+    }
+    const response = await send("POST", "", {
+      ...draft,
+      annotations: [note, group],
+    });
+    expect(response.status).toBe(201);
+    const { id, revision, versionId } = await response.json();
+    const load = async () => (await fetch(`${url}/${id}`)).json();
+    expect((await load()).annotations).toEqual([note, group]);
+    const updated = [{ ...note, text: "Revised" }, group];
+    const saved = await send("PUT", `/${id}`, {
+      ...draft,
+      revision,
+      annotations: updated,
+    });
+    expect(saved.status).toBe(200);
+    const published = await send("POST", `/${id}/publish`, {
+      revision: (await saved.json()).revision,
+    });
+    expect(published.status).toBe(201);
+    expect((await load()).annotations).toEqual(updated);
+    const db = app.get(DataSource);
+    expect(await readGraph(db.manager, versionId)).not.toHaveProperty(
+      "annotations",
+    );
+    await expect(
+      db.query("UPDATE workflow_versions SET annotations='[]' WHERE id=$1", [
+        versionId,
+      ]),
+    ).rejects.toThrow(/immutable/);
+    const next = await send("PUT", `/${id}`, {
+      ...draft,
+      revision: (await published.json()).revision,
+      annotations: [],
+    });
+    expect(next.status).toBe(200);
+    expect((await load()).annotations).toEqual([]);
+    expect(
+      (
+        await db
+          .getRepository(WorkflowVersionEntity)
+          .findOneByOrFail({ id: versionId })
+      ).annotations,
+    ).toEqual(updated);
+  } finally {
+    await app.close();
+  }
+});

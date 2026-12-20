@@ -480,7 +480,7 @@
   padding: 3px;
 }
 .canvasHost .count {
-  max-width: calc(100% - 228px);
+  max-width: calc(100% - 262px);
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
