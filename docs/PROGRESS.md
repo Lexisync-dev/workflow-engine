@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-20 on top of `88d9f99`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-20 on top of `9871d02`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Editor shortcuts · 2026-12-20
+
+The canvas toolbar exposes undo, redo and a keyboard menu. Use Ctrl or Cmd with Z, Shift+Z, C, X, V, D or S for undo, redo, copy, cut, paste, duplicate or save. Ctrl+Y also redoes. Delete and Backspace remove the selection. The editor keeps up to 80 changes and a single copied node per open workflow. Pasted nodes have fresh IDs and no connections. Undo restores deleted connections. Text fields retain native editing shortcuts.
 
 ## Canvas interactions · 2026-12-20
 

@@ -459,3 +459,27 @@
   outline: 2px solid var(--primary);
   outline-offset: 3px;
 }
+
+.canvasHost {
+  height: 100%;
+  position: relative;
+}
+.editTools {
+  position: absolute;
+  right: 16px;
+  top: 14px;
+  z-index: 6;
+  display: flex;
+  gap: 2px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 8px #0000000c;
+  border-radius: 14px;
+  padding: 3px;
+}
+.canvasHost .count {
+  max-width: calc(100% - 158px);
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -30,7 +30,7 @@ import {
   Save,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import { apiMessage } from "../../lib/api/query";
 import { useApiMutation } from "../../lib/api/useApi";
@@ -45,10 +45,10 @@ import {
 import s from "./builder.module.css";
 import { createBuilderStore } from "./builder-store";
 import { Canvas, fitOptions } from "./Canvas";
+import { EditorControls } from "./EditorControls";
 import {
   cleanDraft,
   draftKey,
-  duplicateTile,
   example,
   fromDraft,
   restore,
@@ -141,6 +141,7 @@ function Editor({
   saved,
   failed,
 }: { compact: boolean; failed: boolean } & Source) {
+  const store = useContext(BuilderStoreContext);
   const [recoveryFailed, setRecoveryFailed] = useState(failed);
   const name = useBuilderStore((s) => s.name);
   const nodes = useBuilderStore((s) => s.nodes);
@@ -151,6 +152,8 @@ function Editor({
   const matchesCanvas = useBuilderStore((s) => s.matchesCanvas);
   const {
     select,
+    duplicate,
+    finishEdit,
     setSheet,
     setView,
     rename,
@@ -199,7 +202,7 @@ function Editor({
     if (compact) setSheet("inspector");
     else inspector.expand();
   }
-  function add(kind: PlaygroundKind, original?: Tile) {
+  function add(kind: PlaygroundKind) {
     if (kind === "manual" && nodes.some((n) => n.data.kind === kind)) {
       toast.info("A workflow has one manual trigger.");
       return;
@@ -209,12 +212,6 @@ function Editor({
       return;
     }
     const id = crypto.randomUUID();
-    if (original) {
-      addNode(duplicateTile(original, nodes, id));
-      clearInactiveRun();
-      requestAnimationFrame(() => void flow.fitView(fitOptions));
-      return;
-    }
     const anchor = current ?? nodes.at(-1);
     const x = anchor ? anchor.position.x + 254 : 0;
     let y = anchor?.position.y ?? 0;
@@ -358,7 +355,17 @@ function Editor({
       onLayoutChanged={rows.onLayoutChanged}
     >
       <ResizablePanel id="canvas" minSize="40%">
-        <div inert={busy} className="h-full">
+        <div inert={busy} className={s.canvasHost}>
+          <EditorControls
+            disabled={busy || !!sheet}
+            canSave={!savedCurrent && !!name.trim()}
+            save={() => void perform("save")}
+            afterEdit={(fit) => {
+              if (!store?.getState().matchesCanvas) clearInactiveRun();
+              if (fit)
+                requestAnimationFrame(() => void flow.fitView(fitOptions));
+            }}
+          />
           <Canvas
             states={states}
             routes={edgeStatuses(edges, states, canvasResult)}
@@ -369,8 +376,12 @@ function Editor({
               const node = nodes.find((n) => n.id === id);
               if (!node) return;
               if (action === "edit") choose(id);
-              else if (action === "duplicate") add(node.data.kind, node);
-              else if (action === "focus") {
+              else if (action === "duplicate") {
+                if (!duplicate(id))
+                  return toast.error("This builder supports up to 40 nodes.");
+                clearInactiveRun();
+                requestAnimationFrame(() => void flow.fitView(fitOptions));
+              } else if (action === "focus") {
                 select(id);
                 void flow.fitView({ nodes: [node], minZoom: 1, maxZoom: 1.22 });
               } else {
@@ -446,7 +457,7 @@ function Editor({
   );
 
   return (
-    <main className={s.builder}>
+    <main className={s.builder} onBlurCapture={finishEdit}>
       <header className={s.toolbar}>
         <Button variant="ghost" size="icon" asChild>
           <Link

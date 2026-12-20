@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-20.** Canvas changes are on `builder-canvas-polish` after `88d9f99` on main.
+**Snapshot taken 2026-12-20.** Editor changes are on `builder-editor-experience` based on `9871d02` on main.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Editor controls](../apps/web/app/builder/EditorControls.tsx) use the workspace Zustand store for undo, redo, single-node copy, cut, paste, duplication and deletion. Ctrl or Cmd + S invokes the existing Save action. History and clipboard reset on reload. [History tests](../apps/web/tests/editor-history.test.mjs) cover grouped typing and dragging, saved revisions and clipboard limits.
 
 The [canvas](../apps/web/app/builder/Canvas.tsx) uses solid node surfaces, screen-sized actions and animated execution paths. [Route mapping](../apps/web/app/builder/node-status.ts) checks the emitted output port before highlighting an incoming merge edge. Only the editor changes. Existing drafts and workflow versions use the same graph format.
 
@@ -36,11 +38,11 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-Production web build, 57 web tests, typecheck, lint and boundary checks passed. A local preview on port 3039 used the local Podman worker. The order starter kept 122% zoom during execution, with 15 successful connections and three skipped nodes. Duplicating then deleting a temporary node restored 17 nodes and 21 connections without saving. The Podman frontend still serves main.
+The production web build, 67 web tests, lint, typecheck and boundary checks passed. Browser checks covered menu copy, paste and cut, keyboard undo, redo, duplication and native text undo. Browser automation intercepted Ctrl+V. The last fix for reverting a grouped edit was covered by regression tests because local browser access became unavailable. Podman was unchanged.
 
 ## First next action
 
-Check the toolbar on physical touch devices and run a longer workflow to assess motion during slow steps. Fast steps can finish between worker polls. Rebuild Podman when requested.
+Verify Ctrl/Cmd+V and reverted text edits in a browser, then add live graph validation to the builder. Rebuild Podman when requested.
 
 ## Refresh this file at the next stopping point
 

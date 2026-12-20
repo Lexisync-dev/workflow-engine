@@ -270,7 +270,7 @@ export function Canvas({
             maxZoom={2}
             fitView
             fitViewOptions={fitOptions}
-            deleteKeyCode={["Backspace", "Delete"]}
+            deleteKeyCode={null}
           >
             <Background gap={20} size={1.35} color="var(--border)" />
           </ReactFlow>
