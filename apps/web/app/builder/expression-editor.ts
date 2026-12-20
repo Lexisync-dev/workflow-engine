@@ -34,6 +34,7 @@ export function referenceOptions(
 ) {
   const upstream = upstreamNodes(id, graph);
   return {
+    upstream,
     options: expressionSuggestions(upstream),
     ancestors: upstream.map((n) => n.id),
   };

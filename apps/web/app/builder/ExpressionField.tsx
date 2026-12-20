@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
   Textarea,
 } from "@workflow/ui";
-import { Braces, ChevronDown } from "lucide-react";
+import { Braces, ChevronDown, ListTree } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { ExpressionPreview } from "./ExpressionPreview";
 import {
@@ -19,6 +19,9 @@ import {
 } from "./expression-editor";
 import s from "./expression-fields.module.css";
 import { previewContext, previewSource } from "./expression-preview";
+import { FieldMapper } from "./FieldMapper";
+import m from "./field-mapper.module.css";
+import { createFieldDrag, mapField } from "./field-mapping";
 import type { Draft } from "./graph";
 import { useBuilderStore } from "./useBuilderStore";
 
@@ -35,16 +38,64 @@ export function ExpressionField({
 }) {
   const input = useRef<HTMLTextAreaElement>(null);
   const caret = useRef<number | null>(null);
-  const { options, ancestors } = referenceOptions(nodeId, graph);
+  const { options, ancestors, upstream } = referenceOptions(nodeId, graph);
   const state = useBuilderStore((s) => s.preview);
   const trigger =
     graph.nodes.find((n) => n.data.kind === "manual")?.data.config.json ?? "{}";
   const data = previewSource(state, trigger);
   const listId = useId();
+  const [mapping, setMapping] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [mappingError, setMappingError] = useState("");
+  const [dragged] = useState(createFieldDrag);
+  const selection = useRef<{
+    value: string;
+    start: number;
+    end: number;
+  } | null>(null);
+  const finishEdit = useBuilderStore((s) => s.actions.finishEdit);
   const [position, setPosition] = useState<number | null>(null);
   const [index, setIndex] = useState(0);
   const pendingCaret = useRef<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
+  function drag(path: string | null, transfer?: DataTransfer) {
+    if (path && transfer && data.snapshot) {
+      dragged.start(path, data.snapshot, transfer);
+      setDragging(true);
+    } else {
+      dragged.cancel();
+      setDragging(false);
+    }
+  }
+  function insertField(path: string) {
+    const range = selection.current;
+    const next = mapField(
+      value,
+      path,
+      ancestors,
+      range?.value === value ? range : undefined,
+    );
+    if (next.error !== undefined) {
+      setMappingError(next.error);
+      return;
+    }
+    setMappingError("");
+    finishEdit();
+    setPosition(null);
+    input.current?.focus();
+    if (next.text === value)
+      input.current?.setSelectionRange(next.caret, next.caret);
+    else {
+      pendingCaret.current = next.caret;
+      change(next.text);
+      finishEdit();
+    }
+    selection.current = {
+      value: next.text,
+      start: next.caret,
+      end: next.caret,
+    };
+  }
   function matches() {
     if (position === null) return [];
     try {
@@ -93,7 +144,28 @@ export function ExpressionField({
       <Textarea
         ref={input}
         id="setting-value"
-        className="min-h-24 max-h-60 resize-y font-mono text-sm"
+        className={`${m.target} min-h-24 max-h-60 resize-y font-mono text-sm`}
+        data-mapping={dragging || undefined}
+        onSelect={(e) => {
+          const field = e.currentTarget;
+          selection.current = {
+            value: field.value,
+            start: field.selectionStart,
+            end: field.selectionEnd,
+          };
+        }}
+        onDragOver={(event) => {
+          if (!dragged.accepts(event.dataTransfer)) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "copy";
+        }}
+        onDrop={(event) => {
+          if (!dragged.accepts(event.dataTransfer)) return;
+          event.preventDefault();
+          const path = dragged.drop(event.dataTransfer, data.snapshot);
+          setDragging(false);
+          if (path) insertField(path);
+        }}
         spellCheck={false}
         value={value}
         autoComplete="off"
@@ -104,6 +176,7 @@ export function ExpressionField({
         onBlur={() => setPosition(null)}
         onPointerDown={() => setPosition(null)}
         onChange={(e) => {
+          setMappingError("");
           change(e.target.value);
           if (!(e.nativeEvent as InputEvent).isComposing)
             suggest(e.currentTarget);
@@ -168,37 +241,66 @@ export function ExpressionField({
           ? "↑ ↓ Navigate · Tab to insert · Esc to close"
           : "Type . or press Ctrl+Space for fields"}
       </small>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="justify-self-start"
+      <div className={m.actions}>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="justify-self-start"
+            >
+              <Braces />
+              Insert reference
+              <ChevronDown />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="start"
+            className="w-64"
+            onCloseAutoFocus={(event) => {
+              if (caret.current === null) return;
+              event.preventDefault();
+              input.current?.focus();
+              input.current?.setSelectionRange(caret.current, caret.current);
+              setPosition(caret.current);
+              setIndex(0);
+              caret.current = null;
+            }}
           >
-            <Braces />
-            Insert reference
-            <ChevronDown />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="start"
-          className="w-64"
-          onCloseAutoFocus={(event) => {
-            if (caret.current === null) return;
-            event.preventDefault();
-            input.current?.focus();
-            input.current?.setSelectionRange(caret.current, caret.current);
-            setPosition(caret.current);
-            setIndex(0);
-            caret.current = null;
+            {options.slice(0, 2).map((option) => entry(option))}
+            {options.length > 2 && <DropdownMenuSeparator />}
+            {options.slice(2).map((option) => entry(option))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-expanded={mapping}
+          onClick={() => {
+            setMapping(!mapping);
+            setMappingError("");
           }}
         >
-          {options.slice(0, 2).map((option) => entry(option))}
-          {options.length > 2 && <DropdownMenuSeparator />}
-          {options.slice(2).map((option) => entry(option))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+          <ListTree />
+          Map fields
+        </Button>
+      </div>
+      {mappingError && (
+        <small role="alert" className="text-destructive">
+          {mappingError}
+        </small>
+      )}
+      {mapping && (
+        <FieldMapper
+          key={data.snapshot?.executionId ?? state.source}
+          upstream={upstream}
+          snapshot={data.snapshot}
+          insert={insertField}
+          drag={drag}
+        />
+      )}
       <ExpressionPreview
         nodeId={nodeId}
         data={data}
