@@ -214,6 +214,7 @@ export function Canvas({
   onAction: (id: string, action: NodeAction) => void;
 }) {
   const flow = useReactFlow();
+  const selectedCount = nodes.filter((n) => n.selected).length;
   const clickProblem = useRef<string | undefined>(undefined);
   const fitOnResize = useEffectEvent(() => void flow.fitView(fitOptions));
   const container = useRef<HTMLDivElement>(null);
@@ -321,12 +322,15 @@ export function Canvas({
         </IssueContext.Provider>
       </ActionContext.Provider>
       <div className={s.count} role="status">
-        {executionLabel ?? (
-          <>
-            {nodes.length} {nodes.length === 1 ? "node" : "nodes"} ·{" "}
-            {edges.length} {edges.length === 1 ? "connection" : "connections"}
-          </>
-        )}
+        {selectedCount > 1
+          ? `${selectedCount} selected`
+          : (executionLabel ?? (
+              <>
+                {nodes.length} {nodes.length === 1 ? "node" : "nodes"} ·{" "}
+                {edges.length}{" "}
+                {edges.length === 1 ? "connection" : "connections"}
+              </>
+            ))}
       </div>
       {!nodes.length && (
         <p className={s.blank}>Add a manual trigger from Nodes to start.</p>

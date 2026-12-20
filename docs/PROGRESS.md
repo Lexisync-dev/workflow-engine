@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-20 on top of `68a91c9`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-20 on top of `31ed2b8`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Multi-node editing · 2026-12-20
+
+Ctrl/Cmd-click toggles individual nodes, Shift-drag draws a selection box and Ctrl/Cmd+A selects all nodes. Drag a selection to move it together. The selection toolbar provides copy, duplicate and delete. The clipboard keeps internal connections and branch ports, remaps internal expression references, and preserves relative positions. Each group edit is one undo step. [Tests](../apps/web/tests/multi-selection.test.mjs) cover selection, drag history, wiring, cut, paste and insertion limits.
 
 ## Live graph validation · 2026-12-20
 
@@ -8,7 +12,7 @@ The builder checks proposed connections, marks invalid nodes and edges, and list
 
 ## Editor shortcuts · 2026-12-20
 
-The canvas toolbar exposes undo, redo and a keyboard menu. Use Ctrl or Cmd with Z, Shift+Z, C, X, V, D or S for undo, redo, copy, cut, paste, duplicate or save. Ctrl+Y also redoes. Delete and Backspace remove the selection. The editor keeps up to 80 changes and a single copied node per open workflow. Pasted nodes have fresh IDs and no connections. Undo restores deleted connections. Text fields retain native editing shortcuts.
+The canvas toolbar exposes undo, redo and a keyboard menu. Use Ctrl or Cmd with Z, Shift+Z, C, X, V, D or S for undo, redo, copy, cut, paste, duplicate or save. Ctrl+Y also redoes. Delete and Backspace remove the selection. The editor keeps up to 80 changes and one clipboard per open workflow. Pasted nodes have fresh IDs. Undo restores deleted connections. Text fields retain native editing shortcuts.
 
 ## Canvas interactions · 2026-12-20
 

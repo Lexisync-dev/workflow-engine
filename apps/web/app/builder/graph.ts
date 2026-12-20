@@ -155,24 +155,73 @@ export function fromDraft(draft: PlaygroundDraft): Draft {
   };
 }
 
-export function duplicateTile(node: Tile, nodes: Tile[], id: string): Tile {
-  const { kind, label, config } = node.data;
-  const x = node.position.x;
-  let y = node.position.y + 128;
+export type NodeGroup = Pick<Draft, "nodes" | "edges">;
+
+export function selectedGroup({ nodes, edges }: NodeGroup): NodeGroup {
+  const selected = nodes.filter((n) => n.selected);
+  const ids = new Set(selected.map((n) => n.id));
+  return {
+    nodes: selected,
+    edges: edges.filter((e) => ids.has(e.source) && ids.has(e.target)),
+  };
+}
+
+export function insertionIssue(draft: NodeGroup, group: NodeGroup) {
+  if (draft.nodes.length + group.nodes.length > 40)
+    return "This selection would exceed 40 nodes.";
+  if (draft.edges.length + group.edges.length > 80)
+    return "This selection would exceed 80 connections.";
+  if (
+    group.nodes.some((n) => n.data.kind === "manual") &&
+    draft.nodes.some((n) => n.data.kind === "manual")
+  )
+    return "A workflow can only have one manual trigger. Deselect it before copying.";
+}
+
+export function duplicateGroup(
+  group: NodeGroup,
+  existing: Tile[],
+  makeId: () => string = () => crypto.randomUUID(),
+): NodeGroup {
+  const ids = new Map(group.nodes.map((n) => [n.id, makeId()]));
+  function copiedId(id: string) {
+    const copy = ids.get(id);
+    if (!copy) throw new Error("Missing node in copied selection.");
+    return copy;
+  }
+  let offset = 128;
   while (
-    nodes.some(
-      (n) =>
-        Math.abs(n.position.x - x) < 210 && Math.abs(n.position.y - y) < 110,
+    group.nodes.some(({ position }) =>
+      existing.some(
+        (n) =>
+          Math.abs(n.position.x - position.x) < 210 &&
+          Math.abs(n.position.y - position.y - offset) < 110,
+      ),
     )
   )
-    y += 128;
-  const copy = tile(
-    kind,
-    id,
-    x,
-    y,
-    `${(label.trim() || definitions[kind].name).slice(0, 115)} copy`,
+    offset += 128;
+  const nodes = group.nodes.map(({ id, position, data }) => {
+    const { kind, label } = data;
+    const copy = tile(
+      kind,
+      copiedId(id),
+      position.x,
+      position.y + offset,
+      `${(label.trim() || definitions[kind].name).slice(0, 115)} copy`,
+    );
+    const config = { ...data.config };
+    if (config.valueMode === "expression" && config.value) {
+      config.value = config.value.replace(
+        /(\{\{\s*\$node\[(["']))([a-zA-Z0-9_-]+)(\2\]\.json)/g,
+        (match, prefix, _quote, ref, suffix) =>
+          ids.has(ref) ? prefix + ids.get(ref) + suffix : match,
+      );
+    }
+    copy.data.config = config;
+    return copy;
+  });
+  const edges = group.edges.map((e) =>
+    wire(copiedId(e.source), copiedId(e.target), e.sourceHandle ?? "out"),
   );
-  copy.data.config = { ...config };
-  return copy;
+  return { nodes, edges };
 }

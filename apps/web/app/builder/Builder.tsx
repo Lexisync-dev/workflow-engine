@@ -53,6 +53,7 @@ import {
   example,
   fromDraft,
   restore,
+  selectedGroup,
   serialize,
   type Tile,
   tile,
@@ -68,6 +69,8 @@ import { BuilderStoreContext, useBuilderStore } from "./useBuilderStore";
 import { useRun } from "./useRun";
 import { validateCanvas } from "./validation";
 import { WorkflowMenu } from "./WorkflowMenu";
+
+const multiSelectionKeys = ["Control", "Meta"];
 
 function usePanel() {
   const ref = usePanelRef();
@@ -168,6 +171,7 @@ function Editor({
     onNodesChange,
     onEdgesChange,
   } = useBuilderStore((s) => s.actions);
+  const group = selectedGroup({ nodes, edges });
   const current = nodes.find((n) => n.id === selected);
   const [pending, setPending] = useState<
     "save" | "publish" | "run" | "test" | "dispatch" | "cancel" | null
@@ -349,6 +353,11 @@ function Editor({
   const right = (
     <Inspector
       node={current}
+      selection={{
+        count: group.nodes.length,
+        connections: group.edges.length,
+        hasTrigger: group.nodes.some((n) => n.data.kind === "manual"),
+      }}
       issues={validation.byNode.get(selected)}
       close={() => (compact ? setSheet(null) : inspector.collapse())}
       update={(data) => {
@@ -418,7 +427,9 @@ function Editor({
                 ? `${run.runId ? `Run ${run.runId.slice(0, 8)}` : "Preview"} · ${canvasResult.status}`
                 : undefined
             }
-            nodes={nodes.map((n) => ({ ...n, selected: n.id === selected }))}
+            nodes={nodes}
+            multiSelectionKeyCode={multiSelectionKeys}
+            selectionKeyCode="Shift"
             edges={edges}
             onNodesChange={(changes) => {
               if (changes.getByType("remove").length) clearInactiveRun();
@@ -428,9 +439,13 @@ function Editor({
               if (changes.getByType("remove").length) clearInactiveRun();
               onEdgesChange(changes);
             }}
-            onNodeClick={(_, n) => choose(n.id)}
+            onNodeClick={(event, n) => {
+              if (!event.metaKey && !event.ctrlKey) choose(n.id);
+            }}
             onPaneClick={() => select("")}
-            onEdgeClick={() => select("")}
+            onEdgeClick={(event) => {
+              if (!event.metaKey && !event.ctrlKey) select("");
+            }}
             onConnect={({ source, target, sourceHandle }) => {
               if (connect(source, target, sourceHandle ?? "out"))
                 clearInactiveRun();

@@ -1,6 +1,7 @@
 export const shortcuts = {
   undo: "Z",
   redo: "Shift+Z",
+  selectAll: "A",
   copy: "C",
   cut: "X",
   paste: "V",
@@ -24,6 +25,8 @@ export function shortcut(event: KeyboardEvent): EditorCommand | undefined {
       return "undo";
     case "y":
       return "redo";
+    case "a":
+      return "selectAll";
     case "c":
       return "copy";
     case "x":

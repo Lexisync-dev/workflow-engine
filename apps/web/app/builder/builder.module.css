@@ -483,3 +483,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.groupTools {
+  position: absolute;
+  display: flex;
+  gap: 2px;
+  right: 0;
+  top: calc(100% + 6px);
+  padding: 3px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: 0 2px 8px #0000000c;
+}

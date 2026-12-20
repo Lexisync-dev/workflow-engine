@@ -95,12 +95,14 @@ export function Palette({
 
 export function Inspector({
   node,
+  selection,
   issues,
   update,
   remove,
   close,
 }: {
   node?: Tile;
+  selection?: { count: number; connections: number; hasTrigger: boolean };
   issues?: string[];
   update: (data: Tile["data"]) => void;
   remove: () => void;
@@ -189,6 +191,18 @@ export function Inspector({
             <Trash2 />
             Delete node
           </Button>
+        </div>
+      ) : selection && selection.count > 1 ? (
+        <div className={s.hint}>
+          <strong>{selection.count} nodes selected</strong>
+          <p>
+            {selection.connections} internal{" "}
+            {selection.connections === 1 ? "connection" : "connections"}
+          </p>
+          <p>Drag to move the group. Select one node to edit its settings.</p>
+          {selection.hasTrigger && (
+            <p>Deselect the manual trigger to duplicate this group.</p>
+          )}
         </div>
       ) : (
         <p className={s.hint}>

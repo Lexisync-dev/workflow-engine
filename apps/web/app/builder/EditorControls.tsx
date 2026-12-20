@@ -9,6 +9,7 @@ import {
   toast,
 } from "@workflow/ui";
 import {
+  BoxSelect,
   ClipboardPaste,
   Copy,
   CopyPlus,
@@ -21,17 +22,18 @@ import {
 } from "lucide-react";
 import { Fragment, useEffect, useEffectEvent } from "react";
 import s from "./builder.module.css";
-import { canInsert } from "./builder-store";
+import { insertionIssue, selectedGroup } from "./graph";
 import { type EditorCommand, shortcut, shortcuts } from "./shortcuts";
 import { useBuilderStore } from "./useBuilderStore";
 
 const entries = [
   ["undo", "Undo", Undo2],
   ["redo", "Redo", Redo2],
-  ["copy", "Copy node", Copy],
-  ["cut", "Cut node", Scissors],
-  ["paste", "Paste node", ClipboardPaste],
-  ["duplicate", "Duplicate node", CopyPlus],
+  ["selectAll", "Select all nodes", BoxSelect],
+  ["copy", "Copy", Copy],
+  ["cut", "Cut", Scissors],
+  ["paste", "Paste", ClipboardPaste],
+  ["duplicate", "Duplicate", CopyPlus],
   ["delete", "Delete selection", Trash2],
   ["save", "Save workflow", Save],
 ] as const;
@@ -48,16 +50,22 @@ export function EditorControls({
   canSave: boolean;
 }) {
   const state = useBuilderStore((s) => s);
-  const { nodes, edges, selected, clipboard, actions } = state;
-  const node = nodes.find((n) => n.id === selected);
+  const { nodes, edges, clipboard, actions } = state;
+  const group = selectedGroup(state);
+  const count = group.nodes.length;
+  const errors = {
+    paste: clipboard && insertionIssue(state, clipboard),
+    duplicate: insertionIssue(state, group),
+  };
   const enabled: Record<EditorCommand, boolean> = {
     undo: state.canUndo,
     redo: state.canRedo,
-    copy: !!node,
-    cut: !!node,
-    paste: canInsert(nodes, clipboard),
-    duplicate: canInsert(nodes, node),
-    delete: !!node || edges.some((e) => e.selected),
+    selectAll: !!nodes.length,
+    copy: !!count,
+    cut: !!count,
+    paste: !!clipboard && !errors.paste,
+    duplicate: !!count && !errors.duplicate,
+    delete: !!count || edges.some((e) => e.selected),
     save: canSave,
   };
   function execute(command: EditorCommand) {
@@ -65,15 +73,17 @@ export function EditorControls({
     switch (command) {
       case "save":
         return save();
+      case "selectAll":
+        return actions.selectAll();
       case "copy":
         actions.copy();
-        toast.success("Node copied");
+        toast.success(count === 1 ? "Node copied" : `${count} nodes copied`);
         return;
       case "delete":
         actions.removeSelected();
         break;
       case "duplicate":
-        actions.duplicate(selected);
+        actions.duplicate();
         break;
       default:
         actions[command]();
@@ -99,6 +109,11 @@ export function EditorControls({
       target.closest('button,a,[role="tab"]')
     )
       return;
+    if ((command === "paste" || command === "duplicate") && errors[command]) {
+      event.preventDefault();
+      if (!event.repeat) toast.error(errors[command]);
+      return;
+    }
     if (
       !enabled[command] &&
       command !== "duplicate" &&
@@ -123,6 +138,33 @@ export function EditorControls({
     id === "delete" ? "Delete" : modifier + shortcuts[id];
   return (
     <div className={s.editTools}>
+      {count > 1 && (
+        <fieldset className={s.groupTools} aria-label="Selection actions">
+          {entries
+            .filter(
+              ([id]) => id === "copy" || id === "duplicate" || id === "delete",
+            )
+            .map(([id, label, Icon]) => {
+              const description = `${id === "delete" ? "Delete" : label} ${count} nodes`;
+              return (
+                <Button
+                  key={id}
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={description}
+                  title={
+                    (id === "duplicate" && errors.duplicate) ||
+                    `${description} (${hint(id)})`
+                  }
+                  disabled={disabled || !enabled[id]}
+                  onClick={() => execute(id)}
+                >
+                  <Icon />
+                </Button>
+              );
+            })}
+        </fieldset>
+      )}
       {entries.slice(0, 2).map(([id, label, Icon]) => (
         <Button
           key={id}
@@ -149,9 +191,15 @@ export function EditorControls({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
+          <p className="px-2 py-1.5 text-xs text-muted-foreground">
+            Shift + drag to box select. {modifier === "⌘" ? "⌘" : "Ctrl"} +
+            click to toggle nodes.
+          </p>
           {entries.map(([id, label, Icon]) => (
             <Fragment key={id}>
-              {(id === "copy" || id === "save") && <DropdownMenuSeparator />}
+              {(id === "selectAll" || id === "save") && (
+                <DropdownMenuSeparator />
+              )}
               <DropdownMenuItem
                 disabled={disabled || !enabled[id]}
                 onSelect={() => execute(id)}
