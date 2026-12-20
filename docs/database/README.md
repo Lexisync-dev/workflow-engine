@@ -1,6 +1,6 @@
 # PostgreSQL design for Workflow Engine
 
-The eight TypeORM migrations create eleven application tables. Ten have entity mappings. The retry service queries `reused_node_outputs` directly. The [connection options](../../packages/database/src/options.ts) register the [workspace entities](../../packages/database/src/entities/workspace.entity.ts), [workflow graph](../../packages/database/src/entities/workflow.entity.ts) and [execution history](../../packages/database/src/entities/workflow-run.entity.ts). The [graph migration](../../packages/database/src/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
+The nine TypeORM migrations create twelve application tables. Eleven have entity mappings. The retry service queries `reused_node_outputs` directly. The [connection options](../../packages/database/src/options.ts) register the [workspace entities](../../packages/database/src/entities/workspace.entity.ts), [workflow graph](../../packages/database/src/entities/workflow.entity.ts) and [execution history](../../packages/database/src/entities/workflow-run.entity.ts). The [graph migration](../../packages/database/src/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
 
 [Canvas annotations](../../packages/database/src/migrations/1797500000000-canvas-annotations.ts) adds `workflow_versions.annotations` as a JSONB array with an empty default and up to 40 items. The `guard_annotations` trigger rejects changes after publication, including during author removal. Rolling this migration back discards notes and groups.
 
@@ -10,6 +10,7 @@ The eight TypeORM migrations create eleven application tables. Ten have entity m
 erDiagram
     users ||--o{ workspace_members : joins
     workspaces ||--o{ workspace_members : grants
+    workspaces ||--o{ credentials : owns
     workspaces ||--o{ workflows : owns
     workflows ||--|{ workflow_versions : has
     workflow_versions ||--o{ workflow_nodes : contains
@@ -23,19 +24,20 @@ erDiagram
     node_attempts ||--o{ reused_node_outputs : supplies
 ```
 
-| Table                    | Purpose                                                 | Key decision                                                                     |
-| ------------------------ | ------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| users                    | Identity from an external sign-in provider              | Issuer and subject together identify a user.                                     |
-| workspaces               | Personal or shared library                              | Personal libraries have one member.                                              |
-| workspace_members        | Membership and role                                     | One role per user per workspace.                                                 |
-| workflows                | Stable identity, title, description and archive time    | Keep existing text IDs and API timestamps.                                       |
-| workflow_versions        | Draft or published definition                           | Unique version number per workflow and at most one draft.                        |
-| workflow_nodes           | Node configuration and canvas position                  | A node key is local to a version. Store type-specific settings in JSONB.         |
-| workflow_edges           | Connections between named ports                         | Both endpoints must belong to the same version.                                  |
-| workflow_runs            | One invocation, its input, result and timing            | Only published versions can run.                                                 |
-| workflow_run_transitions | Status changes for a run                                | Read in sequence order. Deleting a run deletes its history.                      |
-| node_attempts            | One attempt at a node, including model usage and errors | Retries increment the attempt number. The node must belong to the run's version. |
-| reused_node_outputs      | Retry provenance                                        | Each reused output references a specific source attempt.                         |
+| Table                    | Purpose                                                 | Key decision                                                                                                                                                         |
+| ------------------------ | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| users                    | Identity from an external sign-in provider              | Issuer and subject together identify a user.                                                                                                                         |
+| workspaces               | Personal or shared library                              | Personal libraries have one member.                                                                                                                                  |
+| workspace_members        | Membership and role                                     | One role per user per workspace.                                                                                                                                     |
+| credentials              | Workspace API keys and bearer tokens                    | Revocation clears the key ID and ciphertext. The [migration](../../packages/database/src/migrations/1797510000000-credentials.ts) drops all credentials on rollback. |
+| workflows                | Stable identity, title, description and archive time    | Keep existing text IDs and API timestamps.                                                                                                                           |
+| workflow_versions        | Draft or published definition                           | Unique version number per workflow and at most one draft.                                                                                                            |
+| workflow_nodes           | Node configuration and canvas position                  | A node key is local to a version. Store type-specific settings in JSONB.                                                                                             |
+| workflow_edges           | Connections between named ports                         | Both endpoints must belong to the same version.                                                                                                                      |
+| workflow_runs            | One invocation, its input, result and timing            | Only published versions can run.                                                                                                                                     |
+| workflow_run_transitions | Status changes for a run                                | Read in sequence order. Deleting a run deletes its history.                                                                                                          |
+| node_attempts            | One attempt at a node, including model usage and errors | Retries increment the attempt number. The node must belong to the run's version.                                                                                     |
+| reused_node_outputs      | Retry provenance                                        | Each reused output references a specific source attempt.                                                                                                             |
 
 ## Run history
 

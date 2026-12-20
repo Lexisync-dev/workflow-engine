@@ -77,3 +77,9 @@ Reuse the preview source and ancestor list so suggestions reflect the same data 
 ## Map recorded fields as references · 2026-12-20
 
 Use the same field iterator for mapping and autocomplete. The mapper pages one level at a time and offers only connected nodes with a recorded single output. A drag transfers an opaque marker. The active editor holds the path and checks the snapshot identity before inserting. This keeps output data out of drag payloads and allows future runs to resolve their own values.
+
+## 2026-12-20 · Workspace credentials
+
+Keep only static identifiers in future credential-aware node configurations. Workflows retain the reference across secret replacements and resolve the current active value at use time. This lets operators rotate a secret without changing published graphs. Replays can therefore use different authentication material. Revocation blocks future lookups, including retries.
+
+The [vault](../packages/credentials/README.md) binds ciphertext to its workspace and revision. The API returns explicit metadata and applies the existing read/write policy. Trusted handlers must derive access from the published node and current lease. No preview path receives plaintext. The resolver cannot prevent a handler from leaking data, so destination and output controls must precede the first external integration.

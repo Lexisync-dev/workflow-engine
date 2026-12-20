@@ -30,3 +30,16 @@ Create and save accept optional [canvas annotations](../../packages/contracts/sr
 - Put standalone database reads and locks in `queries/*.query.ts` and transactional writes in `commands/*.command.ts`. Use `.mapper.ts` for response mapping and `.validation.ts` for validation.
 - Use camelCase verbs for functions, such as `listRunHistory` and `mapWorkflowVersion`. Distinguish `workflowId`, `versionId` and `runId` in code while preserving public route parameters.
 - Name Bun tests `<subject>.test.mjs` and reusable fixtures `<subject>.fixture.mjs`. Keep planning notes in [docs](docs/).
+
+## Credentials
+
+See [key setup and rotation](../../packages/credentials/README.md). Local access is open. Production read tokens can list metadata. Write tokens can also manage secrets. All operations use the server-selected local workspace. The API never returns the secret, key ID or ciphertext.
+
+| Method and path                         | Request                | Success                           |
+| --------------------------------------- | ---------------------- | --------------------------------- |
+| GET /playground/credentials             | None                   | 200 with `{enabled, credentials}` |
+| POST /playground/credentials            | `{name, kind, secret}` | 201 with metadata                 |
+| PUT /playground/credentials/:id         | `{revision, secret}`   | 200 with updated metadata         |
+| POST /playground/credentials/:id/revoke | `{revision}`           | 200 with revoked metadata         |
+
+[Metadata](../../packages/contracts/src/credentials.ts) contains ID, name, kind, revision, creation and update timestamps and nullable revocation time. Names are trimmed to 1–80 characters. Use `apiKey` or `bearer` and 1–4096 printable non-space ASCII characters for the raw secret. Unknown fields fail validation. Invalid input returns 400. Missing, stale and revoked targets return 409. Creation and replacement without a configured keyring return 503.

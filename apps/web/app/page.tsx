@@ -25,6 +25,9 @@ export default function Home() {
           <Button asChild size="lg">
             <Link href="/builder">Open builder</Link>
           </Button>
+          <Button asChild variant="outline" size="lg">
+            <Link href="/credentials">Credentials</Link>
+          </Button>
           <ComponentPreview />
           <Button asChild variant="outline" size="lg">
             <Link href="/design-system">Design system</Link>

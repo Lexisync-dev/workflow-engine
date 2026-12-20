@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import { join } from "node:path";
 import {
   CanvasAnnotations1797500000000,
+  Credentials1797510000000,
   databaseOptions,
   findWorkflow,
   InitialWorkflows1797434000000,
@@ -47,6 +48,10 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
       ),
     ).toEqual([]);
     await annotations.down(runner);
+    const credentials = new Credentials1797510000000();
+    await credentials.up(runner);
+    await credentials.down(runner);
+    await credentials.up(runner);
     await annotations.up(runner);
     await runner.query(await sql("check.sql"));
     const migration = new RunTransitions1797456000000();

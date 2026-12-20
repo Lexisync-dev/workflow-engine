@@ -47,6 +47,7 @@ services:
       target: api
     environment:
       <<: *database
+      WORKFLOW_CREDENTIAL_KEYS: ${WORKFLOW_CREDENTIAL_KEYS:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
       EXECUTION_MODE: ${EXECUTION_MODE:-queue}
@@ -87,6 +88,7 @@ services:
       target: worker
     environment:
       <<: *database
+      WORKFLOW_CREDENTIAL_KEYS: ${WORKFLOW_CREDENTIAL_KEYS:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
       EXECUTION_MODE: ${EXECUTION_MODE:-queue}

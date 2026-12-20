@@ -39,6 +39,7 @@ const allowed = {
   engine: ["types", "graph", "fsm"],
   nodes: ["types", "engine", "node-definitions", "expressions"],
   database: ["types", "engine", "fsm", "config"],
+  credentials: ["contracts", "database"],
   queue: ["logger", "observability", "types", "config"],
   ui: ["types"],
   web: ["types", "contracts", "graph", "node-definitions", "ui", "expressions"],
