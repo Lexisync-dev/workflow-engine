@@ -2,7 +2,7 @@ import { expressionSuggestions } from "@workflow/expressions";
 import { DirectedGraph, GraphError } from "@workflow/graph";
 import type { Draft } from "./graph";
 
-export function referenceOptions(
+export function upstreamNodes(
   id: string,
   { nodes, edges }: Pick<Draft, "nodes" | "edges">,
 ) {
@@ -16,13 +16,20 @@ export function referenceOptions(
         sourcePort: sourceHandle ?? "out",
       })),
     );
-    return expressionSuggestions(
-      graph.ancestors(id).map((id) => ({ id, label: labels.get(id) ?? id })),
-    );
+    return graph
+      .ancestors(id)
+      .map((id) => ({ id, label: labels.get(id) ?? id }));
   } catch (error) {
     if (!(error instanceof GraphError)) throw error;
-    return expressionSuggestions([]);
+    return [];
   }
+}
+
+export function referenceOptions(
+  id: string,
+  graph: Pick<Draft, "nodes" | "edges">,
+) {
+  return expressionSuggestions(upstreamNodes(id, graph));
 }
 
 export function insertReference(

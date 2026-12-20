@@ -1,12 +1,14 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { createBuilderStore } from "../app/builder/builder-store";
 import {
   insertReference,
   referenceOptions,
 } from "../app/builder/expression-editor";
 import { tile } from "../app/builder/graph";
 import { Inspector } from "../app/builder/Nodes";
+import { BuilderStoreContext } from "../app/builder/useBuilderStore";
 
 test("reference menu includes only connected upstream nodes with stable IDs", () => {
   const nodes = ["a", "b", "c", "d", "other"].map((id) =>
@@ -46,11 +48,20 @@ test("insert preserves surrounding text, replaces selection and positions the ca
 test("only opted-in fields get a multiline expression editor and reference menu", () => {
   for (const kind of ["set", "math", "condition"]) {
     const node = tile(kind, "test", 0, 0);
+    const graph = { name: "Draft", nodes: [node], edges: [] };
+    const store = createBuilderStore(graph);
     const render = () =>
-      renderToStaticMarkup(createElement(Inspector, { node }));
+      renderToStaticMarkup(
+        createElement(
+          BuilderStoreContext.Provider,
+          { value: store },
+          createElement(Inspector, { node, graph }),
+        ),
+      );
     expect(render()).not.toContain("Insert reference");
     node.data.config.valueMode = "expression";
     expect(render()).toContain("Insert reference");
-    expect(render()).toContain("<textarea");
+    expect(render()).toContain("Live preview");
+    expect(render()).toContain("Sample input JSON");
   }
 });

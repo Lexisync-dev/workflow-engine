@@ -16,6 +16,7 @@ import { canGroup, noteSize } from "./annotations";
 import { layoutWorkflow } from "./auto-layout";
 import { splitEdge } from "./edge-insertion";
 import { createEditorHistory } from "./editor-history";
+import type { PreviewState } from "./expression-preview";
 import {
   cleanDraft,
   type Draft,
@@ -42,9 +43,12 @@ export type BuilderState = Draft & {
   canUndo: boolean;
   canRedo: boolean;
   clipboard?: NodeGroup;
+  preview: PreviewState;
   snapping: boolean;
   guides: Guide[];
   actions: {
+    setPreview: (patch: Partial<PreviewState>) => void;
+    clearPreview: () => void;
     addNote: (point: Tile["position"]) => void;
     groupSelection: () => void;
     updateAnnotation: (item: CanvasAnnotation, key?: string) => void;
@@ -155,6 +159,7 @@ export function createBuilderStore(
     return {
       ...initial,
       annotations: initial.annotations ?? [],
+      preview: { source: "sample" },
       snapping: true,
       guides: [],
       ...selectOne(
@@ -170,6 +175,15 @@ export function createBuilderStore(
       canUndo: false,
       canRedo: false,
       actions: {
+        setPreview: (patch) =>
+          set((state) => ({
+            preview: {
+              ...state.preview,
+              ...(patch.source ? { overrideInput: false } : {}),
+              ...patch,
+            },
+          })),
+        clearPreview: () => set({ preview: { source: "sample" } }),
         finishEdit: history.finish,
         addNote: ({ x, y }) => {
           const { annotations } = get();

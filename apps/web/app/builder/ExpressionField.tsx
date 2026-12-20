@@ -9,6 +9,7 @@ import {
 } from "@workflow/ui";
 import { Braces, ChevronDown } from "lucide-react";
 import { useRef } from "react";
+import { ExpressionPreview } from "./ExpressionPreview";
 import { insertReference, referenceOptions } from "./expression-editor";
 import type { Draft } from "./graph";
 
@@ -66,10 +67,7 @@ export function ExpressionField({
           {options.slice(2).map((option) => entry(option))}
         </DropdownMenuContent>
       </DropdownMenu>
-      <p className="text-xs text-muted-foreground">
-        Add a field after <code>$json</code> or <code>.json</code>, like{" "}
-        <code>{"{{ $json.total }}"}</code>.
-      </p>
+      <ExpressionPreview nodeId={nodeId} graph={graph} value={value} />
     </>
   );
 

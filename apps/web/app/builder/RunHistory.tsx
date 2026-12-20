@@ -7,6 +7,7 @@ import type { RunDetail, RunPage, RunSummary } from "@workflow/contracts";
 import { Button, Spinner, StatusBadge, toast } from "@workflow/ui";
 import {
   Ban,
+  Braces,
   ChevronDown,
   CircleCheck,
   CircleX,
@@ -26,11 +27,13 @@ import {
   retryFailedRun,
   runHistory,
 } from "./actions";
+import { historySnapshot } from "./expression-preview";
 import s from "./history.module.css";
 import { Glyph } from "./NodeGlyph";
 import { workflowKeys } from "./query-keys";
 import { RerunForm } from "./RerunForm";
 import { type Diagnostic, RunDiagnostics } from "./RunDiagnostics";
+import { useBuilderStore } from "./useBuilderStore";
 
 function timestamp(value: string) {
   return new Date(value).toLocaleString(undefined, {
@@ -119,6 +122,7 @@ export function RunRow({
 }
 
 type RunControls = {
+  onUseForPreview?: (run: RunDetail) => void;
   pending: "retry" | "rerun" | "cancel" | null;
   onCancel: (run: RunDetail) => void;
   onDispatch: (
@@ -147,6 +151,7 @@ export function RunHistory({
   active: boolean;
 }) {
   const client = useQueryClient();
+  const setPreview = useBuilderStore((s) => s.actions.setPreview);
   const history = useInfiniteQuery({
     queryKey: workflowKeys.history(workflowId),
     queryFn: ({ pageParam }) => unwrap(runHistory(workflowId, pageParam)),
@@ -329,6 +334,10 @@ export function RunHistory({
           runId={selected}
           update={update}
           pending={pending}
+          onUseForPreview={(run) => {
+            setPreview({ source: "history", history: historySnapshot(run) });
+            toast.success("Run selected for expression previews");
+          }}
           onCancel={cancel}
           onDispatch={dispatch}
         />
@@ -392,6 +401,7 @@ export function RunInspector({
   pending,
   onCancel,
   onDispatch,
+  onUseForPreview,
 }: RunControls & { run: RunDetail; hidden?: boolean }) {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [rerunOpen, setRerunOpen] = useState(false);
@@ -502,6 +512,17 @@ export function RunInspector({
                 <Repeat2 />
                 Rerun
               </Button>
+              {!active && onUseForPreview && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!!pending}
+                  onClick={() => onUseForPreview(run)}
+                >
+                  <Braces />
+                  Use for previews
+                </Button>
+              )}
               {run.status === "queued" && (run.retryOf || run.rerunOf) && (
                 <Button
                   variant="outline"

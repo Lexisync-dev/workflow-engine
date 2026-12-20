@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-20 on top of `a32f760`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-20 on top of `c6ba5a7`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Live expression previews · 2026-12-20
+
+The [inspector](../apps/web/app/builder/ExpressionPreview.tsx) shows typed values and errors as expressions or sample JSON change. Test captures routed outputs. History can pin one completed run for the workspace. Override current input independently of the recorded outputs and execution ID. See the [preview guide](../packages/expressions/README.md#live-preview).
 
 ## Expression editing · 2026-12-20
 

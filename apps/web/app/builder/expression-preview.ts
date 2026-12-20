@@ -1,0 +1,147 @@
+import type {
+  PlaygroundGraph,
+  PlaygroundResult,
+  RunDetail,
+} from "@workflow/contracts";
+import {
+  type ExpressionContext,
+  ExpressionError,
+  evaluateExpression,
+  validateExpression,
+} from "@workflow/expressions";
+import {
+  object,
+  ValidationError,
+  validateTriggerInput,
+} from "@workflow/node-definitions";
+
+type Json = ExpressionContext["json"];
+type Outputs = NonNullable<PlaygroundResult["attempts"][number]["output"]>;
+export type PreviewSnapshot = {
+  label: string;
+  executionId?: string;
+  inputs: Map<string, Json>;
+  outputs: Map<string, Json>;
+};
+export type PreviewState = {
+  source: "sample" | "test" | "history";
+  sample?: string;
+  overrideInput?: boolean;
+  test?: PreviewSnapshot;
+  history?: PreviewSnapshot;
+};
+
+function singleOutput(snapshot: PreviewSnapshot, id: string, ports: Outputs) {
+  const values = Object.values(ports);
+  if (values.length === 1) snapshot.outputs.set(id, values[0]);
+}
+
+export function historySnapshot(run: RunDetail): PreviewSnapshot {
+  const snapshot: PreviewSnapshot = {
+    label: `Run ${run.id.slice(0, 8)} · v${run.versionNo}`,
+    executionId: run.id,
+    inputs: new Map(),
+    outputs: new Map(),
+  };
+  for (const node of run.nodes) {
+    if (node.inputs.length === 1)
+      snapshot.inputs.set(node.id, node.inputs[0].value);
+    const ports = node.attempts.find((a) => a.status === "succeeded")?.output;
+    if (ports) singleOutput(snapshot, node.id, ports);
+  }
+  return snapshot;
+}
+
+// Test responses contain emitted ports. Reconstruct the input from the tested
+// edges, never from connections the user may have changed since the test.
+export function testSnapshot(
+  graph: PlaygroundGraph,
+  result: PlaygroundResult,
+): PreviewSnapshot {
+  const snapshot: PreviewSnapshot = {
+    label: "Last test",
+    executionId: result.executionId,
+    inputs: new Map(),
+    outputs: new Map(),
+  };
+  const attempted = new Set(result.attempts.map((a) => a.nodeKey));
+  for (const { nodeKey, status, output } of result.attempts) {
+    if (status !== "succeeded" || !output) continue;
+    singleOutput(snapshot, nodeKey, output);
+    for (const { source, sourcePort, target } of graph.edges) {
+      if (
+        source === nodeKey &&
+        attempted.has(target) &&
+        Object.hasOwn(output, sourcePort)
+      )
+        snapshot.inputs.set(target, output[sourcePort]);
+    }
+  }
+  return snapshot;
+}
+
+export function previewExpression(
+  value: string,
+  nodeId: string,
+  ancestors: string[],
+  source: string | PreviewSnapshot,
+  sampleOverride?: string,
+) {
+  try {
+    validateExpression(value, ancestors);
+    const sample = typeof source === "string";
+    const json = sample ? source : sampleOverride;
+    const input =
+      json === undefined && !sample
+        ? source.inputs.get(nodeId)
+        : validateTriggerInput(JSON.parse(json ?? "{}"));
+    const result = evaluateExpression(value, {
+      get json() {
+        if (!object(input))
+          throw new ExpressionError(
+            "No recorded input for this node. It may have been skipped. Try sample input.",
+          );
+        return input;
+      },
+      execution: {
+        get id() {
+          if (sample) return "sample";
+          if (!source.executionId)
+            throw new ExpressionError(
+              "This test did not record an execution ID.",
+            );
+          return source.executionId;
+        },
+      },
+      node(id) {
+        if (sample)
+          throw new ExpressionError(
+            "Use Test or select a run in History to preview node outputs.",
+          );
+        if (!source.outputs.has(id))
+          throw new ExpressionError(
+            "No single output was recorded for this upstream node. Check for a skipped branch.",
+          );
+        return source.outputs.get(id);
+      },
+    });
+    const text = JSON.stringify(result, null, 2);
+    return {
+      type:
+        result === null
+          ? "null"
+          : Array.isArray(result)
+            ? "array"
+            : typeof result,
+      text: text.length > 4096 ? `${text.slice(0, 4096)}…` : text,
+      truncated: text.length > 4096,
+    };
+  } catch (error) {
+    if (error instanceof SyntaxError)
+      return { error: "Enter valid JSON for the sample input." };
+    if (error instanceof ValidationError)
+      return { error: "Use a valid JSON object, up to 12 levels deep." };
+    if (error instanceof ExpressionError) return { error: error.message };
+    return { error: "Could not preview this value." };
+  }
+}

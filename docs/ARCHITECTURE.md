@@ -71,6 +71,8 @@ Each builder workspace creates its own [Zustand store](../apps/web/app/builder/b
 
 Absent mode means fixed. Expression mode accepts `{{ $json.items[0].price }}`, `{{ $node['order'].json.total }}` and `{{ $execution.id }}`. A standalone reference preserves type. Surrounding text accepts scalars. References use IDs, never labels. Only completed ancestors with one emitted value are usable. A statically valid ancestor might be skipped. Missing runtime data fails the node. See [limits and examples](../packages/expressions/README.md). Do not reinterpret old templates or enable general-purpose code execution.
 
+[Live previews](../apps/web/app/builder/expression-preview.ts) evaluate locally against an editable sample or an in-memory snapshot. The current graph limits allowed ancestors. Test snapshots use the tested edges and emitted ports. Selected history snapshots use the recorded input for each node, even when the canvas has since changed. Only a successful single-port output can resolve a node reference. Preview data stays outside draft serialization and editor history.
+
 ## PostgreSQL schema
 
 [Options](../packages/database/src/options.ts) explicitly register 8 [migrations](../packages/database/src/migrations) and 10 [entities](../packages/database/src/entities). The live catalog has 11 application tables plus TypeORM's `migrations` and `typeorm_metadata`. The SQL-only checkpoint table has no entity. API startup runs migrations. Synchronization is disabled. Migration order is initial workflows, graph conversion, transitions, leases, playground, retries, reruns and canvas annotations. The last is `CanvasAnnotations1797500000000`. No expression migration was needed.
@@ -105,9 +107,9 @@ The local OpenAPI document lists 15 paths and 17 method/path combinations. Nest 
 | GET /playground/workflows/:id                     | Saved draft/graph with annotations, metadata and nullable latest run ID for the loaded version.  |
 | PUT /playground/workflows/:id                     | Draft plus positive integer revision → version metadata.                                         |
 | POST /playground/workflows/:id/publish            | `{revision}` → published metadata.                                                               |
-| POST /playground/execute                          | Graph → temporary PlaygroundResult.                                                              |
+| POST /playground/execute                          | Graph → temporary PlaygroundResult including executionId.                                        |
 | POST /playground/versions/:id/runs                | Published version → DispatchResponse.                                                            |
-| GET /playground/runs/:id                          | Latest PlaygroundResult for a persisted run.                                                     |
+| GET /playground/runs/:id                          | Latest PlaygroundResult including executionId for a persisted run.                               |
 | POST /playground/runs/:id/dispatch                | Retry delivery → DispatchResponse.                                                               |
 | GET /playground/workflows/:id/runs                | Optional `before` UUID cursor → `{runs,next}`, 20 per page, newest first by queued time then ID. |
 | GET /playground/workflows/:id/runs/:runId         | RunDetail including node inputs and attempts.                                                    |
