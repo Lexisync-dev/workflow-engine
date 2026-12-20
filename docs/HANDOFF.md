@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-20.** Alignment guides, snapping and distribution were verified on `builder-editor-experience` on top of `c344fcb`.
+**Snapshot taken 2026-12-20.** Auto-layout was verified on `builder-editor-experience` on top of `0fe234e`.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Auto-layout](../apps/web/app/builder/auto-layout.ts) uses `@workflow/graph` directly in the web workspace. Run it from the toolbar, the canvas menu or Shift+A. It changes positions across the workflow as a single undoable layout edit. It fits the view and leaves execution order, port wiring and graph data intact. The arrangement reduces crossings but cannot guarantee that all curves avoid all tiles.
 
 [Alignment](../apps/web/app/builder/alignment.ts) uses React Flow measurements or the 204 × 88 tile size. The builder converts a six-screen-pixel tolerance to flow coordinates. Dragged nodes share one translation. The palette uses the same calculation. Guides and the magnet preference are transient per workspace. The [Arrange menu](../apps/web/app/builder/AlignmentControls.tsx) applies each layout as one undoable change without invalidating execution badges.
 
@@ -48,11 +50,11 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 102 web tests passed, including nine alignment tests. The production web build, lint, boundary checks and 19 typecheck tasks passed (18 cached). The development preview on port 3043 returned HTTP 200. Podman on port 3000 is still running `31ed2b8`. Browser automation was unavailable. No backend or persistence changes.
+All 109 web tests passed, including seven auto-layout tests. A separate check of 200 generated 40-node DAGs found no node overlaps, backwards edges or changes on a second layout pass. The offline frozen install passed. The production web build, lint, boundary checks and 19 typecheck tasks passed (18 cached). The development preview on port 3043 returned HTTP 200. Podman on port 3000 is still running `31ed2b8`. Browser automation was unavailable. No backend or persistence changes.
 
 ## First next action
 
-Check single and group drags at different zoom levels, Alt bypass and the magnet toggle. Drag from the palette and verify guide placement. Select three or more nodes and test both distribution commands, undo and redo. Browser automation was unavailable. Rebuild Podman when requested.
+In the development preview, move a few nodes in the order starter. Press Shift+A and inspect the fit and branch spacing, then undo. Verify the toolbar and canvas menu at narrow widths. Rebuild Podman when requested.
 
 ## Refresh this file at the next stopping point
 

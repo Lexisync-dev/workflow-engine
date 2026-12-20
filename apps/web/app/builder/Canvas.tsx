@@ -313,7 +313,7 @@ export function Canvas({
               })}
               edgeTypes={edgeTypes}
               nodeTypes={nodeTypes}
-              minZoom={0.15}
+              minZoom={0.02}
               maxZoom={2}
               fitView
               fitViewOptions={fitOptions}

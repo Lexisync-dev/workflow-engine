@@ -50,6 +50,7 @@
         "@fontsource-variable/roboto": "^5.3.1",
         "@tanstack/react-query": "^5.108.9",
         "@workflow/contracts": "workspace:*",
+        "@workflow/graph": "workspace:*",
         "@workflow/node-definitions": "workspace:*",
         "@workflow/ui": "workspace:*",
         "@xyflow/react": "^13.1.0",

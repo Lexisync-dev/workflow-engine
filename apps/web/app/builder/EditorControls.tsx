@@ -21,6 +21,7 @@ import {
   Scissors,
   Trash2,
   Undo2,
+  Workflow,
 } from "lucide-react";
 import { Fragment, useEffect, useEffectEvent } from "react";
 import { ArrangeMenu } from "./AlignmentControls";
@@ -33,6 +34,7 @@ import { useBuilderStore } from "./useBuilderStore";
 const entries = [
   ["undo", "Undo", Undo2],
   ["redo", "Redo", Redo2],
+  ["autoLayout", "Auto-layout", Workflow],
   ["selectAll", "Select all nodes", BoxSelect],
   ["copy", "Copy", Copy],
   ["cut", "Cut", Scissors],
@@ -72,6 +74,7 @@ export function EditorControls({
   const enabled: Record<EditorCommand, boolean> = {
     undo: state.canUndo,
     redo: state.canRedo,
+    autoLayout: nodes.length > 1 && !nodes.some((n) => n.dragging),
     selectAll: !!nodes.length,
     copy: !!count,
     cut: !!count,
@@ -85,6 +88,14 @@ export function EditorControls({
     switch (command) {
       case "save":
         return save();
+      case "autoLayout":
+        if (!actions.autoLayout()) {
+          toast.error(
+            "Fix cycles or invalid connections before using auto-layout.",
+          );
+          return;
+        }
+        return afterEdit(true);
       case "selectAll":
         return actions.selectAll();
       case "copy":
@@ -150,7 +161,11 @@ export function EditorControls({
   }, []);
   const modifier = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
   const hint = (id: EditorCommand) =>
-    id === "delete" ? "Delete" : modifier + shortcuts[id];
+    id === "delete"
+      ? "Delete"
+      : id === "autoLayout"
+        ? shortcuts[id]
+        : modifier + shortcuts[id];
   function command(id: EditorCommand, at?: Tile["position"]) {
     const entry = entries.find(([key]) => key === id);
     if (!entry) return null;
@@ -207,7 +222,7 @@ export function EditorControls({
             })}
         </fieldset>
       )}
-      {entries.slice(0, 2).map(([id, label, Icon]) => (
+      {entries.slice(0, 3).map(([id, label, Icon]) => (
         <Button
           key={id}
           variant="ghost"
@@ -255,7 +270,7 @@ export function EditorControls({
           </p>
           {entries.map(([id]) => (
             <Fragment key={id}>
-              {(id === "selectAll" || id === "save") && (
+              {(id === "autoLayout" || id === "save") && (
                 <DropdownMenuSeparator />
               )}
               {command(id)}

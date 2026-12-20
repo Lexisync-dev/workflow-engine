@@ -7,6 +7,7 @@ import {
   type Guide,
   snapDrag,
 } from "./alignment";
+import { layoutWorkflow } from "./auto-layout";
 import { splitEdge } from "./edge-insertion";
 import { createEditorHistory } from "./editor-history";
 import {
@@ -52,6 +53,7 @@ export type BuilderState = Draft & {
       changes: Parameters<OnNodesChange<Tile>>[0],
       zoom?: number,
     ) => void;
+    autoLayout: () => boolean;
     arrange: (mode: Arrangement) => void;
     toggleSnapping: () => void;
     setGuides: (guides: Guide[]) => void;
@@ -266,6 +268,14 @@ export function createBuilderStore(
         },
         toggleSnapping: () => set({ snapping: !get().snapping, guides: [] }),
         setGuides: (guides) => set({ guides }),
+        autoLayout: () => {
+          const state = get();
+          const nodes = layoutWorkflow(state);
+          if (!nodes) return false;
+          if (nodes !== state.nodes)
+            edit({ nodes, guides: [] }, undefined, true);
+          return true;
+        },
         arrange: (mode) => {
           const state = get();
           const nodes = arrangeSelection(state.nodes, mode);

@@ -120,6 +120,7 @@ export function CanvasMenu({
             {command("undo")}
             {command("redo")}
             <DropdownMenuSeparator />
+            {command("autoLayout")}
             {command("selectAll")}
             <DropdownMenuItem onSelect={() => void flow.fitView(fitOptions)}>
               <Maximize />

@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-20 on top of `c344fcb`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-20 on top of `0fe234e`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Workflow auto-layout · 2026-12-20
+
+The toolbar, canvas context menu and Shift+A organize the whole draft from left to right. The builder places disconnected groups separately and collects individual nodes in a grid. Repeating layout on an unchanged graph adds no undo step. [Tests](../apps/web/tests/auto-layout.test.mjs) cover the starter, uneven paths, merge inputs, invalid graphs, disconnected components, the node limit, shortcuts and undo.
 
 ## Alignment and distribution · 2026-12-20
 
