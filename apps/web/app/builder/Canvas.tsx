@@ -19,10 +19,13 @@ import {
   createContext,
   useContext,
   useEffect,
+  useEffectEvent,
   useRef,
 } from "react";
 import s from "./builder.module.css";
+import { ExecutionEdge } from "./ExecutionEdge";
 import type { Tile } from "./graph";
+import { ActionContext, type NodeAction, NodeActions } from "./NodeActions";
 import { Glyph } from "./NodeGlyph";
 import { NodeStatusBadge } from "./NodeStatusBadge";
 import n from "./node.module.css";
@@ -57,6 +60,22 @@ export function NodeCaption({ data }: { data: Tile["data"] }) {
   );
 }
 
+// Clamp the toolbar in screen coordinates, including at overview zoom.
+function placeTools(element: EventTarget, canvas: HTMLDivElement) {
+  if (!(element instanceof Element)) return;
+  const node = element.closest<HTMLElement>(".react-flow__node");
+  if (!node) return;
+  const rect = node.getBoundingClientRect();
+  const bounds = canvas.getBoundingClientRect();
+  const center = rect.left + rect.width / 2;
+  const margin = 90;
+  const shift =
+    Math.min(bounds.right - margin, Math.max(bounds.left + margin, center)) -
+    center;
+  node.style.setProperty("--tool-shift", `${shift}px`);
+  node.toggleAttribute("data-tools-below", rect.top - bounds.top < 70);
+}
+
 const StatusContext = createContext<ReadonlyMap<string, NodeStatus>>(new Map());
 
 function TileView({ id, data, selected }: NodeProps<Tile>) {
@@ -80,6 +99,11 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
       data-overview={overview}
       style={{ "--ink": definition.color } as CSSProperties}
     >
+      <NodeActions
+        id={id}
+        label={label.trim() || definition.name}
+        manual={kind === "manual"}
+      />
       {kind !== "manual" && (
         <Handle
           type="target"
@@ -110,6 +134,7 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
     </div>
   );
 }
+const edgeTypes = { execution: ExecutionEdge };
 const nodeTypes = { workflow: TileView };
 export const fitOptions = { padding: "9%" as const, maxZoom: 1.22 };
 function Zoom() {
@@ -160,6 +185,9 @@ function Zoom() {
 }
 export function Canvas({
   states,
+  routes,
+  restored,
+  onAction,
   executionLabel,
   nodes = [],
   edges = [],
@@ -167,8 +195,12 @@ export function Canvas({
 }: ReactFlowProps<Tile> & {
   states: ReadonlyMap<string, NodeStatus>;
   executionLabel?: string;
+  restored: boolean;
+  routes: ReadonlyMap<string, NodeStatus>;
+  onAction: (id: string, action: NodeAction) => void;
 }) {
   const flow = useReactFlow();
+  const fitOnResize = useEffectEvent(() => void flow.fitView(fitOptions));
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = container.current;
@@ -176,45 +208,74 @@ export function Canvas({
     let timer: ReturnType<typeof setTimeout>;
     const observer = new ResizeObserver(() => {
       clearTimeout(timer);
-      timer = setTimeout(() => void flow.fitView(fitOptions), 120);
+      timer = setTimeout(() => fitOnResize(), 120);
     });
     observer.observe(el);
     return () => {
       clearTimeout(timer);
       observer.disconnect();
     };
-  }, [flow]);
+  }, []);
   return (
-    <div className={s.canvas} ref={container}>
-      <StatusContext.Provider value={states}>
-        <ReactFlow<Tile>
-          {...props}
-          nodes={nodes}
-          edges={edges.map((edge) => {
-            const branch = edge.sourceHandle;
-            const color = edge.selected
-              ? "var(--primary)"
-              : branch === "yes"
-                ? "var(--success)"
-                : branch === "no"
-                  ? "var(--warning)"
-                  : "var(--edge)";
-            return {
-              ...edge,
-              style: { stroke: color, strokeWidth: edge.selected ? 3.5 : 2.2 },
-              markerEnd: { type: MarkerType.ArrowClosed, color },
-            };
-          })}
-          nodeTypes={nodeTypes}
-          minZoom={0.15}
-          maxZoom={2}
-          fitView
-          fitViewOptions={fitOptions}
-          deleteKeyCode={["Backspace", "Delete"]}
-        >
-          <Background gap={20} size={1.35} color="var(--border)" />
-        </ReactFlow>
-      </StatusContext.Provider>
+    <div
+      className={s.canvas}
+      ref={container}
+      data-restored={restored}
+      onFocusCapture={(event) => placeTools(event.target, event.currentTarget)}
+      onPointerOver={(event) => placeTools(event.target, event.currentTarget)}
+    >
+      <ActionContext.Provider value={onAction}>
+        <StatusContext.Provider value={states}>
+          <ReactFlow<Tile>
+            {...props}
+            nodes={nodes}
+            edges={edges.map((edge) => {
+              const branch = edge.sourceHandle;
+              const status = routes.get(edge.id);
+              const muted = status === "skipped" || status === "cancelled";
+              const routeColor =
+                status === "failed"
+                  ? "var(--destructive)"
+                  : status === "succeeded"
+                    ? "var(--success)"
+                    : status === "running" || status === "pending"
+                      ? "var(--live)"
+                      : undefined;
+              const color = edge.selected
+                ? "var(--primary)"
+                : (routeColor ??
+                  (muted
+                    ? "var(--edge)"
+                    : branch === "yes"
+                      ? "var(--success)"
+                      : branch === "no"
+                        ? "var(--warning)"
+                        : "var(--edge)"));
+              return {
+                ...edge,
+                type: "execution",
+                data: { status },
+                style: {
+                  stroke: color,
+                  strokeWidth: edge.selected ? 3.5 : routeColor ? 2.8 : 2,
+                  strokeDasharray: muted ? "5 6" : undefined,
+                  opacity: muted && !edge.selected ? 0.45 : 1,
+                },
+                markerEnd: { type: MarkerType.ArrowClosed, color },
+              };
+            })}
+            edgeTypes={edgeTypes}
+            nodeTypes={nodeTypes}
+            minZoom={0.15}
+            maxZoom={2}
+            fitView
+            fitViewOptions={fitOptions}
+            deleteKeyCode={["Backspace", "Delete"]}
+          >
+            <Background gap={20} size={1.35} color="var(--border)" />
+          </ReactFlow>
+        </StatusContext.Provider>
+      </ActionContext.Provider>
       <div className={s.count} role="status">
         {executionLabel ?? (
           <>

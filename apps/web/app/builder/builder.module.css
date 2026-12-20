@@ -208,6 +208,7 @@
   box-shadow: none;
 }
 .canvas {
+  --live: light-dark(#245fa9, #80bfff);
   --xy-background-color: var(--background);
   --edge: color-mix(in srgb, var(--input) 84%, var(--border));
   --xy-connectionline-stroke: var(--primary);

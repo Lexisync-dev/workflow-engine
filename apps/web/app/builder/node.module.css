@@ -13,22 +13,13 @@
   align-items: center;
   gap: 11px;
   padding: 0 15px;
-  border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--ink) 32%, var(--border));
-  background: linear-gradient(
-    105deg,
-    color-mix(in srgb, var(--ink) 11%, var(--card)),
-    var(--card) 64%
-  );
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--border) 86%, var(--foreground));
+  background: var(--card);
   box-shadow:
-    0 2px 0 color-mix(in srgb, var(--ink) 25%, var(--border)),
-    0 5px 10px #0000000a;
-}
-.tile[data-kind="manual"] {
-  border-radius: 44px 14px 14px 44px;
-}
-.tile[data-kind="output"] {
-  border-radius: 14px 44px 44px 14px;
+    inset 0 1px 0 light-dark(#ffffffab, #ffffff09),
+    0 1px 2px #0000000d,
+    0 4px 10px #0000000a;
 }
 .tile[data-kind="condition"] {
   padding-right: 34px;
@@ -47,14 +38,14 @@
   --tone: color-mix(in srgb, var(--ink) 44%, white);
 }
 .tile .mark {
-  width: 44px;
-  height: 44px;
+  width: 39px;
+  height: 39px;
 }
 .caption {
   min-width: 0;
   flex: 1;
   display: grid;
-  gap: 3px;
+  gap: 2px;
   grid-template-columns: minmax(0, 1fr);
 }
 .caption > * {
@@ -71,7 +62,7 @@
   line-height: 14px;
 }
 .caption strong {
-  font-size: 15px;
+  font-size: 15.5px;
   line-height: 20px;
   font-weight: 600;
   letter-spacing: -0.2px;
@@ -146,13 +137,14 @@
 }
 
 .tile[data-status="running"] {
-  --state: light-dark(#1358b3, #8dc3ff);
+  --state: var(--live);
   border-color: var(--state);
   outline: 2px solid var(--state);
   outline-offset: 2px;
 }
 .tile[data-status="succeeded"] {
   --state: var(--success);
+  border-color: color-mix(in srgb, var(--success) 68%, var(--border));
 }
 .tile[data-status="failed"] {
   --state: var(--destructive);
@@ -178,8 +170,8 @@
   gap: 4px;
   padding: 3px 7px;
   color: var(--state, var(--muted-foreground));
-  border: 1px solid currentColor;
-  background: var(--card);
+  border: 1px solid color-mix(in srgb, currentColor 48%, var(--card));
+  background: color-mix(in srgb, currentColor 7%, var(--card));
   border-radius: 14px;
   font-size: 11px;
   line-height: 14px;
@@ -190,6 +182,9 @@
 }
 .tile[data-overview="true"] .badge {
   padding: 4px;
+  background: var(--state, var(--muted-foreground));
+  color: var(--card);
+  border-color: var(--card);
   right: 8px;
   border-radius: 50%;
   border-width: 2px;
@@ -213,5 +208,160 @@
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* Keep the hover controls at screen size even when the graph is zoomed out. */
+.tools {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  padding-bottom: 14px;
+  transform: translateX(-50%) scale(var(--tool-scale, 1))
+    translateX(var(--tool-shift, 0px));
+  transform-origin: bottom center;
+  visibility: hidden;
+  cursor: default;
+}
+:global([data-tools-below]) .tools {
+  top: 100%;
+  bottom: auto;
+  transform-origin: top center;
+  padding: 8px 0 0;
+}
+.buttons {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow:
+    0 2px 4px #0001,
+    0 6px 18px #0002;
+}
+.buttons button {
+  width: 32px;
+  height: 30px;
+  border-radius: 8px;
+}
+.buttons button[data-action="delete"]:hover {
+  color: var(--destructive);
+  background: color-mix(in srgb, var(--destructive) 12%, var(--popover));
+}
+.tile:hover .tools,
+.tile:has(:focus-visible) .tools,
+:global(.react-flow__node:focus-visible) .tools {
+  visibility: visible;
+}
+:global(.react-flow__node):has(.tile:hover),
+:global(.react-flow__node):has(.tile:focus-within) {
+  /* biome-ignore lint/complexity/noImportantStyles: React Flow sets node stacking inline. */
+  z-index: 2000 !important;
+}
+@media (hover: none) {
+  .tile[data-active="true"] .tools {
+    visibility: visible;
+  }
+  .buttons button {
+    width: 40px;
+    height: 40px;
+  }
+}
+.signal {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tile {
+    transition:
+      border-color 150ms,
+      box-shadow 150ms;
+  }
+  .tile[data-status="running"]::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: inherit;
+    border: 2px solid var(--live);
+    pointer-events: none;
+    animation: wave 1.25s ease-out infinite;
+  }
+  [data-restored="false"]
+    .tile:is([data-status="succeeded"], [data-status="failed"])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    animation: resolve 620ms ease-out both;
+  }
+  [data-restored="false"]
+    .tile:is([data-status="succeeded"], [data-status="failed"])
+    .badge
+    svg {
+    animation: arrive 360ms ease-out;
+  }
+  [data-restored="false"] .signal {
+    display: block;
+    stroke: var(--live);
+    stroke-linecap: round;
+    stroke-width: 4px;
+    stroke-dasharray: 15 105;
+    animation: travel 880ms linear infinite;
+  }
+  .signal:is([data-route="succeeded"], [data-route="failed"]) {
+    stroke: light-dark(#18a378, #c0ffe0);
+    animation: travel 600ms ease-out both;
+  }
+  .signal[data-route="failed"] {
+    stroke: var(--destructive);
+  }
+}
+@keyframes travel {
+  from {
+    stroke-dashoffset: 16;
+    opacity: 0;
+  }
+  15%,
+  75% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: -101;
+    opacity: 0;
+  }
+}
+@keyframes wave {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.09, 1.2);
+    opacity: 0;
+  }
+}
+@keyframes resolve {
+  from {
+    box-shadow:
+      inset 0 0 0 2px var(--state),
+      0 0 0 4px color-mix(in srgb, var(--state) 28%, transparent);
+  }
+  to {
+    box-shadow:
+      inset 0 0 0 0 transparent,
+      0 0 0 9px transparent;
+  }
+}
+@keyframes arrive {
+  0% {
+    transform: scale(0.5);
+  }
+  65% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
   }
 }

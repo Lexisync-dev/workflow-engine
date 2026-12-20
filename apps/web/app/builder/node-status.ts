@@ -49,3 +49,28 @@ export function nodeStatuses(
   }
   return states;
 }
+
+// A merge may have succeeded via a different input. Inspect the actual emitted
+// port before highlighting its incoming route, including falsy port values.
+export function edgeStatuses(
+  edges: Draft["edges"],
+  states: ReadonlyMap<string, NodeStatus>,
+  result?: PlaygroundResult,
+) {
+  const routes = new Map<string, NodeStatus>();
+  if (!result) return routes;
+  const attempts = new Map(result.attempts.map((a) => [a.nodeKey, a]));
+  for (const { id, source, sourceHandle, target } of edges) {
+    const from = attempts.get(source);
+    const to = states.get(target);
+    if (states.get(source) === "skipped" || to === "skipped") {
+      routes.set(id, "skipped");
+    } else if (from?.status === "succeeded" && from.output !== null && to) {
+      if (!Object.hasOwn(from.output, sourceHandle ?? "out"))
+        routes.set(id, "skipped");
+      else if (to !== "pending" || result.status === "running")
+        routes.set(id, to);
+    }
+  }
+  return routes;
+}

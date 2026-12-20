@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-20 on top of `de755db`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-20 on top of `88d9f99`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Canvas interactions · 2026-12-20
+
+Solid node cards retain the 204 × 88 layout. Hover or keyboard focus reveals edit, duplicate, focus and delete controls. Duplication copies configuration into a disconnected node and respects the single-trigger constraint. Running nodes pulse and emitted routes carry a moving signal. Completed routes settle to their outcome color and unused routes stay dashed. Reduced motion keeps the static indicators. [Canvas tests](../apps/web/tests/canvas.test.mjs) exercise branch selection, toolbar labels and duplication.
 
 ## Builder state · 2026-12-20
 
