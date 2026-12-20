@@ -15,6 +15,7 @@ import {
   Copy,
   CopyPlus,
   Keyboard,
+  Magnet,
   Redo2,
   Save,
   Scissors,
@@ -22,6 +23,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { Fragment, useEffect, useEffectEvent } from "react";
+import { ArrangeMenu } from "./AlignmentControls";
 import s from "./builder.module.css";
 import { CanvasMenu, type MenuTarget } from "./CanvasMenu";
 import { insertionIssue, selectedGroup, type Tile } from "./graph";
@@ -179,6 +181,7 @@ export function EditorControls({
       )}
       {count > 1 && (
         <fieldset className={s.groupTools} aria-label="Selection actions">
+          <ArrangeMenu count={count} disabled={disabled} />
           {entries
             .filter(
               ([id]) => id === "copy" || id === "duplicate" || id === "delete",
@@ -217,6 +220,22 @@ export function EditorControls({
           <Icon />
         </Button>
       ))}
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label="Snap to nodes"
+        aria-pressed={state.snapping}
+        disabled={disabled}
+        title={
+          state.snapping
+            ? "Snapping on · Hold Alt to bypass"
+            : "Enable snapping to nodes"
+        }
+        className={s.magnet}
+        onClick={actions.toggleSnapping}
+      >
+        <Magnet />
+      </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

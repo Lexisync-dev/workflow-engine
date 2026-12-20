@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-20 on top of `4302b32`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-20 on top of `c344fcb`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Alignment and distribution · 2026-12-20
+
+The magnet toggles snapping to other nodes. Hold Alt to bypass it during a drag. Dashed guides mark alignment during canvas and palette drags. Arrange two or more selected nodes in a row or column from the selection toolbar or context menu. Distribute three or more horizontally or vertically to equalize gaps while retaining the other axis. Outer positions stay fixed when the span fits the selected nodes. Otherwise the layout expands from the first node to avoid overlap. [Regression tests](../apps/web/tests/alignment.test.mjs) cover geometry, zoom, undo and transient state.
 
 ## Palette drag and drop · 2026-12-20
 

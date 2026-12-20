@@ -18,7 +18,7 @@ import {
   useDefaultLayout,
   usePanelRef,
 } from "@workflow/ui";
-import { ReactFlowProvider, useReactFlow } from "@xyflow/react";
+import { ReactFlowProvider, useKeyPress, useReactFlow } from "@xyflow/react";
 import {
   ArrowLeft,
   CloudUpload,
@@ -42,6 +42,7 @@ import {
   saveWorkflow,
   testWorkflow,
 } from "./actions";
+
 import s from "./builder.module.css";
 import { createBuilderStore } from "./builder-store";
 import { Canvas, fitOptions } from "./Canvas";
@@ -63,7 +64,7 @@ import {
 import { Inspector, Palette } from "./Nodes";
 import { edgeStatuses, nodeStatuses } from "./node-status";
 import { orderStarter } from "./order-starter";
-import { centeredPosition } from "./palette-drop";
+import { availablePosition, palettePlacement } from "./palette-drop";
 import { workflowKeys } from "./query-keys";
 import { Results } from "./Results";
 import { RunButton } from "./RunButton";
@@ -149,6 +150,7 @@ function Editor({
   failed,
 }: { compact: boolean; failed: boolean } & Source) {
   const store = useContext(BuilderStoreContext);
+  const bypass = useKeyPress("Alt", { preventDefault: false });
   const host = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
   const [menu, setMenu] = useState<MenuTarget | null>(null);
@@ -163,12 +165,14 @@ function Editor({
   const name = useBuilderStore((s) => s.name);
   const nodes = useBuilderStore((s) => s.nodes);
   const edges = useBuilderStore((s) => s.edges);
+  const snapping = useBuilderStore((s) => s.snapping);
   const selected = useBuilderStore((s) => s.selected);
   const sheet = useBuilderStore((s) => s.sheet);
   const dirty = useBuilderStore((s) => s.dirty);
   const matchesCanvas = useBuilderStore((s) => s.matchesCanvas);
   const {
     select,
+    setGuides,
     duplicate,
     finishEdit,
     setSheet,
@@ -232,15 +236,13 @@ function Editor({
     }
     const id = crypto.randomUUID();
     const anchor = current ?? nodes.at(-1);
-    const x = at?.x ?? (anchor ? anchor.position.x + 254 : 0);
-    let y = at?.y ?? anchor?.position.y ?? 0;
-    while (
-      nodes.some(
-        (n) =>
-          Math.abs(n.position.x - x) < 210 && Math.abs(n.position.y - y) < 110,
-      )
-    )
-      y += 128;
+    const { x, y } = availablePosition(
+      nodes,
+      at ?? {
+        x: anchor ? anchor.position.x + 254 : 0,
+        y: anchor?.position.y ?? 0,
+      },
+    );
     addNode(tile(kind, id, x, y));
     openInspector();
     clearInactiveRun();
@@ -363,9 +365,17 @@ function Editor({
         host,
         graph: { nodes, edges },
         setDragging,
+        setGuides,
+        placement: (kind, point, alt) =>
+          palettePlacement(
+            nodes,
+            kind,
+            flow.screenToFlowPosition(point),
+            snapping && !alt ? flow.getZoom() : 0,
+          ),
         drop: (kind, point, plan) => {
           if (plan.type === "canvas") {
-            add(kind, centeredPosition(flow.screenToFlowPosition(point)));
+            add(kind, point);
             return;
           }
           if (plan.type === "choose") {
@@ -480,7 +490,7 @@ function Editor({
             edges={edges}
             onNodesChange={(changes) => {
               if (changes.getByType("remove").length) clearInactiveRun();
-              onNodesChange(changes);
+              onNodesChange(changes, bypass ? 0 : flow.getZoom());
             }}
             onEdgesChange={(changes) => {
               if (changes.getByType("remove").length) clearInactiveRun();

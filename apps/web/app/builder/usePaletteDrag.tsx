@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import type { Guide } from "./alignment";
 import s from "./builder.module.css";
 import type { NodeGroup } from "./graph";
 import { Glyph } from "./NodeGlyph";
@@ -19,6 +20,12 @@ export type PaletteDrag = {
   host: RefObject<HTMLDivElement | null>;
   graph: NodeGroup;
   setDragging: (active: boolean) => void;
+  placement: (
+    kind: PlaygroundKind,
+    point: Point,
+    alt: boolean,
+  ) => { position: Point; guides: Guide[] };
+  setGuides: (guides: Guide[]) => void;
   drop: (
     kind: PlaygroundKind,
     point: Point,
@@ -71,7 +78,7 @@ export function usePaletteDrag(
       delete edge.dataset.highlight;
     };
   }, [edge, blocked]);
-  const { setDragging } = drag;
+  const { setDragging, setGuides } = drag;
   useEffect(() => {
     if (!active) return;
     function cancel() {
@@ -91,8 +98,9 @@ export function usePaletteDrag(
       window.removeEventListener("keydown", cancelOnEscape, true);
       window.removeEventListener("blur", cancel);
       setDragging(false);
+      setGuides([]);
     };
-  }, [active, setDragging]);
+  }, [active, setDragging, setGuides]);
 
   function handlers(kind: PlaygroundKind) {
     function finish(e: PointerEvent<HTMLButtonElement>) {
@@ -106,7 +114,11 @@ export function usePaletteDrag(
       const hit = locate(drag.host.current, point);
       const plan =
         hit && planDrop(drag.graph, kind, hit.edge?.dataset.dropEdge);
-      return { point, kind, plan, edge: hit?.edge };
+      const placement =
+        plan?.type === "canvas"
+          ? drag.placement(kind, point, e.altKey)
+          : undefined;
+      return { point, kind, plan, edge: hit?.edge, placement };
     }
     return {
       onPointerDown(e: PointerEvent<HTMLButtonElement>) {
@@ -124,16 +136,18 @@ export function usePaletteDrag(
           moved.current = true;
           setDragging(true);
         }
-        setPreview(resolve(e));
+        const next = resolve(e);
+        setGuides(next.placement?.guides ?? []);
+        setPreview(next);
       },
       onPointerUp(e: PointerEvent<HTMLButtonElement>) {
         if (start.current?.id !== e.pointerId) return;
         finish(e);
         if (!moved.current) return;
-        const { point, plan } = resolve(e);
+        const { point, plan, placement } = resolve(e);
         if (!plan) return;
         if (plan.type === "blocked") toast.error(plan.message);
-        else drag.drop(kind, point, plan);
+        else drag.drop(kind, placement?.position ?? point, plan);
       },
       onPointerCancel: finish,
       onLostPointerCapture: finish,

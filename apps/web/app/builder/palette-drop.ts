@@ -1,11 +1,12 @@
 import type { PlaygroundKind } from "@workflow/contracts";
 import { ports } from "@workflow/node-definitions";
-import type { NodeGroup, Tile } from "./graph";
+import { snapNodes, tileSize } from "./alignment";
+import { type NodeGroup, type Tile, tile } from "./graph";
 
 export type Point = Tile["position"];
 
 export function centeredPosition(point: Point) {
-  return { x: point.x - 102, y: point.y - 44 };
+  return { x: point.x - tileSize.x / 2, y: point.y - tileSize.y / 2 };
 }
 
 export function planDrop(
@@ -36,4 +37,37 @@ export function planDrop(
   return outputs.length > 1
     ? ({ type: "choose", edgeId } as const)
     : ({ type: "insert", edgeId, port: outputs[0] } as const);
+}
+
+export function availablePosition(nodes: Tile[], { x, y }: Point) {
+  while (
+    nodes.some(
+      (n) =>
+        Math.abs(n.position.x - x) < 210 && Math.abs(n.position.y - y) < 110,
+    )
+  )
+    y += 128;
+  return { x, y };
+}
+
+export function palettePlacement(
+  nodes: Tile[],
+  kind: PlaygroundKind,
+  point: Point,
+  zoom: number,
+) {
+  const { x, y } = centeredPosition(point);
+  const { offset, guides } = snapNodes(
+    [tile(kind, "preview", x, y)],
+    nodes,
+    zoom,
+  );
+  const snapped = { x: x + offset.x, y: y + offset.y };
+  const position = availablePosition(nodes, snapped);
+  // The collision fallback moves the tile down, away from its target row.
+  return {
+    position,
+    guides:
+      position.y === snapped.y ? guides : guides.filter((g) => g.axis === "x"),
+  };
 }

@@ -12,6 +12,8 @@ function PaletteHarness({ host, graph, kind, calls, capture }) {
       host: { current: host },
       graph,
       setDragging: () => {},
+      setGuides: () => {},
+      placement: (_kind, position) => ({ position, guides: [] }),
       drop: (...args) => calls.push(args),
     },
     (type) => calls.push([type]),

@@ -14,8 +14,15 @@ import {
   toast,
 } from "@workflow/ui";
 import { useReactFlow } from "@xyflow/react";
-import { Maximize, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
+import {
+  LayoutGrid,
+  Maximize,
+  Plus,
+  SlidersHorizontal,
+  Trash2,
+} from "lucide-react";
 import type { ReactNode } from "react";
+import { ArrangeItems } from "./AlignmentControls";
 import { fitOptions } from "./Canvas";
 import { insertChoices } from "./edge-insertion";
 import { selectedGroup, type Tile } from "./graph";
@@ -187,6 +194,19 @@ export function CanvasMenu({
               <Maximize />
               Focus selection
             </DropdownMenuItem>
+            {selection.length > 1 && (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <LayoutGrid />
+                  Arrange
+                </DropdownMenuSubTrigger>
+                <DropdownMenuPortal>
+                  <DropdownMenuSubContent collisionPadding={8}>
+                    <ArrangeItems count={selection.length} />
+                  </DropdownMenuSubContent>
+                </DropdownMenuPortal>
+              </DropdownMenuSub>
+            )}
             <DropdownMenuSeparator />
             {command("copy")}
             {command("cut")}

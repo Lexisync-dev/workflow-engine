@@ -1,6 +1,12 @@
 import { connectionIssue, type PlaygroundKind } from "@workflow/contracts";
 import type { OnEdgesChange, OnNodesChange } from "@xyflow/react";
 import { createStore } from "zustand/vanilla";
+import {
+  type Arrangement,
+  arrangeSelection,
+  type Guide,
+  snapDrag,
+} from "./alignment";
 import { splitEdge } from "./edge-insertion";
 import { createEditorHistory } from "./editor-history";
 import {
@@ -28,6 +34,8 @@ export type BuilderState = Draft & {
   canUndo: boolean;
   canRedo: boolean;
   clipboard?: NodeGroup;
+  snapping: boolean;
+  guides: Guide[];
   actions: {
     selectAll: () => void;
     select: (id: string) => void;
@@ -40,7 +48,13 @@ export type BuilderState = Draft & {
     updateSelected: (data: Tile["data"]) => void;
     removeSelected: () => void;
     connect: (source: string, target: string, port: string) => boolean;
-    onNodesChange: OnNodesChange<Tile>;
+    onNodesChange: (
+      changes: Parameters<OnNodesChange<Tile>>[0],
+      zoom?: number,
+    ) => void;
+    arrange: (mode: Arrangement) => void;
+    toggleSnapping: () => void;
+    setGuides: (guides: Guide[]) => void;
     onEdgesChange: OnEdgesChange;
     finishEdit: () => void;
     undo: () => void;
@@ -78,7 +92,9 @@ export function createBuilderStore(
   const history = createEditorHistory();
   return createStore<BuilderState>()((set, get) => {
     function edit(
-      patch: Partial<Draft & Pick<BuilderState, "selected" | "sheet">>,
+      patch: Partial<
+        Draft & Pick<BuilderState, "selected" | "sheet" | "guides">
+      >,
       key?: string,
       layoutOnly = false,
     ) {
@@ -93,7 +109,11 @@ export function createBuilderStore(
       const next = history.move(get(), direction);
       if (!next) return;
       const { layoutOnly, ...draft } = next;
-      set({ ...draft, matchesCanvas: layoutOnly && get().matchesCanvas });
+      set({
+        ...draft,
+        guides: [],
+        matchesCanvas: layoutOnly && get().matchesCanvas,
+      });
     }
     function insert(group?: NodeGroup, at?: Tile["position"]) {
       const state = get();
@@ -117,6 +137,8 @@ export function createBuilderStore(
     }
     return {
       ...initial,
+      snapping: true,
+      guides: [],
       ...selectOne(
         initial.nodes,
         initial.nodes.find((n) => n.data.kind === "condition")?.id ??
@@ -242,9 +264,17 @@ export function createBuilderStore(
           edit({ edges: [...edges, wire(source, target, port)] });
           return true;
         },
-        onNodesChange: (changes) => {
+        toggleSnapping: () => set({ snapping: !get().snapping, guides: [] }),
+        setGuides: (guides) => set({ guides }),
+        arrange: (mode) => {
           const state = get();
-          const nodes = changes.applyTo(state.nodes);
+          const nodes = arrangeSelection(state.nodes, mode);
+          if (nodes !== state.nodes)
+            edit({ nodes, guides: [] }, undefined, true);
+        },
+        onNodesChange: (changes, zoom) => {
+          const state = get();
+          let nodes = changes.applyTo(state.nodes);
           if (changes.getByType("remove").length) {
             const ids = new Set(nodes.map((n) => n.id));
             edit({
@@ -256,6 +286,23 @@ export function createBuilderStore(
             return;
           }
           const positions = changes.getByType("position");
+          const drag = positions.filter(
+            (p) => p.position && p.dragging !== undefined,
+          );
+          let guides = state.guides;
+          if (
+            drag.length &&
+            (drag.some((p) => p.dragging) ||
+              state.nodes.some((n) => n.dragging))
+          ) {
+            const snapped = snapDrag(
+              nodes,
+              new Set(drag.map((p) => p.id)),
+              state.snapping ? (zoom ?? 1) : 0,
+            );
+            nodes = snapped.nodes;
+            guides = drag.some((p) => p.dragging) ? snapped.guides : [];
+          }
           if (
             positions.length &&
             nodes.some(
@@ -265,13 +312,13 @@ export function createBuilderStore(
             )
           ) {
             edit(
-              selection(nodes),
+              { ...selection(nodes), guides },
               positions[0].dragging === undefined
                 ? undefined
                 : "drag:selection",
               true,
             );
-          } else set(selection(nodes));
+          } else set({ ...selection(nodes), guides });
           if (positions.some((p) => p.dragging === false)) history.finish();
         },
         onEdgesChange: (changes) => {

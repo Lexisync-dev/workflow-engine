@@ -23,6 +23,7 @@ import {
   useEffectEvent,
   useRef,
 } from "react";
+import { AlignmentGuides } from "./AlignmentControls";
 import s from "./builder.module.css";
 import { ExecutionEdge } from "./ExecutionEdge";
 import type { Tile } from "./graph";
@@ -323,6 +324,7 @@ export function Canvas({
           </StatusContext.Provider>
         </IssueContext.Provider>
       </ActionContext.Provider>
+      <AlignmentGuides />
       <div className={s.count} role="status">
         {selectedCount > 1
           ? `${selectedCount} selected`

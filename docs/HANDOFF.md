@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-20.** Palette drag and drop was verified on `builder-editor-experience` on top of `4302b32`.
+**Snapshot taken 2026-12-20.** Alignment guides, snapping and distribution were verified on `builder-editor-experience` on top of `c344fcb`.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Alignment](../apps/web/app/builder/alignment.ts) uses React Flow measurements or the 204 × 88 tile size. The builder converts a six-screen-pixel tolerance to flow coordinates. Dragged nodes share one translation. The palette uses the same calculation. Guides and the magnet preference are transient per workspace. The [Arrange menu](../apps/web/app/builder/AlignmentControls.tsx) applies each layout as one undoable change without invalidating execution badges.
 
 [Palette gestures](../apps/web/app/builder/usePaletteDrag.tsx) use pointer capture. The compact drawer stays mounted and hides during a drag. The [drop rules](../apps/web/app/builder/palette-drop.ts) route an empty canvas drop to the existing add action using React Flow coordinates. A connection drop reuses the store's edge insertion action. Conditions open a branch chooser before editing. Triggers and outputs cannot split a connection.
 
@@ -46,11 +48,11 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 93 web tests passed, including seven simulated pointer and drop rule tests. The production web build, lint, boundary checks and 19 typecheck tasks passed (18 cached). The development preview on port 3043 returned HTTP 200. Podman on port 3000 is still running `31ed2b8`. Browser automation was unavailable. No backend or persistence changes.
+All 102 web tests passed, including nine alignment tests. The production web build, lint, boundary checks and 19 typecheck tasks passed (18 cached). The development preview on port 3043 returned HTTP 200. Podman on port 3000 is still running `31ed2b8`. Browser automation was unavailable. No backend or persistence changes.
 
 ## First next action
 
-In the starter workflow, drag a Set field node onto the canvas and a Math node onto a connection. Confirm placement after pan and zoom, then undo. Drop a Condition onto a branch, cancel the chooser and confirm the graph is unchanged. Check touch scrolling and drawer dismissal on a narrow screen. Rebuild Podman when requested.
+Check single and group drags at different zoom levels, Alt bypass and the magnet toggle. Drag from the palette and verify guide placement. Select three or more nodes and test both distribution commands, undo and redo. Browser automation was unavailable. Rebuild Podman when requested.
 
 ## Refresh this file at the next stopping point
 
