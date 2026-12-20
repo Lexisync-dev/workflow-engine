@@ -6,6 +6,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@workflow/graph": "workspace:*",
+    "@workflow/node-definitions": "workspace:*",
     "@workflow/types": "workspace:*",
     "zod": "4"
   },

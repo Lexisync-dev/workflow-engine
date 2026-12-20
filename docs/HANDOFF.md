@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-20.** Canvas changes are on `builder-canvas-polish` after `88d9f99` on main.
+**Snapshot taken 2026-12-20.** Live validation was verified on `builder-editor-experience` on top of `68a91c9`.
 
 ## Resume in five minutes
 
@@ -17,6 +17,10 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+The [builder](../apps/web/app/builder/Builder.tsx) and API now use [shared graph checks](../packages/contracts/src/workflows/validation.ts). The canvas shows validation status and lets users focus a node from the issue list. The store rejects invalid connections before history changes. Save accepts structurally sound incomplete drafts. Existing published versions and database schemas are unchanged.
+
+[Editor controls](../apps/web/app/builder/EditorControls.tsx) use the workspace Zustand store for undo, redo, single-node copy, cut, paste, duplication and deletion. Ctrl or Cmd + S invokes the existing Save action. History and clipboard reset on reload. [History tests](../apps/web/tests/editor-history.test.mjs) cover grouped typing and dragging, saved revisions and clipboard limits.
 
 The [canvas](../apps/web/app/builder/Canvas.tsx) uses solid node surfaces, screen-sized actions and animated execution paths. [Route mapping](../apps/web/app/builder/node-status.ts) checks the emitted output port before highlighting an incoming merge edge. Only the editor changes. Existing drafts and workflow versions use the same graph format.
 
@@ -36,11 +40,11 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-Production web build, 57 web tests, typecheck, lint and boundary checks passed. A local preview on port 3039 used the local Podman worker. The order starter kept 122% zoom during execution, with 15 successful connections and three skipped nodes. Duplicating then deleting a temporary node restored 17 nodes and 21 connections without saving. The Podman frontend still serves main.
+The production web build, lint, typecheck and boundary checks passed. All 29 Turbo test tasks passed with isolated PostgreSQL and Redis, including 37 integration tests. After adding a rendering regression, all 74 web tests passed separately. The local preview returned HTTP 200. Browser automation was unavailable. The regular Podman stack was unchanged.
 
 ## First next action
 
-Check the toolbar on physical touch devices and run a longer workflow to assess motion during slow steps. Fast steps can finish between worker polls. Rebuild Podman when requested.
+Check invalid connection feedback in both drag directions and click-to-connect. Add a disconnected node, select its issue and confirm inspector focus, then undo. Also verify Ctrl/Cmd+V and reverted text edits in a browser. Rebuild Podman when requested.
 
 ## Refresh this file at the next stopping point
 

@@ -30,7 +30,7 @@ import {
   Save,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import { apiMessage } from "../../lib/api/query";
 import { useApiMutation } from "../../lib/api/useApi";
@@ -45,10 +45,11 @@ import {
 import s from "./builder.module.css";
 import { createBuilderStore } from "./builder-store";
 import { Canvas, fitOptions } from "./Canvas";
+import { EditorControls } from "./EditorControls";
+import { GraphValidation } from "./GraphValidation";
 import {
   cleanDraft,
   draftKey,
-  duplicateTile,
   example,
   fromDraft,
   restore,
@@ -65,6 +66,7 @@ import { Results } from "./Results";
 import { RunButton } from "./RunButton";
 import { BuilderStoreContext, useBuilderStore } from "./useBuilderStore";
 import { useRun } from "./useRun";
+import { validateCanvas } from "./validation";
 import { WorkflowMenu } from "./WorkflowMenu";
 
 function usePanel() {
@@ -141,6 +143,7 @@ function Editor({
   saved,
   failed,
 }: { compact: boolean; failed: boolean } & Source) {
+  const store = useContext(BuilderStoreContext);
   const [recoveryFailed, setRecoveryFailed] = useState(failed);
   const name = useBuilderStore((s) => s.name);
   const nodes = useBuilderStore((s) => s.nodes);
@@ -151,6 +154,8 @@ function Editor({
   const matchesCanvas = useBuilderStore((s) => s.matchesCanvas);
   const {
     select,
+    duplicate,
+    finishEdit,
     setSheet,
     setView,
     rename,
@@ -199,7 +204,7 @@ function Editor({
     if (compact) setSheet("inspector");
     else inspector.expand();
   }
-  function add(kind: PlaygroundKind, original?: Tile) {
+  function add(kind: PlaygroundKind) {
     if (kind === "manual" && nodes.some((n) => n.data.kind === kind)) {
       toast.info("A workflow has one manual trigger.");
       return;
@@ -209,12 +214,6 @@ function Editor({
       return;
     }
     const id = crypto.randomUUID();
-    if (original) {
-      addNode(duplicateTile(original, nodes, id));
-      clearInactiveRun();
-      requestAnimationFrame(() => void flow.fitView(fitOptions));
-      return;
-    }
     const anchor = current ?? nodes.at(-1);
     const x = anchor ? anchor.position.x + 254 : 0;
     let y = anchor?.position.y ?? 0;
@@ -250,13 +249,24 @@ function Editor({
       toast.error("Browser storage unavailable. Draft not saved.");
     }
   }
+  const validation = useMemo(
+    () => validateCanvas(nodes, edges),
+    [nodes, edges],
+  );
   const savedCurrent = !!version && !dirty;
-  const canRun = savedCurrent && version.published && !run.active;
+  const canSave = !savedCurrent && !!name.trim() && validation.canSave;
+  const canRun =
+    validation.valid && savedCurrent && version.published && !run.active;
   function mayLeave() {
     return !busy && (!dirty || window.confirm("Discard unsaved changes?"));
   }
   async function perform(action: NonNullable<typeof pending>) {
     if (busy) return;
+    if (
+      (action === "test" || action === "publish" || action === "run") &&
+      !validation.valid
+    )
+      return;
     setPending(action);
     try {
       if (action === "save" || action === "publish") {
@@ -265,7 +275,7 @@ function Editor({
           if (!savedCurrent || version.published) return;
           response = await publish.mutateAsync([version.id, version.revision]);
         } else {
-          if (savedCurrent || !name.trim()) return;
+          if (!canSave) return;
           response = await save.mutateAsync([
             toDraft({ name, nodes, edges }),
             version && { id: version.id, revision: version.revision },
@@ -339,6 +349,7 @@ function Editor({
   const right = (
     <Inspector
       node={current}
+      issues={validation.byNode.get(selected)}
       close={() => (compact ? setSheet(null) : inspector.collapse())}
       update={(data) => {
         updateSelected(data);
@@ -358,8 +369,27 @@ function Editor({
       onLayoutChanged={rows.onLayoutChanged}
     >
       <ResizablePanel id="canvas" minSize="40%">
-        <div inert={busy} className="h-full">
+        <div inert={busy} className={s.canvasHost}>
+          <EditorControls
+            disabled={busy || !!sheet}
+            canSave={canSave}
+            save={() => void perform("save")}
+            afterEdit={(fit) => {
+              if (!store?.getState().matchesCanvas) clearInactiveRun();
+              if (fit)
+                requestAnimationFrame(() => void flow.fitView(fitOptions));
+            }}
+          />
+          <GraphValidation
+            validation={validation}
+            nodes={nodes}
+            focus={(node) => {
+              choose(node.id);
+              void flow.fitView({ nodes: [node], minZoom: 0.85, maxZoom: 1.1 });
+            }}
+          />
           <Canvas
+            validation={validation}
             states={states}
             routes={edgeStatuses(edges, states, canvasResult)}
             restored={
@@ -369,8 +399,12 @@ function Editor({
               const node = nodes.find((n) => n.id === id);
               if (!node) return;
               if (action === "edit") choose(id);
-              else if (action === "duplicate") add(node.data.kind, node);
-              else if (action === "focus") {
+              else if (action === "duplicate") {
+                if (!duplicate(id))
+                  return toast.error("This builder supports up to 40 nodes.");
+                clearInactiveRun();
+                requestAnimationFrame(() => void flow.fitView(fitOptions));
+              } else if (action === "focus") {
                 select(id);
                 void flow.fitView({ nodes: [node], minZoom: 1, maxZoom: 1.22 });
               } else {
@@ -446,7 +480,7 @@ function Editor({
   );
 
   return (
-    <main className={s.builder}>
+    <main className={s.builder} onBlurCapture={finishEdit}>
       <header className={s.toolbar}>
         <Button variant="ghost" size="icon" asChild>
           <Link
@@ -534,9 +568,11 @@ function Editor({
         <div className={s.actions}>
           <Button
             variant="ghost"
-            title="Temporary test without a worker"
+            title={
+              validation.issues[0]?.message ?? "Temporary test without a worker"
+            }
             aria-label="Test workflow"
-            disabled={busy || !nodes.length || run.active}
+            disabled={busy || !validation.valid || run.active}
             onClick={() => perform("test")}
           >
             <FlaskConical />
@@ -546,7 +582,7 @@ function Editor({
             variant="outline"
             aria-label="Save workflow"
             title="Save workflow to the server"
-            disabled={busy || savedCurrent || !name.trim()}
+            disabled={busy || !canSave}
             onClick={() => perform("save")}
           >
             <Save />
@@ -556,11 +592,14 @@ function Editor({
             variant="secondary"
             aria-label="Publish workflow"
             title={
-              savedCurrent
+              validation.issues[0]?.message ??
+              (savedCurrent
                 ? "Publish saved version"
-                : "Save changes before publishing"
+                : "Save changes before publishing")
             }
-            disabled={busy || !savedCurrent || version.published}
+            disabled={
+              busy || !validation.valid || !savedCurrent || version.published
+            }
             onClick={() => perform("publish")}
           >
             <CloudUpload />

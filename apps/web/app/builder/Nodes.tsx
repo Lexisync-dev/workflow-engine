@@ -13,6 +13,7 @@ import { useState } from "react";
 import s from "./builder.module.css";
 import type { Tile } from "./graph";
 import { Glyph } from "./NodeGlyph";
+import v from "./validation.module.css";
 
 const descriptions = {
   manual: "Start with JSON",
@@ -94,11 +95,13 @@ export function Palette({
 
 export function Inspector({
   node,
+  issues,
   update,
   remove,
   close,
 }: {
   node?: Tile;
+  issues?: string[];
   update: (data: Tile["data"]) => void;
   remove: () => void;
   close: () => void;
@@ -127,6 +130,13 @@ export function Inspector({
               <small>{descriptions[data.kind]}</small>
             </div>
           </div>
+          {issues && (
+            <div className={v.errors} role="status">
+              {issues.map((issue) => (
+                <p key={issue}>{issue}</p>
+              ))}
+            </div>
+          )}
           <div className={s.field}>
             <Label htmlFor="node-name">Node name</Label>
             <Input
