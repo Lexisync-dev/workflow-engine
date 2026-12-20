@@ -1,3 +1,4 @@
+import type { PlaygroundKind } from "@workflow/contracts";
 import {
   Button,
   DropdownMenu,
@@ -22,7 +23,8 @@ import {
 } from "lucide-react";
 import { Fragment, useEffect, useEffectEvent } from "react";
 import s from "./builder.module.css";
-import { insertionIssue, selectedGroup } from "./graph";
+import { CanvasMenu, type MenuTarget } from "./CanvasMenu";
+import { insertionIssue, selectedGroup, type Tile } from "./graph";
 import { type EditorCommand, shortcut, shortcuts } from "./shortcuts";
 import { useBuilderStore } from "./useBuilderStore";
 
@@ -39,11 +41,19 @@ const entries = [
 ] as const;
 
 export function EditorControls({
+  menu,
+  closeMenu,
+  add,
+  inspect,
   save,
   afterEdit,
   disabled,
   canSave,
 }: {
+  menu: MenuTarget | null;
+  closeMenu: () => void;
+  add: (kind: PlaygroundKind, at: Tile["position"]) => void;
+  inspect: () => void;
   save: () => void;
   afterEdit: (fit: boolean) => void;
   disabled: boolean;
@@ -68,7 +78,7 @@ export function EditorControls({
     delete: !!count || edges.some((e) => e.selected),
     save: canSave,
   };
-  function execute(command: EditorCommand) {
+  function execute(command: EditorCommand, at?: Tile["position"]) {
     if (disabled || !enabled[command]) return;
     switch (command) {
       case "save":
@@ -79,6 +89,9 @@ export function EditorControls({
         actions.copy();
         toast.success(count === 1 ? "Node copied" : `${count} nodes copied`);
         return;
+      case "paste":
+        actions.paste(at);
+        break;
       case "delete":
         actions.removeSelected();
         break;
@@ -88,11 +101,11 @@ export function EditorControls({
       default:
         actions[command]();
     }
-    afterEdit(command === "paste" || command === "duplicate");
+    afterEdit((command === "paste" && !at) || command === "duplicate");
   }
   const handle = useEffectEvent((event: KeyboardEvent) => {
     const command = shortcut(event);
-    if (!command || disabled) return;
+    if (!command || disabled || menu) return;
     const target = event.target;
     if (
       target instanceof Element &&
@@ -136,8 +149,34 @@ export function EditorControls({
   const modifier = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
   const hint = (id: EditorCommand) =>
     id === "delete" ? "Delete" : modifier + shortcuts[id];
+  function command(id: EditorCommand, at?: Tile["position"]) {
+    const entry = entries.find(([key]) => key === id);
+    if (!entry) return null;
+    const [, label, Icon] = entry;
+    return (
+      <DropdownMenuItem
+        variant={id === "delete" ? "destructive" : "default"}
+        disabled={disabled || !enabled[id]}
+        onSelect={() => execute(id, at)}
+      >
+        <Icon />
+        {label}
+        <DropdownMenuShortcut>{hint(id)}</DropdownMenuShortcut>
+      </DropdownMenuItem>
+    );
+  }
   return (
     <div className={s.editTools}>
+      {menu && !disabled && (
+        <CanvasMenu
+          target={menu}
+          close={closeMenu}
+          command={command}
+          add={add}
+          inspect={inspect}
+          afterEdit={afterEdit}
+        />
+      )}
       {count > 1 && (
         <fieldset className={s.groupTools} aria-label="Selection actions">
           {entries
@@ -195,19 +234,12 @@ export function EditorControls({
             Shift + drag to box select. {modifier === "⌘" ? "⌘" : "Ctrl"} +
             click to toggle nodes.
           </p>
-          {entries.map(([id, label, Icon]) => (
+          {entries.map(([id]) => (
             <Fragment key={id}>
               {(id === "selectAll" || id === "save") && (
                 <DropdownMenuSeparator />
               )}
-              <DropdownMenuItem
-                disabled={disabled || !enabled[id]}
-                onSelect={() => execute(id)}
-              >
-                <Icon />
-                {label}
-                <DropdownMenuShortcut>{hint(id)}</DropdownMenuShortcut>
-              </DropdownMenuItem>
+              {command(id)}
             </Fragment>
           ))}
         </DropdownMenuContent>

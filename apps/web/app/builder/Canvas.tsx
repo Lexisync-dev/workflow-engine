@@ -201,6 +201,7 @@ export function Canvas({
   routes,
   restored,
   onAction,
+  onInsert,
   executionLabel,
   nodes = [],
   edges = [],
@@ -211,6 +212,7 @@ export function Canvas({
   executionLabel?: string;
   restored: boolean;
   routes: ReadonlyMap<string, NodeStatus>;
+  onInsert: (id: string, x: number, y: number) => void;
   onAction: (id: string, action: NodeAction) => void;
 }) {
   const flow = useReactFlow();
@@ -298,7 +300,7 @@ export function Canvas({
                 return {
                   ...edge,
                   type: "execution",
-                  data: { status },
+                  data: { status, onInsert },
                   style: {
                     stroke: color,
                     strokeWidth: edge.selected ? 3.5 : routeColor ? 2.8 : 2,

@@ -182,6 +182,7 @@ export function duplicateGroup(
   group: NodeGroup,
   existing: Tile[],
   makeId: () => string = () => crypto.randomUUID(),
+  at?: Tile["position"],
 ): NodeGroup {
   const ids = new Map(group.nodes.map((n) => [n.id, makeId()]));
   function copiedId(id: string) {
@@ -189,12 +190,15 @@ export function duplicateGroup(
     if (!copy) throw new Error("Missing node in copied selection.");
     return copy;
   }
-  let offset = 128;
+  const dx = at ? at.x - Math.min(...group.nodes.map((n) => n.position.x)) : 0;
+  let offset = at
+    ? at.y - Math.min(...group.nodes.map((n) => n.position.y))
+    : 128;
   while (
     group.nodes.some(({ position }) =>
       existing.some(
         (n) =>
-          Math.abs(n.position.x - position.x) < 210 &&
+          Math.abs(n.position.x - position.x - dx) < 210 &&
           Math.abs(n.position.y - position.y - offset) < 110,
       ),
     )
@@ -205,7 +209,7 @@ export function duplicateGroup(
     const copy = tile(
       kind,
       copiedId(id),
-      position.x,
+      position.x + dx,
       position.y + offset,
       `${(label.trim() || definitions[kind].name).slice(0, 115)} copy`,
     );

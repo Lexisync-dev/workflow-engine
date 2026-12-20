@@ -1,6 +1,7 @@
-import { connectionIssue } from "@workflow/contracts";
+import { connectionIssue, type PlaygroundKind } from "@workflow/contracts";
 import type { OnEdgesChange, OnNodesChange } from "@xyflow/react";
 import { createStore } from "zustand/vanilla";
+import { splitEdge } from "./edge-insertion";
 import { createEditorHistory } from "./editor-history";
 import {
   cleanDraft,
@@ -46,7 +47,13 @@ export type BuilderState = Draft & {
     redo: () => void;
     copy: () => void;
     cut: () => void;
-    paste: () => boolean;
+    paste: (at?: Tile["position"]) => boolean;
+    insertOnEdge: (
+      edgeId: string,
+      kind: PlaygroundKind,
+      port: string,
+    ) => boolean;
+    deleteEdge: (edgeId: string) => void;
     duplicate: (id?: string) => boolean;
   };
 };
@@ -88,10 +95,10 @@ export function createBuilderStore(
       const { layoutOnly, ...draft } = next;
       set({ ...draft, matchesCanvas: layoutOnly && get().matchesCanvas });
     }
-    function insert(group?: NodeGroup) {
+    function insert(group?: NodeGroup, at?: Tile["position"]) {
       const state = get();
       if (!group?.nodes.length || insertionIssue(state, group)) return false;
-      const copies = duplicateGroup(group, state.nodes);
+      const copies = duplicateGroup(group, state.nodes, undefined, at);
       edit({
         ...selection([
           ...state.nodes.map((n) => ({ ...n, selected: false })),
@@ -133,7 +140,19 @@ export function createBuilderStore(
             get().actions.removeSelected();
           }
         },
-        paste: () => insert(get().clipboard),
+        paste: (at) => insert(get().clipboard, at),
+        insertOnEdge: (edgeId, kind, port) => {
+          const id = crypto.randomUUID();
+          const next = splitEdge(get(), edgeId, kind, port, id);
+          if (!next) return false;
+          edit({ ...selectOne(next.nodes, id), edges: clearEdges(next.edges) });
+          return true;
+        },
+        deleteEdge: (edgeId) => {
+          const { edges } = get();
+          const remaining = edges.filter((e) => e.id !== edgeId);
+          if (remaining.length !== edges.length) edit({ edges: remaining });
+        },
         duplicate: (id) =>
           insert(
             id

@@ -45,6 +45,7 @@ import {
 import s from "./builder.module.css";
 import { createBuilderStore } from "./builder-store";
 import { Canvas, fitOptions } from "./Canvas";
+import type { MenuSubject, MenuTarget } from "./CanvasMenu";
 import { EditorControls } from "./EditorControls";
 import { GraphValidation } from "./GraphValidation";
 import {
@@ -147,6 +148,14 @@ function Editor({
   failed,
 }: { compact: boolean; failed: boolean } & Source) {
   const store = useContext(BuilderStoreContext);
+  const [menu, setMenu] = useState<MenuTarget | null>(null);
+  function showMenu(
+    event: Pick<MouseEvent, "preventDefault" | "clientX" | "clientY">,
+    target: MenuSubject,
+  ) {
+    event.preventDefault();
+    setMenu({ ...target, x: event.clientX, y: event.clientY });
+  }
   const [recoveryFailed, setRecoveryFailed] = useState(failed);
   const name = useBuilderStore((s) => s.name);
   const nodes = useBuilderStore((s) => s.nodes);
@@ -208,7 +217,7 @@ function Editor({
     if (compact) setSheet("inspector");
     else inspector.expand();
   }
-  function add(kind: PlaygroundKind) {
+  function add(kind: PlaygroundKind, at?: Tile["position"]) {
     if (kind === "manual" && nodes.some((n) => n.data.kind === kind)) {
       toast.info("A workflow has one manual trigger.");
       return;
@@ -219,8 +228,8 @@ function Editor({
     }
     const id = crypto.randomUUID();
     const anchor = current ?? nodes.at(-1);
-    const x = anchor ? anchor.position.x + 254 : 0;
-    let y = anchor?.position.y ?? 0;
+    const x = at?.x ?? (anchor ? anchor.position.x + 254 : 0);
+    let y = at?.y ?? anchor?.position.y ?? 0;
     while (
       nodes.some(
         (n) =>
@@ -231,7 +240,7 @@ function Editor({
     addNode(tile(kind, id, x, y));
     openInspector();
     clearInactiveRun();
-    requestAnimationFrame(() => void flow.fitView(fitOptions));
+    if (!at) requestAnimationFrame(() => void flow.fitView(fitOptions));
   }
   function localSave() {
     if (
@@ -380,6 +389,10 @@ function Editor({
       <ResizablePanel id="canvas" minSize="40%">
         <div inert={busy} className={s.canvasHost}>
           <EditorControls
+            menu={menu}
+            closeMenu={() => setMenu(null)}
+            add={add}
+            inspect={openInspector}
             disabled={busy || !!sheet}
             canSave={canSave}
             save={() => void perform("save")}
@@ -439,6 +452,18 @@ function Editor({
               if (changes.getByType("remove").length) clearInactiveRun();
               onEdgesChange(changes);
             }}
+            onNodeContextMenu={(event, node) => {
+              if (!node.selected) select(node.id);
+              showMenu(event, { type: "nodes" });
+            }}
+            onSelectionContextMenu={(event) =>
+              showMenu(event, { type: "nodes" })
+            }
+            onPaneContextMenu={(event) => showMenu(event, { type: "canvas" })}
+            onEdgeContextMenu={(event, edge) =>
+              showMenu(event, { type: "edge", id: edge.id })
+            }
+            onInsert={(id, x, y) => setMenu({ type: "edge", id, x, y })}
             onNodeClick={(event, n) => {
               if (!event.metaKey && !event.ctrlKey) choose(n.id);
             }}

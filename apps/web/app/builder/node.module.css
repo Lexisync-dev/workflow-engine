@@ -400,3 +400,31 @@
 .tile :global(.react-flow__handle.connectingto.valid) {
   --tone: var(--success);
 }
+
+.insert {
+  display: none;
+  overflow: visible;
+}
+:global(.react-flow__edge:hover) .insert,
+:global(.react-flow__edge:focus-within) .insert,
+:global(.react-flow__edge.selected) .insert {
+  display: block;
+}
+.insert button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 1px 4px #0002;
+  cursor: pointer;
+  pointer-events: all;
+}
+.insert button:hover,
+.insert button:focus-visible {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}

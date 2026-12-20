@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-20.** Multi-node editing was verified on `builder-editor-experience` on top of `31ed2b8`.
+**Snapshot taken 2026-12-20.** Context menus and edge insertion were verified on `builder-editor-experience` on top of `8f8937b`.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Canvas menus](../apps/web/app/builder/CanvasMenu.tsx) handle the canvas, nodes, selections and connections. The edge plus button opens the same insertion choices as right-click. [Edge insertion](../apps/web/app/builder/edge-insertion.ts) validates the replacement graph before the Zustand store records one undo step. It preserves the original source port and target input order, makes room in tight layouts and selects the new node. Condition insertion requires a choice of outgoing branch. The other branch is available for manual wiring.
 
 [Multi-selection](../apps/web/tests/multi-selection.test.mjs) uses React Flow node selection flags in Zustand. Only a single selection has an inspector target. Group moves keep existing connections. Clipboard operations retain relative positions and internal edges, remap internal expression references and select the copies. Reconnect external inputs after pasting. A paste that would introduce a second trigger or exceed graph limits is rejected in full.
 
@@ -42,11 +44,11 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 80 web tests passed. The production web build, lint, boundary checks and 19 typecheck tasks passed (18 cached). The development preview on port 3043 returned HTTP 200. Podman on port 3000 is still running `31ed2b8`. Browser automation was unavailable. No backend or persistence changes.
+All 86 web tests passed. The production web build, lint, boundary checks and 19 typecheck tasks passed (18 cached). The development preview on port 3043 returned HTTP 200. Podman on port 3000 is still running `31ed2b8`. Browser automation was unavailable. No backend or persistence changes.
 
 ## First next action
 
-Check Ctrl/Cmd-click and Shift-drag in the starter workflow. Drag selected nodes, paste two connected nodes, then delete, undo and redo. Verify external wires stay with the originals and internal branch ports survive. Rebuild Podman when requested.
+In the starter workflow, check the menu location after zooming and panning. Right-click a selected group, paste onto empty canvas and check the anchor. Hover an edge, use the plus button to insert a Condition and verify the selected branch, undo and redo. Rebuild Podman when requested.
 
 ## Refresh this file at the next stopping point
 

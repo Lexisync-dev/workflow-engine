@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-20 on top of `31ed2b8`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-20 on top of `8f8937b`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Context menus and edge insertion · 2026-12-20
+
+Right-click empty canvas to add or paste nodes at the pointer, undo, redo, select all or fit the graph. Right-click nodes and selections for editing and clipboard actions. Right-click a connection to delete it or insert a node. The plus button on hovered or selected edges opens the same menu. [Tests](../apps/web/tests/edge-insertion.test.mjs) cover insertion, port selection, merge order, capacity checks, history, deletion and paste positioning.
 
 ## Multi-node editing · 2026-12-20
 
