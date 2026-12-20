@@ -20,9 +20,10 @@ import { useState } from "react";
 import s from "./builder.module.css";
 import type { Tile } from "./graph";
 import type { Diagnostic } from "./RunDiagnostics";
-import { RunHistory } from "./RunHistory";
+import { type HistoryDispatch, RunHistory } from "./RunHistory";
 export type ExecutionView = "results" | "history" | Diagnostic;
 export function Results({
+  onHistoryDispatch,
   workflowId,
   view = "results",
   panelOpen,
@@ -37,6 +38,7 @@ export function Results({
   close,
   nodes,
 }: {
+  onHistoryDispatch: HistoryDispatch;
   result?: PlaygroundResult;
   workflowId?: string;
   view: ExecutionView;
@@ -224,6 +226,7 @@ export function Results({
           historyKey > 0 && (
             <RunHistory
               key={historyKey}
+              onHistoryDispatch={onHistoryDispatch}
               workflowId={workflowId}
               active={view !== "results" && panelOpen}
               diagnostic={

@@ -144,3 +144,74 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
 }
+
+.tile[data-status="running"] {
+  --state: light-dark(#1358b3, #8dc3ff);
+  border-color: var(--state);
+  outline: 2px solid var(--state);
+  outline-offset: 2px;
+}
+.tile[data-status="succeeded"] {
+  --state: var(--success);
+}
+.tile[data-status="failed"] {
+  --state: var(--destructive);
+  border-color: var(--state);
+  outline: 2px solid var(--state);
+  outline-offset: 2px;
+}
+.tile[data-status="skipped"],
+.tile[data-status="cancelled"] {
+  border-style: dashed;
+}
+.tile[data-status="skipped"] .mark {
+  filter: grayscale(1);
+  opacity: 0.65;
+}
+.badge {
+  position: absolute;
+  right: 15px;
+  top: 0;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  color: var(--state, var(--muted-foreground));
+  border: 1px solid currentColor;
+  background: var(--card);
+  border-radius: 14px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  text-transform: capitalize;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tile[data-overview="true"] .badge {
+  padding: 4px;
+  right: 8px;
+  border-radius: 50%;
+  border-width: 2px;
+}
+.tile[data-overview="true"] .badge svg {
+  width: 21px;
+  height: 21px;
+}
+.tile[data-overview="true"] .badge span {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .badge[data-state="running"] svg {
+    animation: spin 1s linear infinite;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

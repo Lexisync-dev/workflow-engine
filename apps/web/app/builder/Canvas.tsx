@@ -14,11 +14,19 @@ import {
   useViewportStore,
 } from "@xyflow/react";
 import { Maximize, Minus, Plus } from "lucide-react";
-import { type CSSProperties, useEffect, useRef } from "react";
+import {
+  type CSSProperties,
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+} from "react";
 import s from "./builder.module.css";
 import type { Tile } from "./graph";
 import { Glyph } from "./NodeGlyph";
+import { NodeStatusBadge } from "./NodeStatusBadge";
 import n from "./node.module.css";
+import type { NodeStatus } from "./node-status";
 
 function MergeCount() {
   const inputs = useNodeConnections({ handleType: "target" });
@@ -49,18 +57,24 @@ export function NodeCaption({ data }: { data: Tile["data"] }) {
   );
 }
 
-function TileView({ data, selected }: NodeProps<Tile>) {
+const StatusContext = createContext<ReadonlyMap<string, NodeStatus>>(new Map());
+
+function TileView({ id, data, selected }: NodeProps<Tile>) {
+  const status = useContext(StatusContext).get(id);
   const { kind, label } = data;
   const definition = definitions[kind];
   const overview = useViewportStore((state) => state.transform[2] < 0.6);
   return (
     <div
       className={n.tile}
-      title={
-        label.trim() && label !== definition.name
-          ? `${label} · ${definition.name}`
-          : definition.name
-      }
+      title={[
+        label.trim() || definition.name,
+        label.trim() && label !== definition.name ? definition.name : null,
+        status,
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+      data-status={status}
       data-kind={kind}
       data-active={selected}
       data-overview={overview}
@@ -74,6 +88,7 @@ function TileView({ data, selected }: NodeProps<Tile>) {
           aria-label={`${label} input`}
         />
       )}
+      {status && <NodeStatusBadge status={status} />}
       <Glyph kind={kind} />
       <NodeCaption data={data} />
       {definition.ports.map((port) => (
@@ -144,10 +159,15 @@ function Zoom() {
   );
 }
 export function Canvas({
+  states,
+  executionLabel,
   nodes = [],
   edges = [],
   ...props
-}: ReactFlowProps<Tile>) {
+}: ReactFlowProps<Tile> & {
+  states: ReadonlyMap<string, NodeStatus>;
+  executionLabel?: string;
+}) {
   const flow = useReactFlow();
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -166,36 +186,42 @@ export function Canvas({
   }, [flow]);
   return (
     <div className={s.canvas} ref={container}>
-      <ReactFlow<Tile>
-        {...props}
-        nodes={nodes}
-        edges={edges.map((edge) => {
-          const branch = edge.sourceHandle;
-          const color = edge.selected
-            ? "var(--primary)"
-            : branch === "yes"
-              ? "var(--success)"
-              : branch === "no"
-                ? "var(--warning)"
-                : "var(--edge)";
-          return {
-            ...edge,
-            style: { stroke: color, strokeWidth: edge.selected ? 3.5 : 2.2 },
-            markerEnd: { type: MarkerType.ArrowClosed, color },
-          };
-        })}
-        nodeTypes={nodeTypes}
-        minZoom={0.15}
-        maxZoom={2}
-        fitView
-        fitViewOptions={fitOptions}
-        deleteKeyCode={["Backspace", "Delete"]}
-      >
-        <Background gap={20} size={1.35} color="var(--border)" />
-      </ReactFlow>
-      <div className={s.count}>
-        {nodes.length} {nodes.length === 1 ? "node" : "nodes"} · {edges.length}{" "}
-        {edges.length === 1 ? "connection" : "connections"}
+      <StatusContext.Provider value={states}>
+        <ReactFlow<Tile>
+          {...props}
+          nodes={nodes}
+          edges={edges.map((edge) => {
+            const branch = edge.sourceHandle;
+            const color = edge.selected
+              ? "var(--primary)"
+              : branch === "yes"
+                ? "var(--success)"
+                : branch === "no"
+                  ? "var(--warning)"
+                  : "var(--edge)";
+            return {
+              ...edge,
+              style: { stroke: color, strokeWidth: edge.selected ? 3.5 : 2.2 },
+              markerEnd: { type: MarkerType.ArrowClosed, color },
+            };
+          })}
+          nodeTypes={nodeTypes}
+          minZoom={0.15}
+          maxZoom={2}
+          fitView
+          fitViewOptions={fitOptions}
+          deleteKeyCode={["Backspace", "Delete"]}
+        >
+          <Background gap={20} size={1.35} color="var(--border)" />
+        </ReactFlow>
+      </StatusContext.Provider>
+      <div className={s.count} role="status">
+        {executionLabel ?? (
+          <>
+            {nodes.length} {nodes.length === 1 ? "node" : "nodes"} ·{" "}
+            {edges.length} {edges.length === 1 ? "connection" : "connections"}
+          </>
+        )}
       </div>
       {!nodes.length && (
         <p className={s.blank}>Add a manual trigger from Nodes to start.</p>
