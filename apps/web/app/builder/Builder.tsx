@@ -18,12 +18,7 @@ import {
   useDefaultLayout,
   usePanelRef,
 } from "@workflow/ui";
-import {
-  ReactFlowProvider,
-  useEdgesState,
-  useNodesState,
-  useReactFlow,
-} from "@xyflow/react";
+import { ReactFlowProvider, useReactFlow } from "@xyflow/react";
 import {
   ArrowLeft,
   CloudUpload,
@@ -48,6 +43,7 @@ import {
   testWorkflow,
 } from "./actions";
 import s from "./builder.module.css";
+import { createBuilderStore } from "./builder-store";
 import { Canvas, fitOptions } from "./Canvas";
 import {
   cleanDraft,
@@ -59,14 +55,14 @@ import {
   type Tile,
   tile,
   toDraft,
-  wire,
 } from "./graph";
 import { Inspector, Palette } from "./Nodes";
 import { nodeStatuses } from "./node-status";
 import { orderStarter } from "./order-starter";
 import { workflowKeys } from "./query-keys";
-import { type ExecutionView, Results } from "./Results";
+import { Results } from "./Results";
 import { RunButton } from "./RunButton";
+import { BuilderStoreContext, useBuilderStore } from "./useBuilderStore";
 import { useRun } from "./useRun";
 import { WorkflowMenu } from "./WorkflowMenu";
 
@@ -131,19 +127,42 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
     }
     return example();
   });
-  const [recoveryFailed, setRecoveryFailed] = useState(!initial);
-  const [name, rename] = useState(initial?.name ?? "Order routing");
-  const [nodes, setNodes, onNodesChange] = useNodesState<Tile>(
-    initial?.nodes ?? example().nodes,
+  const [store] = useState(() => createBuilderStore(initial ?? example()));
+  return (
+    <BuilderStoreContext.Provider value={store}>
+      <Editor compact={compact} saved={saved} failed={!initial} />
+    </BuilderStoreContext.Provider>
   );
-  const [edges, setEdges, onEdgesChange] = useEdgesState(
-    initial?.edges ?? example().edges,
-  );
-  const [selected, select] = useState(
-    nodes.find((n) => n.data.kind === "condition")?.id ?? nodes[0]?.id,
-  );
+}
+
+function Editor({
+  compact,
+  saved,
+  failed,
+}: { compact: boolean; failed: boolean } & Source) {
+  const [recoveryFailed, setRecoveryFailed] = useState(failed);
+  const name = useBuilderStore((s) => s.name);
+  const nodes = useBuilderStore((s) => s.nodes);
+  const edges = useBuilderStore((s) => s.edges);
+  const selected = useBuilderStore((s) => s.selected);
+  const sheet = useBuilderStore((s) => s.sheet);
+  const dirty = useBuilderStore((s) => s.dirty);
+  const matchesCanvas = useBuilderStore((s) => s.matchesCanvas);
+  const {
+    select,
+    setSheet,
+    setView,
+    rename,
+    markSaved,
+    showExecution,
+    addNode,
+    updateSelected,
+    removeSelected,
+    connect,
+    onNodesChange,
+    onEdgesChange,
+  } = useBuilderStore((s) => s.actions);
   const current = nodes.find((n) => n.id === selected);
-  const [sheet, setSheet] = useState<"nodes" | "inspector" | null>(null);
   const [pending, setPending] = useState<
     "save" | "publish" | "run" | "test" | "dispatch" | "cancel" | null
   >(null);
@@ -156,27 +175,25 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
   const busy = pending !== null;
   const [version, setVersion] = useState<PlaygroundVersion | undefined>(saved);
   const run = useRun(saved?.runId);
-  const [matchesCanvas, setMatchesCanvas] = useState(true);
   const canvasResult =
     matchesCanvas && !run.error && pending !== "run" && pending !== "test"
       ? run.result
       : undefined;
-  const [view, setView] = useState<ExecutionView>("results");
   const [historyRevision, refreshHistory] = useState(0);
-  const [dirty, setDirty] = useState(false);
   const palette = usePanel(),
     inspector = usePanel(),
     results = usePanel();
   const columns = useDefaultLayout({ id: "builder-columns-v1" });
   const rows = useDefaultLayout({ id: "builder-rows-v1" });
   const flow = useReactFlow<Tile>();
-  function changed() {
-    setDirty(true);
-    setMatchesCanvas(false);
+  function clearInactiveRun() {
     if (!run.active && (run.runId || run.result || run.error)) run.track(null);
   }
   function choose(id: string) {
     select(id);
+    openInspector();
+  }
+  function openInspector() {
     if (compact) setSheet("inspector");
     else inspector.expand();
   }
@@ -200,9 +217,9 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
       )
     )
       y += 128;
-    setNodes((prev) => [...prev, tile(kind, id, x, y)]);
-    choose(id);
-    changed();
+    addNode(tile(kind, id, x, y));
+    openInspector();
+    clearInactiveRun();
     requestAnimationFrame(() => void flow.fitView(fitOptions));
   }
   function localSave() {
@@ -219,7 +236,7 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
         JSON.stringify(cleanDraft({ name, nodes, edges })),
       );
       setRecoveryFailed(false);
-      if (!version) setDirty(false);
+      if (!version) markSaved(name);
       toast.success("Draft saved in this browser");
     } catch {
       toast.error("Browser storage unavailable. Draft not saved.");
@@ -247,8 +264,7 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
           ]);
         }
         setVersion(response);
-        rename(response.name);
-        setDirty(false);
+        markSaved(response.name);
         window.history.replaceState(
           null,
           "",
@@ -274,7 +290,7 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
         return;
       }
       if (action === "test") {
-        setMatchesCanvas(true);
+        showExecution();
         run.track(null);
         run.setResult(
           await preview.mutateAsync([serialize({ name, nodes, edges })]),
@@ -289,7 +305,7 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
         if (!canRun) return;
         response = await execute.mutateAsync([version.versionId]);
       }
-      if (action === "run") setMatchesCanvas(true);
+      if (action === "run") showExecution();
       run.track(response.runId, !response.dispatched);
       refreshHistory((n) => n + 1);
     } catch (error) {
@@ -317,19 +333,12 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
       node={current}
       close={() => (compact ? setSheet(null) : inspector.collapse())}
       update={(data) => {
-        setNodes((prev) =>
-          prev.map((n) => (n.id === selected ? { ...n, data } : n)),
-        );
-        changed();
+        updateSelected(data);
+        clearInactiveRun();
       }}
       remove={() => {
-        setNodes((prev) => prev.filter((n) => n.id !== selected));
-        setEdges((prev) =>
-          prev.filter((e) => e.source !== selected && e.target !== selected),
-        );
-        select("");
-        setSheet(null);
-        changed();
+        removeSelected();
+        clearInactiveRun();
       }}
     />
   );
@@ -352,33 +361,19 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
             nodes={nodes.map((n) => ({ ...n, selected: n.id === selected }))}
             edges={edges}
             onNodesChange={(changes) => {
-              if (changes.getByType("remove").length) changed();
-              else if (changes.getByType("position").length) setDirty(true);
+              if (changes.getByType("remove").length) clearInactiveRun();
               onNodesChange(changes);
             }}
             onEdgesChange={(changes) => {
-              if (changes.getByType("remove").length) changed();
+              if (changes.getByType("remove").length) clearInactiveRun();
               onEdgesChange(changes);
             }}
             onNodeClick={(_, n) => choose(n.id)}
             onPaneClick={() => select("")}
             onEdgeClick={() => select("")}
             onConnect={({ source, target, sourceHandle }) => {
-              if (
-                source === target ||
-                edges.some(
-                  (e) =>
-                    e.source === source &&
-                    e.target === target &&
-                    e.sourceHandle === sourceHandle,
-                )
-              )
-                return;
-              setEdges((prev) => [
-                ...prev,
-                wire(source, target, sourceHandle ?? "out"),
-              ]);
-              changed();
+              if (connect(source, target, sourceHandle ?? "out"))
+                clearInactiveRun();
             }}
           />
         </div>
@@ -394,9 +389,7 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
         <Results
           key={historyRevision}
           workflowId={version?.id}
-          view={view}
           panelOpen={results.open}
-          onViewChange={setView}
           onHistoryDispatch={(id, versionNo, uncertain) => {
             if (
               !savedCurrent ||
@@ -405,7 +398,7 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
               busy
             )
               return;
-            setMatchesCanvas(true);
+            showExecution();
             run.track(id, uncertain);
           }}
           onFirstHistoryOpen={() => {
@@ -421,7 +414,6 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
           retry={run.uncertain ? () => perform("dispatch") : undefined}
           refresh={run.refresh}
           close={results.collapse}
-          nodes={nodes}
         />
       </ResizablePanel>
     </ResizablePanelGroup>
@@ -460,7 +452,7 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
             placeholder="Untitled workflow"
             onChange={(e) => {
               rename(e.target.value);
-              changed();
+              clearInactiveRun();
             }}
           />
           <Pencil size={14} />

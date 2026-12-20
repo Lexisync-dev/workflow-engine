@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-20.** The React Query and Axios integration is uncommitted on `main` after `0d2864b`, which includes the live canvas badges.
+**Snapshot taken 2026-12-20.** Zustand editor changes are on `main` after the local React Query and Axios commit `de755db`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-The [web API hooks](development/README.md#calling-workflow-apis-from-react) now handle interactive reads and writes. Next.js actions retain the authorization boundary. Run `bun install --frozen-lockfile` after updating the checkout. No API, worker or schema changes.
+The [builder store](../apps/web/app/builder/builder-store.ts) holds the editable graph and shared UI state for one workspace. [Query hooks](development/README.md#calling-workflow-apis-from-react) own requests. Run `bun install --frozen-lockfile` on a fresh checkout. The saved draft format and server contracts are unchanged.
 
 The [canvas](../apps/web/app/builder/Canvas.tsx) shows live worker attempts, completed previews and matching history dispatches. [Status mapping](../apps/web/app/builder/node-status.ts) infers skipped paths from missing output ports and marks unattempted nodes skipped at termination. Graph edits clear badges while moving nodes preserves them. No schema or API changes.
 
@@ -34,7 +34,7 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-Production web build, 49 web tests, lint, typecheck and boundary checks passed. A local production build on port 3036 used the local Podman API and worker. An order starter execution succeeded. History and Metrics selected the same run and loading the next page showed 27 runs with the selection preserved. The Podman web image still predates this integration.
+Production web build, 53 web tests, lint, typecheck and boundary checks passed. In a local preview on port 3037, adding and deleting a temporary node updated the inspector and node count while preserving the History tab. No workflow was saved. The previous API integration was tested against a local worker. The Podman frontend predates both changes.
 
 ## First next action
 

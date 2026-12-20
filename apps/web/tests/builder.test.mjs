@@ -12,7 +12,7 @@ import {
 } from "../app/builder/graph";
 import { Inspector, Palette } from "../app/builder/Nodes";
 import { orderStarter } from "../app/builder/order-starter";
-import { Results } from "../app/builder/Results";
+import { renderResults } from "./render-results";
 
 test("palette, inspector and execution panel render with the example", () => {
   const { nodes } = example();
@@ -21,9 +21,7 @@ test("palette, inspector and execution panel render with the example", () => {
   expect(
     renderToStaticMarkup(createElement(Inspector, { node: nodes[1] })),
   ).toContain("Check total");
-  expect(renderToStaticMarkup(createElement(Results, { nodes }))).toContain(
-    "No results yet",
-  );
+  expect(renderResults({ nodes })).toContain("No results yet");
 });
 
 test("preview uses valid node configs and preserves both condition ports", () => {
@@ -73,14 +71,12 @@ test("database drafts round-trip positions, labels, branch ports and legacy sett
 });
 
 test("queued worker results offer retry on the existing delivery", () => {
-  const html = renderToStaticMarkup(
-    createElement(Results, {
-      result: { status: "queued", durationMs: 15, attempts: [], output: null },
-      runId: "abababab-1111-4111-8111-111111111111",
-      retry: () => {},
-      nodes: [],
-    }),
-  );
+  const html = renderResults({
+    result: { status: "queued", durationMs: 15, attempts: [], output: null },
+    runId: "abababab-1111-4111-8111-111111111111",
+    retry: () => {},
+    nodes: [],
+  });
   expect(html).toContain("Run abababab");
   expect(html).toContain("Retry delivery");
   expect(html).toContain("Waiting for a worker");

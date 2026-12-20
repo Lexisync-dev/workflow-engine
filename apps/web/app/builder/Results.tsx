@@ -18,16 +18,12 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import s from "./builder.module.css";
-import type { Tile } from "./graph";
-import type { Diagnostic } from "./RunDiagnostics";
 import { type HistoryDispatch, RunHistory } from "./RunHistory";
-export type ExecutionView = "results" | "history" | Diagnostic;
+import { useBuilderStore } from "./useBuilderStore";
 export function Results({
   onHistoryDispatch,
   workflowId,
-  view = "results",
   panelOpen,
-  onViewChange,
   onFirstHistoryOpen,
   result,
   runId,
@@ -36,14 +32,11 @@ export function Results({
   error,
   busy,
   close,
-  nodes,
 }: {
   onHistoryDispatch: HistoryDispatch;
   result?: PlaygroundResult;
   workflowId?: string;
-  view: ExecutionView;
   panelOpen: boolean;
-  onViewChange: (value: ExecutionView) => void;
   onFirstHistoryOpen: () => void;
   runId?: string | null;
   refresh?: () => void;
@@ -51,8 +44,10 @@ export function Results({
   error: string;
   busy: boolean;
   close: () => void;
-  nodes: Tile[];
 }) {
+  const view = useBuilderStore((s) => s.view);
+  const onViewChange = useBuilderStore((s) => s.actions.setView);
+  const nodes = useBuilderStore((s) => s.nodes);
   const [historyKey, setHistoryKey] = useState(view === "results" ? 0 : 1);
   return (
     <Tabs

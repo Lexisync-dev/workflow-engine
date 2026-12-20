@@ -53,3 +53,7 @@ Keep Test available for temporary previews. Enable Run only for a clean publishe
 ## D13 · Client query state and server HTTP transport
 
 TanStack Query owns browser request state, deduplication, pagination and polling. A QueryClient belongs to one mounted provider so server renders cannot share user data. The NestJS transport uses Axios with the fetch adapter inside Next.js server actions. This keeps fixed routes, per-request authorization, blocked redirects and uncached HTTP reads. Loki and Tempo keep their separate server transport so workflow credentials stay isolated. Writes do not retry automatically because a missing response can follow a successful dispatch.
+
+## D14 · Scope Zustand to the open editor
+
+Each keyed workflow workspace creates its own vanilla Zustand store. This keeps drafts isolated and lets the inspector and canvas update selection, edges and nodes together. Components use selectors for shared state. Local input and panel interactions can stay in React. Keep the existing explicit draft serializer so saving a browser copy excludes UI state and request data.

@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-20 on top of `0d2864b`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-20 on top of `de755db`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Builder state · 2026-12-20
+
+Zustand now manages the editable graph and shared builder controls. [Store tests](../apps/web/tests/builder-store.test.mjs) cover workspace isolation, draft serialization, layout changes, execution badges, selection and edge cleanup.
 
 ## API integration · 2026-12-20
 
