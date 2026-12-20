@@ -13,6 +13,7 @@ import { useState } from "react";
 import s from "./builder.module.css";
 import type { Tile } from "./graph";
 import { Glyph } from "./NodeGlyph";
+import { type PaletteDrag, usePaletteDrag } from "./usePaletteDrag";
 import v from "./validation.module.css";
 
 const descriptions = {
@@ -31,13 +32,16 @@ const groups = {
 };
 
 export function Palette({
+  drag,
   add,
   close,
 }: {
+  drag: PaletteDrag;
   add: (kind: PlaygroundKind) => void;
   close: () => void;
 }) {
   const [query, setQuery] = useState("");
+  const { handlers, ghost } = usePaletteDrag(drag, add);
   const matches = Object.values(definitions).filter(({ name, type }) =>
     `${name} ${descriptions[type]}`
       .toLowerCase()
@@ -45,6 +49,7 @@ export function Palette({
   );
   return (
     <section aria-label="Node palette" className={s.side}>
+      {ghost}
       <div className={s.heading}>
         <h2>Nodes</h2>
         <Button
@@ -76,7 +81,8 @@ export function Palette({
                   key={type}
                   type="button"
                   className={s.choice}
-                  onClick={() => add(type)}
+                  {...handlers(type)}
+                  title={`Drag ${name} onto the canvas or click to add`}
                   aria-label={`Add ${name}`}
                 >
                   <Glyph kind={type} />

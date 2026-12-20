@@ -16,7 +16,7 @@ import { renderResults } from "./render-results";
 
 test("palette, inspector and execution panel render with the example", () => {
   const { nodes } = example();
-  const html = renderToStaticMarkup(createElement(Palette));
+  const html = renderToStaticMarkup(createElement(Palette, { drag: {} }));
   expect(html.match(/aria-label="Add /g)).toHaveLength(6);
   expect(
     renderToStaticMarkup(createElement(Inspector, { node: nodes[1] })),
@@ -114,7 +114,7 @@ test("order starter is a fresh, persistable graph with all three branch pairs wi
 
 test("the palette shows each operation's custom symbol in its catalog color", async () => {
   const { definitions } = await import("@workflow/node-definitions");
-  const html = renderToStaticMarkup(createElement(Palette));
+  const html = renderToStaticMarkup(createElement(Palette, { drag: {} }));
   for (const { type, color } of Object.values(definitions)) {
     expect(html).toContain(`data-kind="${type}"`);
     expect(html).toContain(`fill="${color}"`);

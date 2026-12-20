@@ -33,6 +33,14 @@ export function ExecutionEdge(props: EdgeProps) {
           pointerEvents="none"
         />
       )}
+      <path
+        d={path}
+        data-drop-edge={props.id}
+        fill="none"
+        stroke="transparent"
+        strokeWidth={20}
+        vectorEffect="non-scaling-stroke"
+      />
       {typeof insert === "function" && (
         <foreignObject
           x={-13}

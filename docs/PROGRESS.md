@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-20 on top of `8f8937b`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-20 on top of `4302b32`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Palette drag and drop · 2026-12-20
+
+Drag a palette item to empty canvas or onto a connection. The drag preview identifies the action and highlights the wire. Drop a Condition to choose which output continues the route. Escape cancels the drag. Click and keyboard activation still add a node. [Tests](../apps/web/tests/palette-drop.test.mjs) cover pointer gestures, release coordinates, overlapping connections, cancellation, port choices, capacity and undo.
 
 ## Context menus and edge insertion · 2026-12-20
 

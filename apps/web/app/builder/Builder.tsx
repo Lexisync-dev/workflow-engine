@@ -30,7 +30,7 @@ import {
   Save,
 } from "lucide-react";
 import Link from "next/link";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import { apiMessage } from "../../lib/api/query";
 import { useApiMutation } from "../../lib/api/useApi";
@@ -63,6 +63,7 @@ import {
 import { Inspector, Palette } from "./Nodes";
 import { edgeStatuses, nodeStatuses } from "./node-status";
 import { orderStarter } from "./order-starter";
+import { centeredPosition } from "./palette-drop";
 import { workflowKeys } from "./query-keys";
 import { Results } from "./Results";
 import { RunButton } from "./RunButton";
@@ -148,6 +149,8 @@ function Editor({
   failed,
 }: { compact: boolean; failed: boolean } & Source) {
   const store = useContext(BuilderStoreContext);
+  const host = useRef<HTMLDivElement>(null);
+  const [dragging, setDragging] = useState(false);
   const [menu, setMenu] = useState<MenuTarget | null>(null);
   function showMenu(
     event: Pick<MouseEvent, "preventDefault" | "clientX" | "clientY">,
@@ -174,6 +177,7 @@ function Editor({
     markSaved,
     showExecution,
     addNode,
+    insertOnEdge,
     updateSelected,
     removeSelected,
     connect,
@@ -355,6 +359,31 @@ function Editor({
   }
   const left = (
     <Palette
+      drag={{
+        host,
+        graph: { nodes, edges },
+        setDragging,
+        drop: (kind, point, plan) => {
+          if (plan.type === "canvas") {
+            add(kind, centeredPosition(flow.screenToFlowPosition(point)));
+            return;
+          }
+          if (plan.type === "choose") {
+            setSheet(null);
+            setMenu({ type: "edge", id: plan.edgeId, kind, ...point });
+            return;
+          }
+          if (!insertOnEdge(plan.edgeId, kind, plan.port)) {
+            toast.error(
+              "Could not split this connection. Check the graph structure.",
+            );
+            return;
+          }
+          openInspector();
+          clearInactiveRun();
+          requestAnimationFrame(() => void flow.fitView(fitOptions));
+        },
+      }}
       add={add}
       close={() => (compact ? setSheet(null) : palette.collapse())}
     />
@@ -387,13 +416,18 @@ function Editor({
       onLayoutChanged={rows.onLayoutChanged}
     >
       <ResizablePanel id="canvas" minSize="40%">
-        <div inert={busy} className={s.canvasHost}>
+        <div
+          ref={host}
+          inert={busy}
+          className={s.canvasHost}
+          data-dragging={dragging}
+        >
           <EditorControls
             menu={menu}
             closeMenu={() => setMenu(null)}
             add={add}
             inspect={openInspector}
-            disabled={busy || !!sheet}
+            disabled={busy || !!sheet || dragging}
             canSave={canSave}
             save={() => void perform("save")}
             afterEdit={(fit) => {
@@ -669,7 +703,7 @@ function Editor({
               <SheetContent
                 side={sheet === "nodes" ? "left" : "right"}
                 showCloseButton={false}
-                className="w-[min(90vw,340px)]"
+                className={`w-[min(90vw,340px)] ${dragging ? s.dragSheet : ""}`}
               >
                 <SheetTitle className="sr-only">
                   {sheet === "nodes" ? "Nodes" : "Inspector"}

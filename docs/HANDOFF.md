@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-20.** Context menus and edge insertion were verified on `builder-editor-experience` on top of `8f8937b`.
+**Snapshot taken 2026-12-20.** Palette drag and drop was verified on `builder-editor-experience` on top of `4302b32`.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Palette gestures](../apps/web/app/builder/usePaletteDrag.tsx) use pointer capture. The compact drawer stays mounted and hides during a drag. The [drop rules](../apps/web/app/builder/palette-drop.ts) route an empty canvas drop to the existing add action using React Flow coordinates. A connection drop reuses the store's edge insertion action. Conditions open a branch chooser before editing. Triggers and outputs cannot split a connection.
 
 [Canvas menus](../apps/web/app/builder/CanvasMenu.tsx) handle the canvas, nodes, selections and connections. The edge plus button opens the same insertion choices as right-click. [Edge insertion](../apps/web/app/builder/edge-insertion.ts) validates the replacement graph before the Zustand store records one undo step. It preserves the original source port and target input order, makes room in tight layouts and selects the new node. Condition insertion requires a choice of outgoing branch. The other branch is available for manual wiring.
 
@@ -44,11 +46,11 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 86 web tests passed. The production web build, lint, boundary checks and 19 typecheck tasks passed (18 cached). The development preview on port 3043 returned HTTP 200. Podman on port 3000 is still running `31ed2b8`. Browser automation was unavailable. No backend or persistence changes.
+All 93 web tests passed, including seven simulated pointer and drop rule tests. The production web build, lint, boundary checks and 19 typecheck tasks passed (18 cached). The development preview on port 3043 returned HTTP 200. Podman on port 3000 is still running `31ed2b8`. Browser automation was unavailable. No backend or persistence changes.
 
 ## First next action
 
-In the starter workflow, check the menu location after zooming and panning. Right-click a selected group, paste onto empty canvas and check the anchor. Hover an edge, use the plus button to insert a Condition and verify the selected branch, undo and redo. Rebuild Podman when requested.
+In the starter workflow, drag a Set field node onto the canvas and a Math node onto a connection. Confirm placement after pan and zoom, then undo. Drop a Condition onto a branch, cancel the chooser and confirm the graph is unchanged. Check touch scrolling and drawer dismissal on a narrow screen. Rebuild Podman when requested.
 
 ## Refresh this file at the next stopping point
 

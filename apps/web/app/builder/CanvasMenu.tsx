@@ -20,11 +20,13 @@ import { fitOptions } from "./Canvas";
 import { insertChoices } from "./edge-insertion";
 import { selectedGroup, type Tile } from "./graph";
 import { Glyph } from "./NodeGlyph";
+import { centeredPosition } from "./palette-drop";
 import type { EditorCommand } from "./shortcuts";
 import { useBuilderStore } from "./useBuilderStore";
 
 export type MenuSubject =
-  { type: "canvas" | "nodes" } | { type: "edge"; id: string };
+  | { type: "canvas" | "nodes" }
+  | { type: "edge"; id: string; kind?: PlaygroundKind };
 
 export type MenuTarget = MenuSubject & { x: number; y: number };
 
@@ -48,7 +50,7 @@ export function CanvasMenu({
   const flow = useReactFlow<Tile>();
   const selection = selectedGroup(state).nodes;
   const position = flow.screenToFlowPosition({ x: target.x, y: target.y });
-  const at = { x: position.x - 102, y: position.y - 44 };
+  const at = centeredPosition(position);
   const full = nodes.length >= 40;
   const edgeFull = full || edges.length >= 80;
   return (
@@ -124,38 +126,46 @@ export function CanvasMenu({
                 ? full
                   ? "40 node limit reached"
                   : "80 connection limit reached"
-                : "Insert node"}
+                : target.kind
+                  ? "Continue on branch"
+                  : "Insert node"}
             </DropdownMenuLabel>
-            {insertChoices.map(({ kind, port, label }) => (
-              <DropdownMenuItem
-                key={kind + port}
-                disabled={edgeFull}
-                onSelect={() => {
-                  if (!actions.insertOnEdge(target.id, kind, port)) {
-                    toast.error(
-                      "Could not split this connection. Check the graph structure.",
-                    );
-                    return;
-                  }
-                  afterEdit(true);
-                  inspect();
-                }}
-              >
-                <Glyph kind={kind} />
-                {label}
-              </DropdownMenuItem>
-            ))}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              variant="destructive"
-              onSelect={() => {
-                actions.deleteEdge(target.id);
-                afterEdit(false);
-              }}
-            >
-              <Trash2 />
-              Delete connection
-            </DropdownMenuItem>
+            {insertChoices
+              .filter((choice) => !target.kind || choice.kind === target.kind)
+              .map(({ kind, port, label }) => (
+                <DropdownMenuItem
+                  key={kind + port}
+                  disabled={edgeFull}
+                  onSelect={() => {
+                    if (!actions.insertOnEdge(target.id, kind, port)) {
+                      toast.error(
+                        "Could not split this connection. Check the graph structure.",
+                      );
+                      return;
+                    }
+                    afterEdit(true);
+                    inspect();
+                  }}
+                >
+                  <Glyph kind={kind} />
+                  {label}
+                </DropdownMenuItem>
+              ))}
+            {!target.kind && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() => {
+                    actions.deleteEdge(target.id);
+                    afterEdit(false);
+                  }}
+                >
+                  <Trash2 />
+                  Delete connection
+                </DropdownMenuItem>
+              </>
+            )}
           </>
         ) : (
           <>
