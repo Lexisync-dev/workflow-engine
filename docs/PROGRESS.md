@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-20 on top of `c6ba5a7`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-20 on top of `8f2065b`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Expression field autocomplete · 2026-12-20
+
+The [expression editor](../apps/web/app/builder/ExpressionField.tsx) suggests field names and types from sample input or recorded data. Keyboard and pointer selection preserve adjacent template text. Nested objects, array indexes and representable quoted keys use the shared path evaluator. See [controls and examples](../packages/expressions/README.md#field-autocomplete).
 
 ## Live expression previews · 2026-12-20
 

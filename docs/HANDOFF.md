@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-20.** Live expression previews were implemented on `live-expression-previews` based on `main` at `c6ba5a7`. The local Podman stack still runs that base revision.
+**Snapshot taken 2026-12-20.** Field autocomplete was implemented on `expression-field-autocomplete`, based on `main` at `8f2065b`. The running local Podman stack still uses the base revision.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[ExpressionField](../apps/web/app/builder/ExpressionField.tsx) supports field autocomplete with keyboard navigation. [Shared completions](../packages/expressions/src/index.ts) use the same data source and upstream restrictions as live previews. The list shows up to 40 matching keys and types. See [usage](../packages/expressions/README.md#field-autocomplete). No API or database changes.
 
 [Live preview](../apps/web/app/builder/ExpressionPreview.tsx) uses [in-memory samples and snapshots](../apps/web/app/builder/expression-preview.ts). Test captures the last graph's emitted ports. History → Use for previews selects a terminal run. The sample override replaces only `$json`. The shared result mapper returns an optional `executionId` so tests can resolve the real temporary ID. Older responses lack that field. No schema migration.
 
@@ -56,11 +58,11 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 29 Turbo test tasks passed with disposable PostgreSQL and Redis, including 38 integration and 7 API tests. All 125 web tests passed after adding the combined sample override and terminal run checks. All 19 typechecks passed uncached and the production web build passed. In a separate browser preview, changing the starter price to 725 left the draft clean. Test captured the original 3200. Combining the override with upstream quantity returned “725 / 4”. Undo and clear restored the original value. Historical snapshot behavior was covered with fixtures, without using a real saved workflow.
+All 137 web and expressions tests passed directly. All 29 Turbo test tasks passed with isolated PostgreSQL and Redis, including 38 integration tests. The production build and all 19 typecheck tasks passed (18 cached on the final run). Browser checks with the order starter confirmed sample completion, temporary test output suggestions, arrow navigation, Enter, Tab, Escape, Ctrl+Space, live result updates and undo. Historical output selection and sample overrides were covered by fixtures.
 
 ## First next action
 
-When requested, rebuild Podman to expose the updated UI and API. Verify **History → Use for previews** with a published worker run and a retry. Compare the execution ID and inputs against the run inspector. See [usage and limits](../packages/expressions/README.md#live-preview).
+When requested, rebuild Podman and verify the menu against a saved run through History → Use for previews. Check the sample override and a nested field with a quoted key.
 
 ## Refresh this file at the next stopping point
 

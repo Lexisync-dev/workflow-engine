@@ -6,34 +6,31 @@ import {
   Textarea,
 } from "@workflow/ui";
 import { RotateCcw } from "lucide-react";
-import { upstreamNodes } from "./expression-editor";
-import { type PreviewState, previewExpression } from "./expression-preview";
+
+import {
+  type PreviewState,
+  previewExpression,
+  type previewSource,
+} from "./expression-preview";
 import s from "./expression-preview.module.css";
-import type { Draft } from "./graph";
+
 import { useBuilderStore } from "./useBuilderStore";
 
 export function ExpressionPreview({
   nodeId,
-  graph,
+  data,
+  ancestors,
   value,
 }: {
   nodeId: string;
-  graph: Pick<Draft, "nodes" | "edges">;
+  data: ReturnType<typeof previewSource>;
+  ancestors: string[];
   value: string;
 }) {
   const state = useBuilderStore((s) => s.preview);
   const { setPreview, clearPreview } = useBuilderStore((s) => s.actions);
-  const trigger =
-    graph.nodes.find((n) => n.data.kind === "manual")?.data.config.json ?? "{}";
-  const sample = state.sample ?? trigger;
-  const snapshot = state.source === "sample" ? undefined : state[state.source];
-  const preview = previewExpression(
-    value,
-    nodeId,
-    upstreamNodes(nodeId, graph).map((n) => n.id),
-    snapshot ?? sample,
-    state.overrideInput ? sample : undefined,
-  );
+  const { sample, snapshot, source, override } = data;
+  const preview = previewExpression(value, nodeId, ancestors, source, override);
   return (
     <section className={s.panel} aria-label="Expression preview">
       <div className={s.line}>

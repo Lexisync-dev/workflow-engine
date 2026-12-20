@@ -57,7 +57,7 @@ function closingDelimiter(source: string, from: number) {
     } else if (char === "'" || char === '"') quote = char;
     else if (source.startsWith("}}", i)) return i;
   }
-  throw new ExpressionError("Close the expression with }}.");
+  return -1;
 }
 
 export function parseExpression(source: string): Segment[] {
@@ -76,6 +76,7 @@ export function parseExpression(source: string): Segment[] {
       break;
     }
     const end = closingDelimiter(source, start + 2);
+    if (end < 0) throw new ExpressionError("Close the expression with }}.");
     if (++count > 32) throw new ExpressionError("Use at most 32 references.");
     if (start > cursor) segments.push(source.slice(cursor, start));
     segments.push(parseReference(source.slice(start + 2, end)));
@@ -97,5 +98,22 @@ export function validateExpression(
       !ancestors.includes(segment.nodeId)
     )
       throw new ExpressionError("Reference a connected upstream node.");
+  }
+}
+
+// Find the reference containing the caret, respecting delimiters inside quoted keys.
+export function editingReference(source: string, caret: number) {
+  if (source.length > 4096 || caret < 0 || caret > source.length) return;
+  let cursor = 0;
+  for (let count = 0; count < 32; count++) {
+    const start = source.indexOf("{{", cursor);
+    if (start === -1 || start + 2 > caret) return;
+    const end = closingDelimiter(source, start + 2);
+    if (end < 0 || caret <= end)
+      return {
+        prefix: source.slice(start + 2, caret).trimStart(),
+        closed: end >= 0,
+      };
+    cursor = end + 2;
   }
 }
