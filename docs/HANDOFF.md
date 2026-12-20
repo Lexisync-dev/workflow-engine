@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-20.** Editor changes are on `builder-editor-experience` based on `9871d02` on main.
+**Snapshot taken 2026-12-20.** Live validation was verified on `builder-editor-experience` on top of `68a91c9`.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+The [builder](../apps/web/app/builder/Builder.tsx) and API now use [shared graph checks](../packages/contracts/src/workflows/validation.ts). The canvas shows validation status and lets users focus a node from the issue list. The store rejects invalid connections before history changes. Save accepts structurally sound incomplete drafts. Existing published versions and database schemas are unchanged.
 
 [Editor controls](../apps/web/app/builder/EditorControls.tsx) use the workspace Zustand store for undo, redo, single-node copy, cut, paste, duplication and deletion. Ctrl or Cmd + S invokes the existing Save action. History and clipboard reset on reload. [History tests](../apps/web/tests/editor-history.test.mjs) cover grouped typing and dragging, saved revisions and clipboard limits.
 
@@ -38,11 +40,11 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-The production web build, 67 web tests, lint, typecheck and boundary checks passed. Browser checks covered menu copy, paste and cut, keyboard undo, redo, duplication and native text undo. Browser automation intercepted Ctrl+V. The last fix for reverting a grouped edit was covered by regression tests because local browser access became unavailable. Podman was unchanged.
+The production web build, lint, typecheck and boundary checks passed. All 29 Turbo test tasks passed with isolated PostgreSQL and Redis, including 37 integration tests. After adding a rendering regression, all 74 web tests passed separately. The local preview returned HTTP 200. Browser automation was unavailable. The regular Podman stack was unchanged.
 
 ## First next action
 
-Verify Ctrl/Cmd+V and reverted text edits in a browser, then add live graph validation to the builder. Rebuild Podman when requested.
+Check invalid connection feedback in both drag directions and click-to-connect. Add a disconnected node, select its issue and confirm inspector focus, then undo. Also verify Ctrl/Cmd+V and reverted text edits in a browser. Rebuild Podman when requested.
 
 ## Refresh this file at the next stopping point
 

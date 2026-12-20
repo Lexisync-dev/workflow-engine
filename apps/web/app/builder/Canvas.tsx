@@ -1,5 +1,6 @@
+import { connectionIssue } from "@workflow/contracts";
 import { definitions } from "@workflow/node-definitions";
-import { Button } from "@workflow/ui";
+import { Button, toast } from "@workflow/ui";
 import {
   Background,
   Handle,
@@ -13,7 +14,7 @@ import {
   useViewport,
   useViewportStore,
 } from "@xyflow/react";
-import { Maximize, Minus, Plus } from "lucide-react";
+import { Maximize, Minus, Plus, TriangleAlert } from "lucide-react";
 import {
   type CSSProperties,
   createContext,
@@ -30,6 +31,7 @@ import { Glyph } from "./NodeGlyph";
 import { NodeStatusBadge } from "./NodeStatusBadge";
 import n from "./node.module.css";
 import type { NodeStatus } from "./node-status";
+import { type CanvasValidation, handleIssue } from "./validation";
 
 function MergeCount() {
   const inputs = useNodeConnections({ handleType: "target" });
@@ -76,9 +78,11 @@ function placeTools(element: EventTarget, canvas: HTMLDivElement) {
   node.toggleAttribute("data-tools-below", rect.top - bounds.top < 70);
 }
 
+const IssueContext = createContext<ReadonlyMap<string, string[]>>(new Map());
 const StatusContext = createContext<ReadonlyMap<string, NodeStatus>>(new Map());
 
 function TileView({ id, data, selected }: NodeProps<Tile>) {
+  const issues = useContext(IssueContext).get(id);
   const status = useContext(StatusContext).get(id);
   const { kind, label } = data;
   const definition = definitions[kind];
@@ -90,9 +94,11 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
         label.trim() || definition.name,
         label.trim() && label !== definition.name ? definition.name : null,
         status,
+        issues?.join(" "),
       ]
         .filter(Boolean)
         .join(" · ")}
+      data-invalid={!!issues}
       data-status={status}
       data-kind={kind}
       data-active={selected}
@@ -111,6 +117,12 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
           id="in"
           aria-label={`${label} input`}
         />
+      )}
+      {issues && (
+        <span className={n.invalid}>
+          <TriangleAlert size={14} />
+          <span className="sr-only">{issues.join(" ")}</span>
+        </span>
       )}
       {status && <NodeStatusBadge status={status} />}
       <Glyph kind={kind} />
@@ -184,6 +196,7 @@ function Zoom() {
   );
 }
 export function Canvas({
+  validation,
   states,
   routes,
   restored,
@@ -193,6 +206,7 @@ export function Canvas({
   edges = [],
   ...props
 }: ReactFlowProps<Tile> & {
+  validation: CanvasValidation;
   states: ReadonlyMap<string, NodeStatus>;
   executionLabel?: string;
   restored: boolean;
@@ -200,6 +214,7 @@ export function Canvas({
   onAction: (id: string, action: NodeAction) => void;
 }) {
   const flow = useReactFlow();
+  const clickProblem = useRef<string | undefined>(undefined);
   const fitOnResize = useEffectEvent(() => void flow.fitView(fitOptions));
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -225,56 +240,85 @@ export function Canvas({
       onPointerOver={(event) => placeTools(event.target, event.currentTarget)}
     >
       <ActionContext.Provider value={onAction}>
-        <StatusContext.Provider value={states}>
-          <ReactFlow<Tile>
-            {...props}
-            nodes={nodes}
-            edges={edges.map((edge) => {
-              const branch = edge.sourceHandle;
-              const status = routes.get(edge.id);
-              const muted = status === "skipped" || status === "cancelled";
-              const routeColor =
-                status === "failed"
-                  ? "var(--destructive)"
-                  : status === "succeeded"
-                    ? "var(--success)"
-                    : status === "running" || status === "pending"
-                      ? "var(--live)"
-                      : undefined;
-              const color = edge.selected
-                ? "var(--primary)"
-                : (routeColor ??
-                  (muted
-                    ? "var(--edge)"
-                    : branch === "yes"
+        <IssueContext.Provider value={validation.byNode}>
+          <StatusContext.Provider value={states}>
+            <ReactFlow<Tile>
+              {...props}
+              isValidConnection={({ source, target, sourceHandle }) => {
+                const message = connectionIssue(validation.graph, {
+                  source,
+                  target,
+                  sourcePort: sourceHandle ?? "out",
+                });
+                clickProblem.current = message;
+                return !message;
+              }}
+              onClickConnectStart={() => {
+                clickProblem.current = undefined;
+              }}
+              onClickConnectEnd={() => {
+                if (clickProblem.current) toast.error(clickProblem.current);
+              }}
+              onConnectEnd={(_, connection) => {
+                const { fromHandle, toHandle } = connection;
+                if (!fromHandle || !toHandle || connection.isValid) return;
+                const message = handleIssue(
+                  validation.graph,
+                  fromHandle,
+                  toHandle,
+                );
+                if (message) toast.error(message);
+              }}
+              nodes={nodes}
+              edges={edges.map((edge) => {
+                const branch = edge.sourceHandle;
+                const status = routes.get(edge.id);
+                const muted = status === "skipped" || status === "cancelled";
+                const routeColor =
+                  status === "failed"
+                    ? "var(--destructive)"
+                    : status === "succeeded"
                       ? "var(--success)"
-                      : branch === "no"
-                        ? "var(--warning)"
-                        : "var(--edge)"));
-              return {
-                ...edge,
-                type: "execution",
-                data: { status },
-                style: {
-                  stroke: color,
-                  strokeWidth: edge.selected ? 3.5 : routeColor ? 2.8 : 2,
-                  strokeDasharray: muted ? "5 6" : undefined,
-                  opacity: muted && !edge.selected ? 0.45 : 1,
-                },
-                markerEnd: { type: MarkerType.ArrowClosed, color },
-              };
-            })}
-            edgeTypes={edgeTypes}
-            nodeTypes={nodeTypes}
-            minZoom={0.15}
-            maxZoom={2}
-            fitView
-            fitViewOptions={fitOptions}
-            deleteKeyCode={null}
-          >
-            <Background gap={20} size={1.35} color="var(--border)" />
-          </ReactFlow>
-        </StatusContext.Provider>
+                      : status === "running" || status === "pending"
+                        ? "var(--live)"
+                        : undefined;
+                const color = validation.invalidEdges.has(edge.id)
+                  ? "var(--destructive)"
+                  : edge.selected
+                    ? "var(--primary)"
+                    : (routeColor ??
+                      (muted
+                        ? "var(--edge)"
+                        : branch === "yes"
+                          ? "var(--success)"
+                          : branch === "no"
+                            ? "var(--warning)"
+                            : "var(--edge)"));
+                return {
+                  ...edge,
+                  type: "execution",
+                  data: { status },
+                  style: {
+                    stroke: color,
+                    strokeWidth: edge.selected ? 3.5 : routeColor ? 2.8 : 2,
+                    strokeDasharray: muted ? "5 6" : undefined,
+                    opacity: muted && !edge.selected ? 0.45 : 1,
+                  },
+                  markerEnd: { type: MarkerType.ArrowClosed, color },
+                };
+              })}
+              edgeTypes={edgeTypes}
+              nodeTypes={nodeTypes}
+              minZoom={0.15}
+              maxZoom={2}
+              fitView
+              fitViewOptions={fitOptions}
+              deleteKeyCode={null}
+            >
+              <Background gap={20} size={1.35} color="var(--border)" />
+            </ReactFlow>
+          </StatusContext.Provider>
+        </IssueContext.Provider>
       </ActionContext.Provider>
       <div className={s.count} role="status">
         {executionLabel ?? (

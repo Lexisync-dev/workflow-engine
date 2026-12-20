@@ -1,0 +1,86 @@
+.validation,
+.feedback {
+  position: absolute;
+  bottom: 19px;
+  right: 16px;
+  z-index: 6;
+}
+.ready,
+.trigger,
+.feedback {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 7px 12px;
+  box-shadow: 0 2px 8px #0001;
+  font-size: 12px;
+  font-weight: 500;
+}
+.ready {
+  color: var(--success);
+}
+.validation .trigger {
+  color: var(--destructive);
+  background: var(--card);
+}
+.feedback {
+  bottom: 72px;
+  max-width: calc(100% - 32px);
+  pointer-events: none;
+}
+.panel {
+  max-width: calc(100vw - 24px);
+  max-height: min(390px, var(--radix-popover-content-available-height));
+  overflow: auto;
+}
+.panel h3 {
+  font-weight: 600;
+  font-size: 15px;
+}
+.panel p,
+.list button,
+.errors {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.panel p {
+  margin: 4px 0 10px;
+  color: var(--muted-foreground);
+}
+.list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 6px;
+  text-align: left;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.list button:enabled:hover {
+  background: var(--ui-accent);
+  cursor: pointer;
+}
+.list button strong {
+  display: block;
+  font-weight: 600;
+}
+.list svg {
+  flex: none;
+}
+.errors {
+  color: var(--destructive);
+  display: grid;
+  gap: 6px;
+}
+@media (max-width: 360px) {
+  .ready,
+  .validation .trigger {
+    padding: 6px;
+    gap: 3px;
+  }
+}

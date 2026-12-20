@@ -100,6 +100,8 @@
     "packages/contracts": {
       "name": "@workflow/contracts",
       "dependencies": {
+        "@workflow/graph": "workspace:*",
+        "@workflow/node-definitions": "workspace:*",
         "@workflow/types": "workspace:*",
         "zod": "4",
       },

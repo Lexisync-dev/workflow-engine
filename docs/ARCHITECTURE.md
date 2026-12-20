@@ -54,6 +54,8 @@ Each builder workspace creates its own [Zustand store](../apps/web/app/builder/b
 
 ### Graph and expression contracts
 
+[Shared checks](../packages/contracts/src/workflows/validation.ts) in `@workflow/contracts` use the browser-safe graph and node definition packages. The canvas and Zustand store check proposed connections with `connectionIssue`. The editor derives `graphIssues` from the current serialized graph and uses `blocksSave` to distinguish structural errors from incomplete settings or wiring. The API independently runs the same graph checks and retains responsibility for draft metadata and request validation.
+
 [Validation](../apps/api/src/modules/workflows/workflow.validation.ts) allows draft incompleteness but enforces structural checks. Published graphs and previews need one manual trigger and a connected DAG. Max 40 nodes and 80 edges. Node IDs are 1–64 letters, digits, underscores or hyphens. No inbound edge to manual, no outgoing edge from output, valid source ports only, multiple inbound connections only on merge. Config values are strings and keys are definition-specific. JSON validation rejects nonfinite numbers, invalid characters and nesting beyond 12 levels.
 
 | Kind      | Configuration and output                                                                         |

@@ -30,7 +30,7 @@ import {
   Save,
 } from "lucide-react";
 import Link from "next/link";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import { apiMessage } from "../../lib/api/query";
 import { useApiMutation } from "../../lib/api/useApi";
@@ -46,6 +46,7 @@ import s from "./builder.module.css";
 import { createBuilderStore } from "./builder-store";
 import { Canvas, fitOptions } from "./Canvas";
 import { EditorControls } from "./EditorControls";
+import { GraphValidation } from "./GraphValidation";
 import {
   cleanDraft,
   draftKey,
@@ -65,6 +66,7 @@ import { Results } from "./Results";
 import { RunButton } from "./RunButton";
 import { BuilderStoreContext, useBuilderStore } from "./useBuilderStore";
 import { useRun } from "./useRun";
+import { validateCanvas } from "./validation";
 import { WorkflowMenu } from "./WorkflowMenu";
 
 function usePanel() {
@@ -247,13 +249,24 @@ function Editor({
       toast.error("Browser storage unavailable. Draft not saved.");
     }
   }
+  const validation = useMemo(
+    () => validateCanvas(nodes, edges),
+    [nodes, edges],
+  );
   const savedCurrent = !!version && !dirty;
-  const canRun = savedCurrent && version.published && !run.active;
+  const canSave = !savedCurrent && !!name.trim() && validation.canSave;
+  const canRun =
+    validation.valid && savedCurrent && version.published && !run.active;
   function mayLeave() {
     return !busy && (!dirty || window.confirm("Discard unsaved changes?"));
   }
   async function perform(action: NonNullable<typeof pending>) {
     if (busy) return;
+    if (
+      (action === "test" || action === "publish" || action === "run") &&
+      !validation.valid
+    )
+      return;
     setPending(action);
     try {
       if (action === "save" || action === "publish") {
@@ -262,7 +275,7 @@ function Editor({
           if (!savedCurrent || version.published) return;
           response = await publish.mutateAsync([version.id, version.revision]);
         } else {
-          if (savedCurrent || !name.trim()) return;
+          if (!canSave) return;
           response = await save.mutateAsync([
             toDraft({ name, nodes, edges }),
             version && { id: version.id, revision: version.revision },
@@ -336,6 +349,7 @@ function Editor({
   const right = (
     <Inspector
       node={current}
+      issues={validation.byNode.get(selected)}
       close={() => (compact ? setSheet(null) : inspector.collapse())}
       update={(data) => {
         updateSelected(data);
@@ -358,7 +372,7 @@ function Editor({
         <div inert={busy} className={s.canvasHost}>
           <EditorControls
             disabled={busy || !!sheet}
-            canSave={!savedCurrent && !!name.trim()}
+            canSave={canSave}
             save={() => void perform("save")}
             afterEdit={(fit) => {
               if (!store?.getState().matchesCanvas) clearInactiveRun();
@@ -366,7 +380,16 @@ function Editor({
                 requestAnimationFrame(() => void flow.fitView(fitOptions));
             }}
           />
+          <GraphValidation
+            validation={validation}
+            nodes={nodes}
+            focus={(node) => {
+              choose(node.id);
+              void flow.fitView({ nodes: [node], minZoom: 0.85, maxZoom: 1.1 });
+            }}
+          />
           <Canvas
+            validation={validation}
             states={states}
             routes={edgeStatuses(edges, states, canvasResult)}
             restored={
@@ -545,9 +568,11 @@ function Editor({
         <div className={s.actions}>
           <Button
             variant="ghost"
-            title="Temporary test without a worker"
+            title={
+              validation.issues[0]?.message ?? "Temporary test without a worker"
+            }
             aria-label="Test workflow"
-            disabled={busy || !nodes.length || run.active}
+            disabled={busy || !validation.valid || run.active}
             onClick={() => perform("test")}
           >
             <FlaskConical />
@@ -557,7 +582,7 @@ function Editor({
             variant="outline"
             aria-label="Save workflow"
             title="Save workflow to the server"
-            disabled={busy || savedCurrent || !name.trim()}
+            disabled={busy || !canSave}
             onClick={() => perform("save")}
           >
             <Save />
@@ -567,11 +592,14 @@ function Editor({
             variant="secondary"
             aria-label="Publish workflow"
             title={
-              savedCurrent
+              validation.issues[0]?.message ??
+              (savedCurrent
                 ? "Publish saved version"
-                : "Save changes before publishing"
+                : "Save changes before publishing")
             }
-            disabled={busy || !savedCurrent || version.published}
+            disabled={
+              busy || !validation.valid || !savedCurrent || version.published
+            }
             onClick={() => perform("publish")}
           >
             <CloudUpload />

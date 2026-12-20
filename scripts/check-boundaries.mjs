@@ -33,7 +33,7 @@ const allowed = {
   config: ["types"],
   graph: [],
   fsm: ["types"],
-  contracts: ["types", "node-definitions"],
+  contracts: ["types", "node-definitions", "graph"],
   expressions: ["types"],
   "node-definitions": ["types", "expressions"],
   engine: ["types", "graph", "fsm"],

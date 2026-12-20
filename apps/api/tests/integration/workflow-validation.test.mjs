@@ -19,3 +19,19 @@ test("drafts can contain incomplete trigger JSON but publication requires a conn
     validateGraph({ ...createWorkflowFixture(), edges: [] }),
   ).toThrow();
 });
+
+test("drafts may be disconnected but cannot contain malformed or duplicate connections", () => {
+  const graph = createWorkflowFixture();
+  validateGraph({ ...graph, edges: [] }, true);
+  for (const edge of [
+    null,
+    graph.edges[0],
+    { ...graph.edges[0], sourcePort: "yes" },
+    { ...graph.edges[0], target: "missing" },
+  ]) {
+    for (const draft of [true, false])
+      expect(() =>
+        validateGraph({ ...graph, edges: [...graph.edges, edge] }, draft),
+      ).toThrow(/connection|port|existing/i);
+  }
+});

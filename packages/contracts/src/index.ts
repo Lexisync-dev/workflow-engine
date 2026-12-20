@@ -21,4 +21,5 @@ export {
 } from "./workflows/create-workflow";
 export * from "./workflows/publish-workflow";
 export * from "./workflows/update-workflow";
+export * from "./workflows/validation";
 export * from "./workflows/workflow-response";

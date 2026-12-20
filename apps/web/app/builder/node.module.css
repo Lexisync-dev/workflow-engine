@@ -365,3 +365,38 @@
     transform: scale(1);
   }
 }
+
+.tile[data-invalid="true"] {
+  border-color: var(--destructive);
+}
+.invalid {
+  position: absolute;
+  top: 0;
+  right: 14px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  color: var(--destructive);
+  background: var(--card);
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+}
+.tile[data-overview="true"] .invalid {
+  width: 36px;
+  height: 36px;
+}
+.tile[data-overview="true"] .invalid svg {
+  width: 22px;
+  height: 22px;
+}
+.tile :global(.react-flow__handle.connectingto) {
+  --tone: var(--destructive);
+  background: var(--tone);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--tone) 24%, transparent);
+}
+.tile :global(.react-flow__handle.connectingto.valid) {
+  --tone: var(--success);
+}

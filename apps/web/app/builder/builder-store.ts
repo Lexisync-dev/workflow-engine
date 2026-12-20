@@ -1,7 +1,8 @@
+import { connectionIssue } from "@workflow/contracts";
 import type { OnEdgesChange, OnNodesChange } from "@xyflow/react";
 import { createStore } from "zustand/vanilla";
 import { createEditorHistory } from "./editor-history";
-import { type Draft, duplicateTile, type Tile, wire } from "./graph";
+import { type Draft, duplicateTile, serialize, type Tile, wire } from "./graph";
 import type { Diagnostic } from "./RunDiagnostics";
 
 type Sheet = "nodes" | "inspector" | null;
@@ -175,13 +176,11 @@ export function createBuilderStore(
         connect: (source, target, port) => {
           const { edges } = get();
           if (
-            source === target ||
-            edges.some(
-              (e) =>
-                e.source === source &&
-                e.target === target &&
-                (e.sourceHandle ?? "out") === port,
-            )
+            connectionIssue(serialize(get()), {
+              source,
+              target,
+              sourcePort: port,
+            })
           )
             return false;
           edit({ edges: [...edges, wire(source, target, port)] });
