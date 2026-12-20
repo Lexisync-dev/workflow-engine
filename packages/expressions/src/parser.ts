@@ -46,6 +46,20 @@ function parseReference(source: string): Reference {
   return reference;
 }
 
+// Quotes only have meaning inside a reference. Escaped keys remain invalid
+// under parseReference's path grammar.
+function closingDelimiter(source: string, from: number) {
+  let quote = "";
+  for (let i = from; i < source.length; i++) {
+    const char = source[i];
+    if (quote) {
+      if (char === quote) quote = "";
+    } else if (char === "'" || char === '"') quote = char;
+    else if (source.startsWith("}}", i)) return i;
+  }
+  throw new ExpressionError("Close the expression with }}.");
+}
+
 export function parseExpression(source: string): Segment[] {
   if (source.length > 4096)
     throw new ExpressionError("Use at most 4096 characters.");
@@ -54,14 +68,14 @@ export function parseExpression(source: string): Segment[] {
   let count = 0;
   while (cursor < source.length) {
     const start = source.indexOf("{{", cursor);
-    const end = source.indexOf("}}", cursor);
-    if (end !== -1 && (start === -1 || end < start))
+    const stray = source.indexOf("}}", cursor);
+    if (stray !== -1 && (start === -1 || stray < start))
       throw new ExpressionError("Unexpected closing braces.");
     if (start === -1) {
       segments.push(source.slice(cursor));
       break;
     }
-    if (end === -1) throw new ExpressionError("Close the expression with }}.");
+    const end = closingDelimiter(source, start + 2);
     if (++count > 32) throw new ExpressionError("Use at most 32 references.");
     if (start > cursor) segments.push(source.slice(cursor, start));
     segments.push(parseReference(source.slice(start + 2, end)));

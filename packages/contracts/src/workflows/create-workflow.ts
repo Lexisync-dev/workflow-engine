@@ -1,7 +1,9 @@
 import { z } from "zod";
+import { CanvasAnnotationsSchema } from "./annotations";
 export const name = z.string().max(120).trim().min(1);
 export const CreateWorkflowSchema = z.strictObject({
   name,
+  annotations: CanvasAnnotationsSchema.optional(),
   nodes: z
     .array(
       z.strictObject({

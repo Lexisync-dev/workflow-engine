@@ -1,0 +1,104 @@
+.note,
+.group {
+  position: absolute;
+  --tint: light-dark(#d29421, #f4c361);
+  --surface: color-mix(in srgb, var(--tint) 20%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--tint) 64%, var(--border));
+  color: var(--foreground);
+  border-radius: 14px;
+  pointer-events: none;
+}
+.note[data-tone="mint"],
+.group[data-tone="mint"] {
+  --tint: light-dark(#169366, #60deb4);
+}
+.note[data-tone="sky"],
+.group[data-tone="sky"] {
+  --tint: light-dark(#3683ce, #76bbff);
+}
+.note[data-tone="rose"],
+.group[data-tone="rose"] {
+  --tint: light-dark(#c94e72, #ff92b0);
+}
+.note[data-tone="violet"],
+.group[data-tone="violet"] {
+  --tint: light-dark(#8450ca, #c3a0ff);
+}
+.group {
+  background: color-mix(in srgb, var(--tint) 7%, transparent);
+  border-style: dashed;
+}
+.note {
+  background: var(--surface);
+  pointer-events: auto;
+  box-shadow: 0 3px 10px #0001;
+  z-index: 1001;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 16px;
+}
+.note:focus-within {
+  z-index: 1002;
+  outline: 2px solid var(--tint);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 7px;
+  pointer-events: auto;
+  background: var(--surface);
+  border-radius: 13px 13px 0 0;
+}
+.bar input,
+.bar span {
+  min-width: 0;
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 2px 4px;
+}
+.bar span {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.note button,
+.group button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  cursor: pointer;
+  border-radius: 7px;
+}
+.note button:hover,
+.group button:hover {
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+.bar .grip {
+  cursor: grab;
+  touch-action: none;
+}
+.bar .grip:active {
+  cursor: grabbing;
+}
+.note textarea {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  resize: none;
+  padding: 4px 14px;
+  outline: none;
+  font-size: 14px;
+  line-height: 1.55;
+  user-select: text;
+}
+.note .resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+  touch-action: none;
+}

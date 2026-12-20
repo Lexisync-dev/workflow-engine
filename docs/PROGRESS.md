@@ -1,6 +1,34 @@
 # Implementation progress
 
-Last reviewed 2026-12-20 on top of `68a91c9`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-20 on top of `a32f760`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Expression editing · 2026-12-20
+
+The [inspector](../apps/web/app/builder/ExpressionField.tsx) offers current input, execution ID and connected ancestors for Set field, Math and Condition in Expression mode. Insertion preserves surrounding text and positions the caret for a field path. The shared parser now accepts closing braces in quoted keys. [Integration coverage](../tests/integration/expressions.test.ts) verifies preview, reopen, worker processing, rerun with changed input, checkpoint retry and legacy fixed values.
+
+## Sticky notes and groups · 2026-12-20
+
+Use the toolbar to add a note in free space or right-click the canvas to place one. Drag the grip, resize from the corner, edit inline or cycle through five colors. Select two or more ungrouped nodes and choose Group. The frame follows its members through edits and auto-layout. Drag the frame grip to move members together. Ungroup preserves the nodes and edges. Annotations support undo, redo, fit, local drafts and server versions.
+
+## Workflow auto-layout · 2026-12-20
+
+The toolbar, canvas context menu and Shift+A organize the whole draft from left to right. The builder places disconnected groups separately and collects individual nodes in a grid. Repeating layout on an unchanged graph adds no undo step. [Tests](../apps/web/tests/auto-layout.test.mjs) cover the starter, uneven paths, merge inputs, invalid graphs, disconnected components, the node limit, shortcuts and undo.
+
+## Alignment and distribution · 2026-12-20
+
+The magnet toggles snapping to other nodes. Hold Alt to bypass it during a drag. Dashed guides mark alignment during canvas and palette drags. Arrange two or more selected nodes in a row or column from the selection toolbar or context menu. Distribute three or more horizontally or vertically to equalize gaps while retaining the other axis. Outer positions stay fixed when the span fits the selected nodes. Otherwise the layout expands from the first node to avoid overlap. [Regression tests](../apps/web/tests/alignment.test.mjs) cover geometry, zoom, undo and transient state.
+
+## Palette drag and drop · 2026-12-20
+
+Drag a palette item to empty canvas or onto a connection. The drag preview identifies the action and highlights the wire. Drop a Condition to choose which output continues the route. Escape cancels the drag. Click and keyboard activation still add a node. [Tests](../apps/web/tests/palette-drop.test.mjs) cover pointer gestures, release coordinates, overlapping connections, cancellation, port choices, capacity and undo.
+
+## Context menus and edge insertion · 2026-12-20
+
+Right-click empty canvas to add or paste nodes at the pointer, undo, redo, select all or fit the graph. Right-click nodes and selections for editing and clipboard actions. Right-click a connection to delete it or insert a node. The plus button on hovered or selected edges opens the same menu. [Tests](../apps/web/tests/edge-insertion.test.mjs) cover insertion, port selection, merge order, capacity checks, history, deletion and paste positioning.
+
+## Multi-node editing · 2026-12-20
+
+Ctrl/Cmd-click toggles individual nodes, Shift-drag draws a selection box and Ctrl/Cmd+A selects all nodes. Drag a selection to move it together. The selection toolbar provides copy, duplicate and delete. The clipboard keeps internal connections and branch ports, remaps internal expression references, and preserves relative positions. Each group edit is one undo step. [Tests](../apps/web/tests/multi-selection.test.mjs) cover selection, drag history, wiring, cut, paste and insertion limits.
 
 ## Live graph validation · 2026-12-20
 
@@ -8,7 +36,7 @@ The builder checks proposed connections, marks invalid nodes and edges, and list
 
 ## Editor shortcuts · 2026-12-20
 
-The canvas toolbar exposes undo, redo and a keyboard menu. Use Ctrl or Cmd with Z, Shift+Z, C, X, V, D or S for undo, redo, copy, cut, paste, duplicate or save. Ctrl+Y also redoes. Delete and Backspace remove the selection. The editor keeps up to 80 changes and a single copied node per open workflow. Pasted nodes have fresh IDs and no connections. Undo restores deleted connections. Text fields retain native editing shortcuts.
+The canvas toolbar exposes undo, redo and a keyboard menu. Use Ctrl or Cmd with Z, Shift+Z, C, X, V, D or S for undo, redo, copy, cut, paste, duplicate or save. Ctrl+Y also redoes. Delete and Backspace remove the selection. The editor keeps up to 80 changes and one clipboard per open workflow. Pasted nodes have fresh IDs. Undo restores deleted connections. Text fields retain native editing shortcuts.
 
 ## Canvas interactions · 2026-12-20
 
@@ -52,10 +80,6 @@ The builder shows pending, running, succeeded, failed, skipped and cancelled sta
 - **Operations.** Local and production access, read-only token support at the API, request validation, sanitized HTTP errors, DB health, local OpenAPI, rootless Podman and Docker Compose, backups, build and test automation. See [verification](PROJECT_CONTEXT.md#verification-matrix).
 
 ## Defects, limitations and open questions
-
-### Reproduced at this baseline
-
-**Expression delimiter inside a quoted key.** In [parser.ts](../packages/expressions/src/parser.ts), the closing delimiter is located before quoted path tokens are parsed. With input `{"a}}b":12}`, evaluating `{{ $json["a}}b"] }}` raises `ExpressionError` instead of returning 12. A normal quoted field returned 12 in the same check. Quoted keys with escapes are also outside today's grammar. Add an explicit test before choosing a quote-aware scanner or documenting a narrower key grammar. No code fix was made in this documentation pass.
 
 ### Code observations to reproduce before changing behavior
 

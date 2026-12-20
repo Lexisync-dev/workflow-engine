@@ -18,7 +18,7 @@ import {
   useDefaultLayout,
   usePanelRef,
 } from "@workflow/ui";
-import { ReactFlowProvider, useReactFlow } from "@xyflow/react";
+import { ReactFlowProvider, useKeyPress, useReactFlow } from "@xyflow/react";
 import {
   ArrowLeft,
   CloudUpload,
@@ -30,10 +30,11 @@ import {
   Save,
 } from "lucide-react";
 import Link from "next/link";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import { apiMessage } from "../../lib/api/query";
 import { useApiMutation } from "../../lib/api/useApi";
+import { useFitCanvas } from "./AnnotationsLayer";
 import {
   cancelRun,
   executeWorkflow,
@@ -44,7 +45,8 @@ import {
 } from "./actions";
 import s from "./builder.module.css";
 import { createBuilderStore } from "./builder-store";
-import { Canvas, fitOptions } from "./Canvas";
+import { Canvas } from "./Canvas";
+import type { MenuSubject, MenuTarget } from "./CanvasMenu";
 import { EditorControls } from "./EditorControls";
 import { GraphValidation } from "./GraphValidation";
 import {
@@ -53,6 +55,7 @@ import {
   example,
   fromDraft,
   restore,
+  selectedGroup,
   serialize,
   type Tile,
   tile,
@@ -61,6 +64,7 @@ import {
 import { Inspector, Palette } from "./Nodes";
 import { edgeStatuses, nodeStatuses } from "./node-status";
 import { orderStarter } from "./order-starter";
+import { availablePosition, palettePlacement } from "./palette-drop";
 import { workflowKeys } from "./query-keys";
 import { Results } from "./Results";
 import { RunButton } from "./RunButton";
@@ -68,6 +72,8 @@ import { BuilderStoreContext, useBuilderStore } from "./useBuilderStore";
 import { useRun } from "./useRun";
 import { validateCanvas } from "./validation";
 import { WorkflowMenu } from "./WorkflowMenu";
+
+const multiSelectionKeys = ["Control", "Meta"];
 
 function usePanel() {
   const ref = usePanelRef();
@@ -144,16 +150,30 @@ function Editor({
   failed,
 }: { compact: boolean; failed: boolean } & Source) {
   const store = useContext(BuilderStoreContext);
+  const bypass = useKeyPress("Alt", { preventDefault: false });
+  const host = useRef<HTMLDivElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const [menu, setMenu] = useState<MenuTarget | null>(null);
+  function showMenu(
+    event: Pick<MouseEvent, "preventDefault" | "clientX" | "clientY">,
+    target: MenuSubject,
+  ) {
+    event.preventDefault();
+    setMenu({ ...target, x: event.clientX, y: event.clientY });
+  }
   const [recoveryFailed, setRecoveryFailed] = useState(failed);
+  const annotations = useBuilderStore((s) => s.annotations);
   const name = useBuilderStore((s) => s.name);
   const nodes = useBuilderStore((s) => s.nodes);
   const edges = useBuilderStore((s) => s.edges);
+  const snapping = useBuilderStore((s) => s.snapping);
   const selected = useBuilderStore((s) => s.selected);
   const sheet = useBuilderStore((s) => s.sheet);
   const dirty = useBuilderStore((s) => s.dirty);
   const matchesCanvas = useBuilderStore((s) => s.matchesCanvas);
   const {
     select,
+    setGuides,
     duplicate,
     finishEdit,
     setSheet,
@@ -162,12 +182,14 @@ function Editor({
     markSaved,
     showExecution,
     addNode,
+    insertOnEdge,
     updateSelected,
     removeSelected,
     connect,
     onNodesChange,
     onEdgesChange,
   } = useBuilderStore((s) => s.actions);
+  const group = selectedGroup({ nodes, edges });
   const current = nodes.find((n) => n.id === selected);
   const [pending, setPending] = useState<
     "save" | "publish" | "run" | "test" | "dispatch" | "cancel" | null
@@ -193,6 +215,7 @@ function Editor({
   const columns = useDefaultLayout({ id: "builder-columns-v1" });
   const rows = useDefaultLayout({ id: "builder-rows-v1" });
   const flow = useReactFlow<Tile>();
+  const fitCanvas = useFitCanvas();
   function clearInactiveRun() {
     if (!run.active && (run.runId || run.result || run.error)) run.track(null);
   }
@@ -204,7 +227,7 @@ function Editor({
     if (compact) setSheet("inspector");
     else inspector.expand();
   }
-  function add(kind: PlaygroundKind) {
+  function add(kind: PlaygroundKind, at?: Tile["position"]) {
     if (kind === "manual" && nodes.some((n) => n.data.kind === kind)) {
       toast.info("A workflow has one manual trigger.");
       return;
@@ -215,19 +238,17 @@ function Editor({
     }
     const id = crypto.randomUUID();
     const anchor = current ?? nodes.at(-1);
-    const x = anchor ? anchor.position.x + 254 : 0;
-    let y = anchor?.position.y ?? 0;
-    while (
-      nodes.some(
-        (n) =>
-          Math.abs(n.position.x - x) < 210 && Math.abs(n.position.y - y) < 110,
-      )
-    )
-      y += 128;
+    const { x, y } = availablePosition(
+      nodes,
+      at ?? {
+        x: anchor ? anchor.position.x + 254 : 0,
+        y: anchor?.position.y ?? 0,
+      },
+    );
     addNode(tile(kind, id, x, y));
     openInspector();
     clearInactiveRun();
-    requestAnimationFrame(() => void flow.fitView(fitOptions));
+    if (!at) requestAnimationFrame(fitCanvas);
   }
   function localSave() {
     if (
@@ -240,7 +261,7 @@ function Editor({
     try {
       localStorage.setItem(
         draftKey,
-        JSON.stringify(cleanDraft({ name, nodes, edges })),
+        JSON.stringify(cleanDraft({ name, nodes, edges, annotations })),
       );
       setRecoveryFailed(false);
       if (!version) markSaved(name);
@@ -277,7 +298,7 @@ function Editor({
         } else {
           if (!canSave) return;
           response = await save.mutateAsync([
-            toDraft({ name, nodes, edges }),
+            toDraft({ name, nodes, edges, annotations }),
             version && { id: version.id, revision: version.revision },
           ]);
         }
@@ -342,13 +363,52 @@ function Editor({
   }
   const left = (
     <Palette
+      drag={{
+        host,
+        graph: { nodes, edges },
+        setDragging,
+        setGuides,
+        placement: (kind, point, alt) =>
+          palettePlacement(
+            nodes,
+            kind,
+            flow.screenToFlowPosition(point),
+            snapping && !alt ? flow.getZoom() : 0,
+          ),
+        drop: (kind, point, plan) => {
+          if (plan.type === "canvas") {
+            add(kind, point);
+            return;
+          }
+          if (plan.type === "choose") {
+            setSheet(null);
+            setMenu({ type: "edge", id: plan.edgeId, kind, ...point });
+            return;
+          }
+          if (!insertOnEdge(plan.edgeId, kind, plan.port)) {
+            toast.error(
+              "Could not split this connection. Check the graph structure.",
+            );
+            return;
+          }
+          openInspector();
+          clearInactiveRun();
+          requestAnimationFrame(fitCanvas);
+        },
+      }}
       add={add}
       close={() => (compact ? setSheet(null) : palette.collapse())}
     />
   );
   const right = (
     <Inspector
+      graph={{ nodes, edges }}
       node={current}
+      selection={{
+        count: group.nodes.length,
+        connections: group.edges.length,
+        hasTrigger: group.nodes.some((n) => n.data.kind === "manual"),
+      }}
       issues={validation.byNode.get(selected)}
       close={() => (compact ? setSheet(null) : inspector.collapse())}
       update={(data) => {
@@ -369,15 +429,24 @@ function Editor({
       onLayoutChanged={rows.onLayoutChanged}
     >
       <ResizablePanel id="canvas" minSize="40%">
-        <div inert={busy} className={s.canvasHost}>
+        <div
+          data-canvas-host=""
+          ref={host}
+          inert={busy}
+          className={s.canvasHost}
+          data-dragging={dragging}
+        >
           <EditorControls
-            disabled={busy || !!sheet}
+            menu={menu}
+            closeMenu={() => setMenu(null)}
+            add={add}
+            inspect={openInspector}
+            disabled={busy || !!sheet || dragging}
             canSave={canSave}
             save={() => void perform("save")}
             afterEdit={(fit) => {
               if (!store?.getState().matchesCanvas) clearInactiveRun();
-              if (fit)
-                requestAnimationFrame(() => void flow.fitView(fitOptions));
+              if (fit) requestAnimationFrame(fitCanvas);
             }}
           />
           <GraphValidation
@@ -403,7 +472,7 @@ function Editor({
                 if (!duplicate(id))
                   return toast.error("This builder supports up to 40 nodes.");
                 clearInactiveRun();
-                requestAnimationFrame(() => void flow.fitView(fitOptions));
+                requestAnimationFrame(fitCanvas);
               } else if (action === "focus") {
                 select(id);
                 void flow.fitView({ nodes: [node], minZoom: 1, maxZoom: 1.22 });
@@ -418,19 +487,37 @@ function Editor({
                 ? `${run.runId ? `Run ${run.runId.slice(0, 8)}` : "Preview"} · ${canvasResult.status}`
                 : undefined
             }
-            nodes={nodes.map((n) => ({ ...n, selected: n.id === selected }))}
+            nodes={nodes}
+            multiSelectionKeyCode={multiSelectionKeys}
+            selectionKeyCode="Shift"
             edges={edges}
             onNodesChange={(changes) => {
               if (changes.getByType("remove").length) clearInactiveRun();
-              onNodesChange(changes);
+              onNodesChange(changes, bypass ? 0 : flow.getZoom());
             }}
             onEdgesChange={(changes) => {
               if (changes.getByType("remove").length) clearInactiveRun();
               onEdgesChange(changes);
             }}
-            onNodeClick={(_, n) => choose(n.id)}
+            onNodeContextMenu={(event, node) => {
+              if (!node.selected) select(node.id);
+              showMenu(event, { type: "nodes" });
+            }}
+            onSelectionContextMenu={(event) =>
+              showMenu(event, { type: "nodes" })
+            }
+            onPaneContextMenu={(event) => showMenu(event, { type: "canvas" })}
+            onEdgeContextMenu={(event, edge) =>
+              showMenu(event, { type: "edge", id: edge.id })
+            }
+            onInsert={(id, x, y) => setMenu({ type: "edge", id, x, y })}
+            onNodeClick={(event, n) => {
+              if (!event.metaKey && !event.ctrlKey) choose(n.id);
+            }}
             onPaneClick={() => select("")}
-            onEdgeClick={() => select("")}
+            onEdgeClick={(event) => {
+              if (!event.metaKey && !event.ctrlKey) select("");
+            }}
             onConnect={({ source, target, sourceHandle }) => {
               if (connect(source, target, sourceHandle ?? "out"))
                 clearInactiveRun();
@@ -629,7 +716,7 @@ function Editor({
               <SheetContent
                 side={sheet === "nodes" ? "left" : "right"}
                 showCloseButton={false}
-                className="w-[min(90vw,340px)]"
+                className={`w-[min(90vw,340px)] ${dragging ? s.dragSheet : ""}`}
               >
                 <SheetTitle className="sr-only">
                   {sheet === "nodes" ? "Nodes" : "Inspector"}

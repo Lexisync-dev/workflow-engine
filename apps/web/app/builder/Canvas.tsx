@@ -23,6 +23,8 @@ import {
   useEffectEvent,
   useRef,
 } from "react";
+import { AlignmentGuides } from "./AlignmentControls";
+import { AnnotationsLayer, useFitCanvas } from "./AnnotationsLayer";
 import s from "./builder.module.css";
 import { ExecutionEdge } from "./ExecutionEdge";
 import type { Tile } from "./graph";
@@ -150,6 +152,7 @@ const edgeTypes = { execution: ExecutionEdge };
 const nodeTypes = { workflow: TileView };
 export const fitOptions = { padding: "9%" as const, maxZoom: 1.22 };
 function Zoom() {
+  const fitCanvas = useFitCanvas();
   const { zoom } = useViewport();
   const flow = useReactFlow();
   return (
@@ -188,7 +191,7 @@ function Zoom() {
         variant="ghost"
         size="icon-sm"
         aria-label="Fit workflow"
-        onClick={() => flow.fitView(fitOptions)}
+        onClick={fitCanvas}
       >
         <Maximize />
       </Button>
@@ -201,6 +204,7 @@ export function Canvas({
   routes,
   restored,
   onAction,
+  onInsert,
   executionLabel,
   nodes = [],
   edges = [],
@@ -211,11 +215,13 @@ export function Canvas({
   executionLabel?: string;
   restored: boolean;
   routes: ReadonlyMap<string, NodeStatus>;
+  onInsert: (id: string, x: number, y: number) => void;
   onAction: (id: string, action: NodeAction) => void;
 }) {
-  const flow = useReactFlow();
+  const fitCanvas = useFitCanvas();
+  const selectedCount = nodes.filter((n) => n.selected).length;
   const clickProblem = useRef<string | undefined>(undefined);
-  const fitOnResize = useEffectEvent(() => void flow.fitView(fitOptions));
+  const fitOnResize = useEffectEvent(fitCanvas);
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = container.current;
@@ -297,7 +303,7 @@ export function Canvas({
                 return {
                   ...edge,
                   type: "execution",
-                  data: { status },
+                  data: { status, onInsert },
                   style: {
                     stroke: color,
                     strokeWidth: edge.selected ? 3.5 : routeColor ? 2.8 : 2,
@@ -309,24 +315,29 @@ export function Canvas({
               })}
               edgeTypes={edgeTypes}
               nodeTypes={nodeTypes}
-              minZoom={0.15}
+              minZoom={0.02}
               maxZoom={2}
               fitView
               fitViewOptions={fitOptions}
               deleteKeyCode={null}
             >
+              <AnnotationsLayer />
               <Background gap={20} size={1.35} color="var(--border)" />
             </ReactFlow>
           </StatusContext.Provider>
         </IssueContext.Provider>
       </ActionContext.Provider>
+      <AlignmentGuides />
       <div className={s.count} role="status">
-        {executionLabel ?? (
-          <>
-            {nodes.length} {nodes.length === 1 ? "node" : "nodes"} ·{" "}
-            {edges.length} {edges.length === 1 ? "connection" : "connections"}
-          </>
-        )}
+        {selectedCount > 1
+          ? `${selectedCount} selected`
+          : (executionLabel ?? (
+              <>
+                {nodes.length} {nodes.length === 1 ? "node" : "nodes"} ·{" "}
+                {edges.length}{" "}
+                {edges.length === 1 ? "connection" : "connections"}
+              </>
+            ))}
       </div>
       {!nodes.length && (
         <p className={s.blank}>Add a manual trigger from Nodes to start.</p>

@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-20.** Live validation was verified on `builder-editor-experience` on top of `68a91c9`.
+**Snapshot taken 2026-12-20.** Expression editor changes are uncommitted on `builder-editor-experience` at `a32f760`. The local Podman stack runs that commit, including sticky notes and groups.
 
 ## Resume in five minutes
 
@@ -18,9 +18,23 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
+[Expression editor](../apps/web/app/builder/ExpressionField.tsx) uses the shared suggestion helper and the graph package for ancestor lookup. [Parser](../packages/expressions/src/parser.ts) recognizes quoted delimiters without changing fixed mode. The web workspace now depends directly on `@workflow/expressions`. No database change.
+
+[Canvas annotations](../apps/web/app/builder/AnnotationsLayer.tsx) support inline editing, colors, resizing notes, grouping and moving selected nodes, undo and fit. [Draft persistence](../apps/api/src/modules/workflows/services/workflow-draft.service.ts) uses versioned JSONB with a new migration. See [API limits](../apps/api/README.md#workflow-operations). Annotations stay outside execution graphs.
+
+[Auto-layout](../apps/web/app/builder/auto-layout.ts) uses `@workflow/graph` directly in the web workspace. Run it from the toolbar, the canvas menu or Shift+A. It changes positions across the workflow as a single undoable layout edit. It fits the view and leaves execution order, port wiring and graph data intact. The arrangement reduces crossings but cannot guarantee that all curves avoid all tiles.
+
+[Alignment](../apps/web/app/builder/alignment.ts) uses React Flow measurements or the 204 × 88 tile size. The builder converts a six-screen-pixel tolerance to flow coordinates. Dragged nodes share one translation. The palette uses the same calculation. Guides and the magnet preference are transient per workspace. The [Arrange menu](../apps/web/app/builder/AlignmentControls.tsx) applies each layout as one undoable change without invalidating execution badges.
+
+[Palette gestures](../apps/web/app/builder/usePaletteDrag.tsx) use pointer capture. The compact drawer stays mounted and hides during a drag. The [drop rules](../apps/web/app/builder/palette-drop.ts) route an empty canvas drop to the existing add action using React Flow coordinates. A connection drop reuses the store's edge insertion action. Conditions open a branch chooser before editing. Triggers and outputs cannot split a connection.
+
+[Canvas menus](../apps/web/app/builder/CanvasMenu.tsx) handle the canvas, nodes, selections and connections. The edge plus button opens the same insertion choices as right-click. [Edge insertion](../apps/web/app/builder/edge-insertion.ts) validates the replacement graph before the Zustand store records one undo step. It preserves the original source port and target input order, makes room in tight layouts and selects the new node. Condition insertion requires a choice of outgoing branch. The other branch is available for manual wiring.
+
+[Multi-selection](../apps/web/tests/multi-selection.test.mjs) uses React Flow node selection flags in Zustand. Only a single selection has an inspector target. Group moves keep existing connections. Clipboard operations retain relative positions and internal edges, remap internal expression references and select the copies. Reconnect external inputs after pasting. A paste that would introduce a second trigger or exceed graph limits is rejected in full.
+
 The [builder](../apps/web/app/builder/Builder.tsx) and API now use [shared graph checks](../packages/contracts/src/workflows/validation.ts). The canvas shows validation status and lets users focus a node from the issue list. The store rejects invalid connections before history changes. Save accepts structurally sound incomplete drafts. Existing published versions and database schemas are unchanged.
 
-[Editor controls](../apps/web/app/builder/EditorControls.tsx) use the workspace Zustand store for undo, redo, single-node copy, cut, paste, duplication and deletion. Ctrl or Cmd + S invokes the existing Save action. History and clipboard reset on reload. [History tests](../apps/web/tests/editor-history.test.mjs) cover grouped typing and dragging, saved revisions and clipboard limits.
+[Editor controls](../apps/web/app/builder/EditorControls.tsx) use the workspace Zustand store for undo, redo, single-node and group copy, cut, paste, duplication and deletion. Ctrl or Cmd + S invokes the existing Save action. History and clipboard reset on reload. [History tests](../apps/web/tests/editor-history.test.mjs) cover grouped typing and dragging, saved revisions and clipboard limits.
 
 The [canvas](../apps/web/app/builder/Canvas.tsx) uses solid node surfaces, screen-sized actions and animated execution paths. [Route mapping](../apps/web/app/builder/node-status.ts) checks the emitted output port before highlighting an incoming merge edge. Only the editor changes. Existing drafts and workflow versions use the same graph format.
 
@@ -40,11 +54,11 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-The production web build, lint, typecheck and boundary checks passed. All 29 Turbo test tasks passed with isolated PostgreSQL and Redis, including 37 integration tests. After adding a rendering regression, all 74 web tests passed separately. The local preview returned HTTP 200. Browser automation was unavailable. The regular Podman stack was unchanged.
+All 29 Turbo test tasks passed, including 118 web, 7 API and 38 integration tests with disposable PostgreSQL and Redis. The expression fixture invokes the worker processor directly with controlled delivery for rerun and retry. All 19 typechecks passed (18 cached on the last pass). The production web build passed. A separate browser preview confirmed selection replacement, upstream ID insertion, field path typing and undo on the order starter. No live stack rebuild for this patch.
 
 ## First next action
 
-Check invalid connection feedback in both drag directions and click-to-connect. Add a disconnected node, select its issue and confirm inspector focus, then undo. Also verify Ctrl/Cmd+V and reverted text edits in a browser. Rebuild Podman when requested.
+Review the expression changes and rebuild web, API and worker together when requested. To verify the deployed stack, use a manual input with a quoted delimiter key and test the [example](../packages/expressions/README.md) through preview and publication. See the [roadmap](ROADMAP.md) for optional sample previews and credential design.
 
 ## Refresh this file at the next stopping point
 

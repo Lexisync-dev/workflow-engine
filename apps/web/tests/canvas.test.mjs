@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { duplicateTile, example, tile, wire } from "../app/builder/graph";
+import { duplicateGroup, example, tile, wire } from "../app/builder/graph";
 import { ActionButtons } from "../app/builder/NodeActions";
 import { edgeStatuses, nodeStatuses } from "../app/builder/node-status";
 
@@ -57,7 +57,11 @@ test("node tools label their target and omit duplicate on the trigger", () => {
 test("a copy keeps independent config and avoids occupied slots", () => {
   const { nodes } = example();
   const source = nodes[2];
-  const copy = duplicateTile(source, nodes, "copy");
+  const [copy] = duplicateGroup(
+    { nodes: [source], edges: [] },
+    nodes,
+    () => "copy",
+  ).nodes;
   expect(copy.id).toBe("copy");
   expect(copy.position.y).toBe(384);
   expect(copy.data.label).toBe("Priority order copy");

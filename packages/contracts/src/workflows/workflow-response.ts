@@ -1,4 +1,5 @@
 import type {
+  CanvasAnnotation,
   RunId,
   WorkflowDefinition,
   WorkflowIdentity,
@@ -6,6 +7,7 @@ import type {
 } from "@workflow/types";
 export interface PlaygroundDraft extends WorkflowDefinition {
   name: string;
+  annotations?: CanvasAnnotation[];
 }
 export type PlaygroundVersion = WorkflowVersion;
 export type PlaygroundEntry = WorkflowIdentity;

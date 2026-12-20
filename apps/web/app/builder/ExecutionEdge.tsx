@@ -1,8 +1,16 @@
-import { BaseEdge, type EdgeProps, getBezierPath } from "@xyflow/react";
+import {
+  BaseEdge,
+  type EdgeProps,
+  getBezierPath,
+  useViewportStore,
+} from "@xyflow/react";
+import { Plus } from "lucide-react";
 import s from "./node.module.css";
 
 export function ExecutionEdge(props: EdgeProps) {
-  const [path] = getBezierPath(props);
+  const [path, x, y] = getBezierPath(props);
+  const zoom = useViewportStore((s) => s.transform[2]);
+  const insert = props.data?.onInsert;
   const status = props.data?.status;
   return (
     <>
@@ -24,6 +32,39 @@ export function ExecutionEdge(props: EdgeProps) {
           fill="none"
           pointerEvents="none"
         />
+      )}
+      <path
+        d={path}
+        data-drop-edge={props.id}
+        fill="none"
+        stroke="transparent"
+        strokeWidth={20}
+        vectorEffect="non-scaling-stroke"
+      />
+      {typeof insert === "function" && (
+        <foreignObject
+          x={-13}
+          y={-13}
+          width={26}
+          height={26}
+          transform={`translate(${x} ${y}) scale(${1 / zoom})`}
+          className={s.insert}
+        >
+          <button
+            className="nodrag nopan"
+            type="button"
+            aria-label="Insert node on connection"
+            title="Insert node"
+            onKeyDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              const rect = event.currentTarget.getBoundingClientRect();
+              insert(props.id, rect.left + rect.width / 2, rect.bottom);
+            }}
+          >
+            <Plus size={15} />
+          </button>
+        </foreignObject>
       )}
     </>
   );

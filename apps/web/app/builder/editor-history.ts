@@ -8,6 +8,9 @@ const limit = 80;
 function reverted(before: Snapshot, next: Draft) {
   return (
     before.name === next.name &&
+    (before.annotations === next.annotations ||
+      JSON.stringify(before.annotations ?? []) ===
+        JSON.stringify(next.annotations ?? [])) &&
     before.nodes.every((node, index) => {
       const { position, data } = next.nodes[index];
       return (
@@ -20,7 +23,7 @@ function reverted(before: Snapshot, next: Draft) {
   );
 }
 
-// Only draft data and the active node travel through history. Immutable node
+// Only draft data and the node selection travel through history. Immutable node
 // data is shared across snapshots, without React Flow measurements or drag flags.
 export function createEditorHistory() {
   const past: Snapshot[] = [];
@@ -32,8 +35,12 @@ export function createEditorHistory() {
   let saved = 0;
   let graphRevision = 0;
   function snapshot(state: EditorDraft): Snapshot {
+    const draft = cleanDraft(state);
+    for (const [index, node] of state.nodes.entries()) {
+      if (node.selected) draft.nodes[index].selected = true;
+    }
     return {
-      ...cleanDraft(state),
+      ...draft,
       selected: state.selected,
       revision,
       graphRevision,
@@ -89,8 +96,16 @@ export function createEditorHistory() {
       const layoutOnly = graphRevision === next.graphRevision;
       revision = next.revision;
       graphRevision = next.graphRevision;
-      const { name, nodes, edges, selected } = next;
-      return { name, nodes, edges, selected, ...flags(), layoutOnly };
+      const { name, nodes, edges, selected, annotations = [] } = next;
+      return {
+        name,
+        nodes,
+        edges,
+        selected,
+        annotations,
+        ...flags(),
+        layoutOnly,
+      };
     },
   };
 }

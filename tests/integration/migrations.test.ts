@@ -2,6 +2,7 @@ import "reflect-metadata";
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 import {
+  CanvasAnnotations1797500000000,
   databaseOptions,
   findWorkflow,
   InitialWorkflows1797434000000,
@@ -38,6 +39,15 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
     await new Playground1797470000000().up(runner);
     await new RunRetries1797480000000().up(runner);
     await new RunReruns1797490000000().up(runner);
+    const annotations = new CanvasAnnotations1797500000000();
+    await annotations.up(runner);
+    expect(
+      await runner.query(
+        "SELECT id FROM workflow_versions WHERE annotations <> '[]'::jsonb",
+      ),
+    ).toEqual([]);
+    await annotations.down(runner);
+    await annotations.up(runner);
     await runner.query(await sql("check.sql"));
     const migration = new RunTransitions1797456000000();
     await migration.up(runner);
@@ -138,7 +148,14 @@ test("documented schema inspection matches the fully migrated database", async (
       expect(names).toContain(index);
     expect(
       new Set(triggers.map((t: { trigger_name: string }) => t.trigger_name)),
-    ).toEqual(new Set(["guard_nodes", "guard_edges", "guard_version"]));
+    ).toEqual(
+      new Set([
+        "guard_nodes",
+        "guard_edges",
+        "guard_version",
+        "guard_annotations",
+      ]),
+    );
   } finally {
     await ds.destroy();
   }

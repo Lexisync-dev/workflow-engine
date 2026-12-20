@@ -1,8 +1,10 @@
 import type {
+  CanvasAnnotation,
   PlaygroundDraft,
   PlaygroundGraph,
   PlaygroundKind,
 } from "@workflow/contracts";
+import { CanvasAnnotationsSchema, pruneGroups } from "@workflow/contracts";
 import { definitions, ports, validateNode } from "@workflow/node-definitions";
 import type { Edge, Node } from "@xyflow/react";
 
@@ -10,7 +12,12 @@ export type Tile = Node<
   { kind: PlaygroundKind; label: string; config: Record<string, string> },
   "workflow"
 >;
-export type Draft = { name: string; nodes: Tile[]; edges: Edge[] };
+export type Draft = {
+  annotations?: CanvasAnnotation[];
+  name: string;
+  nodes: Tile[];
+  edges: Edge[];
+};
 export const draftKey = "workflow-builder:draft:v1";
 
 export function tile(
@@ -77,8 +84,9 @@ export function serialize({ nodes, edges }: Draft): PlaygroundGraph {
 }
 
 // Persist only the graph and user edits. React Flow dimensions and selection belong to the view.
-export function cleanDraft({ name, nodes, edges }: Draft): Draft {
+export function cleanDraft({ name, nodes, edges, annotations }: Draft): Draft {
   return {
+    ...(annotations?.length ? { annotations } : {}),
     name,
     nodes: nodes.map(({ id, position, data }) => ({
       id,
@@ -122,12 +130,17 @@ export function restore(text: string): Draft {
     )
       throw Error("Invalid connection");
   }
+  if (draft.annotations !== undefined) {
+    const items = CanvasAnnotationsSchema.parse(draft.annotations);
+    draft.annotations = pruneGroups(items, draft.nodes);
+  }
   return cleanDraft(draft);
 }
 
 export function toDraft(draft: Draft): PlaygroundDraft {
   return {
     name: draft.name.trim(),
+    annotations: draft.annotations ?? [],
     nodes: draft.nodes.map(({ id, data, position }) => ({
       id,
       kind: data.kind,
@@ -143,6 +156,7 @@ export function toDraft(draft: Draft): PlaygroundDraft {
 export function fromDraft(draft: PlaygroundDraft): Draft {
   return {
     name: draft.name,
+    ...(draft.annotations?.length ? { annotations: draft.annotations } : {}),
     nodes: draft.nodes.map(({ id, kind, label, config, x, y }) => ({
       id,
       type: "workflow",
@@ -155,24 +169,77 @@ export function fromDraft(draft: PlaygroundDraft): Draft {
   };
 }
 
-export function duplicateTile(node: Tile, nodes: Tile[], id: string): Tile {
-  const { kind, label, config } = node.data;
-  const x = node.position.x;
-  let y = node.position.y + 128;
+export type NodeGroup = Pick<Draft, "nodes" | "edges">;
+
+export function selectedGroup({ nodes, edges }: NodeGroup): NodeGroup {
+  const selected = nodes.filter((n) => n.selected);
+  const ids = new Set(selected.map((n) => n.id));
+  return {
+    nodes: selected,
+    edges: edges.filter((e) => ids.has(e.source) && ids.has(e.target)),
+  };
+}
+
+export function insertionIssue(draft: NodeGroup, group: NodeGroup) {
+  if (draft.nodes.length + group.nodes.length > 40)
+    return "This selection would exceed 40 nodes.";
+  if (draft.edges.length + group.edges.length > 80)
+    return "This selection would exceed 80 connections.";
+  if (
+    group.nodes.some((n) => n.data.kind === "manual") &&
+    draft.nodes.some((n) => n.data.kind === "manual")
+  )
+    return "A workflow can only have one manual trigger. Deselect it before copying.";
+}
+
+export function duplicateGroup(
+  group: NodeGroup,
+  existing: Tile[],
+  makeId: () => string = () => crypto.randomUUID(),
+  at?: Tile["position"],
+): NodeGroup {
+  const ids = new Map(group.nodes.map((n) => [n.id, makeId()]));
+  function copiedId(id: string) {
+    const copy = ids.get(id);
+    if (!copy) throw new Error("Missing node in copied selection.");
+    return copy;
+  }
+  const dx = at ? at.x - Math.min(...group.nodes.map((n) => n.position.x)) : 0;
+  let offset = at
+    ? at.y - Math.min(...group.nodes.map((n) => n.position.y))
+    : 128;
   while (
-    nodes.some(
-      (n) =>
-        Math.abs(n.position.x - x) < 210 && Math.abs(n.position.y - y) < 110,
+    group.nodes.some(({ position }) =>
+      existing.some(
+        (n) =>
+          Math.abs(n.position.x - position.x - dx) < 210 &&
+          Math.abs(n.position.y - position.y - offset) < 110,
+      ),
     )
   )
-    y += 128;
-  const copy = tile(
-    kind,
-    id,
-    x,
-    y,
-    `${(label.trim() || definitions[kind].name).slice(0, 115)} copy`,
+    offset += 128;
+  const nodes = group.nodes.map(({ id, position, data }) => {
+    const { kind, label } = data;
+    const copy = tile(
+      kind,
+      copiedId(id),
+      position.x + dx,
+      position.y + offset,
+      `${(label.trim() || definitions[kind].name).slice(0, 115)} copy`,
+    );
+    const config = { ...data.config };
+    if (config.valueMode === "expression" && config.value) {
+      config.value = config.value.replace(
+        /(\{\{\s*\$node\[(["']))([a-zA-Z0-9_-]+)(\2\]\.json)/g,
+        (match, prefix, _quote, ref, suffix) =>
+          ids.has(ref) ? prefix + ids.get(ref) + suffix : match,
+      );
+    }
+    copy.data.config = config;
+    return copy;
+  });
+  const edges = group.edges.map((e) =>
+    wire(copiedId(e.source), copiedId(e.target), e.sourceHandle ?? "out"),
   );
-  copy.data.config = { ...config };
-  return copy;
+  return { nodes, edges };
 }

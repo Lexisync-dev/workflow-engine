@@ -1,16 +1,12 @@
 # Development roadmap
 
-Baseline `e0f3215`. The original restructuring and initial expressions package are merged. See [progress](PROGRESS.md) for existing functionality and [decisions](DECISIONS.md) for constraints. This is a prioritized proposal, not an instruction to build every package or start a deployment. No next implementation has been assigned. Follow the next user request first.
+Baseline `a32f760`. The original restructuring and initial expressions package are merged. See [progress](PROGRESS.md) for existing functionality and [decisions](DECISIONS.md) for constraints. This is a prioritized proposal, not an instruction to build every package or start a deployment. No next implementation has been assigned. Follow the next user request first.
 
-## 1. Finish the expression editing experience
+## 1. Evaluate further expression editing needs
 
-**Recommended first patch.** Start with a failing test in [expression tests](../packages/expressions/tests/expressions.test.mjs) for `{{ $json["a}}b"] }}` against a JSON object with the key `a}}b`. The current code interprets braces inside quotes as the end of the token. Decide how to handle quoted delimiters consistently in [parser.ts](../packages/expressions/src/parser.ts). Preserve the path-only grammar, bounded input, scalar interpolation, nonrecursive results and reserved-key restrictions. Cover both quote styles, malformed references, neighboring expressions and literal outside text. Validate using the focused command in [handoff](HANDOFF.md).
-
-**Frontend follow-up.** When restoring expression editing, preserve typed prefixes and selection ranges.
+Quoted delimiters and reference insertion are [implemented](PROGRESS.md). A potential follow-up is a typed value preview from explicit sample data. Keep previews local and distinguish unavailable branch outputs from invalid paths.
 
 **Open design question.** A local planning note proposed a sandboxed V8 isolate for backend expressions and asked whether browser evaluation needs a different implementation. There is no VM, engine selector or arbitrary JavaScript mode in this checkout. First establish use cases the current grammar cannot serve. Compare extending the parser with a separate isolated runtime. Define restricted capabilities, resource limits, cancellation, deterministic inputs, a versioned syntax, auditability and browser/server parity. Require a compatibility suite for existing workflows before changing evaluation. Do not infer safety from the word sandbox. Browser preview can use the existing evaluator on explicit samples or request a server preview.
-
-**Done when** a saved and reopened graph behaves consistently in preview, worker execution, rerun and restored retry. Confirm invalid references are rejected without leaking payloads. Verify unchanged literal-mode graphs.
 
 ## 2. Make external integrations possible
 

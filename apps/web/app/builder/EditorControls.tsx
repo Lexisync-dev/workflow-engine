@@ -1,3 +1,4 @@
+import type { PlaygroundKind } from "@workflow/contracts";
 import {
   Button,
   DropdownMenu,
@@ -9,80 +10,116 @@ import {
   toast,
 } from "@workflow/ui";
 import {
+  BoxSelect,
   ClipboardPaste,
   Copy,
   CopyPlus,
   Keyboard,
+  Magnet,
   Redo2,
   Save,
   Scissors,
   Trash2,
   Undo2,
+  Workflow,
 } from "lucide-react";
 import { Fragment, useEffect, useEffectEvent } from "react";
+import { ArrangeMenu } from "./AlignmentControls";
+import { AddNote, GroupAction } from "./AnnotationsLayer";
 import s from "./builder.module.css";
-import { canInsert } from "./builder-store";
+import { CanvasMenu, type MenuTarget } from "./CanvasMenu";
+import { insertionIssue, selectedGroup, type Tile } from "./graph";
 import { type EditorCommand, shortcut, shortcuts } from "./shortcuts";
 import { useBuilderStore } from "./useBuilderStore";
 
 const entries = [
   ["undo", "Undo", Undo2],
   ["redo", "Redo", Redo2],
-  ["copy", "Copy node", Copy],
-  ["cut", "Cut node", Scissors],
-  ["paste", "Paste node", ClipboardPaste],
-  ["duplicate", "Duplicate node", CopyPlus],
+  ["autoLayout", "Auto-layout", Workflow],
+  ["selectAll", "Select all nodes", BoxSelect],
+  ["copy", "Copy", Copy],
+  ["cut", "Cut", Scissors],
+  ["paste", "Paste", ClipboardPaste],
+  ["duplicate", "Duplicate", CopyPlus],
   ["delete", "Delete selection", Trash2],
   ["save", "Save workflow", Save],
 ] as const;
 
 export function EditorControls({
+  menu,
+  closeMenu,
+  add,
+  inspect,
   save,
   afterEdit,
   disabled,
   canSave,
 }: {
+  menu: MenuTarget | null;
+  closeMenu: () => void;
+  add: (kind: PlaygroundKind, at: Tile["position"]) => void;
+  inspect: () => void;
   save: () => void;
   afterEdit: (fit: boolean) => void;
   disabled: boolean;
   canSave: boolean;
 }) {
   const state = useBuilderStore((s) => s);
-  const { nodes, edges, selected, clipboard, actions } = state;
-  const node = nodes.find((n) => n.id === selected);
+  const { nodes, edges, clipboard, actions } = state;
+  const group = selectedGroup(state);
+  const count = group.nodes.length;
+  const errors = {
+    paste: clipboard && insertionIssue(state, clipboard),
+    duplicate: insertionIssue(state, group),
+  };
   const enabled: Record<EditorCommand, boolean> = {
     undo: state.canUndo,
     redo: state.canRedo,
-    copy: !!node,
-    cut: !!node,
-    paste: canInsert(nodes, clipboard),
-    duplicate: canInsert(nodes, node),
-    delete: !!node || edges.some((e) => e.selected),
+    autoLayout: nodes.length > 1 && !nodes.some((n) => n.dragging),
+    selectAll: !!nodes.length,
+    copy: !!count,
+    cut: !!count,
+    paste: !!clipboard && !errors.paste,
+    duplicate: !!count && !errors.duplicate,
+    delete: !!count || edges.some((e) => e.selected),
     save: canSave,
   };
-  function execute(command: EditorCommand) {
+  function execute(command: EditorCommand, at?: Tile["position"]) {
     if (disabled || !enabled[command]) return;
     switch (command) {
       case "save":
         return save();
+      case "autoLayout":
+        if (!actions.autoLayout()) {
+          toast.error(
+            "Fix cycles or invalid connections before using auto-layout.",
+          );
+          return;
+        }
+        return afterEdit(true);
+      case "selectAll":
+        return actions.selectAll();
       case "copy":
         actions.copy();
-        toast.success("Node copied");
+        toast.success(count === 1 ? "Node copied" : `${count} nodes copied`);
         return;
+      case "paste":
+        actions.paste(at);
+        break;
       case "delete":
         actions.removeSelected();
         break;
       case "duplicate":
-        actions.duplicate(selected);
+        actions.duplicate();
         break;
       default:
         actions[command]();
     }
-    afterEdit(command === "paste" || command === "duplicate");
+    afterEdit((command === "paste" && !at) || command === "duplicate");
   }
   const handle = useEffectEvent((event: KeyboardEvent) => {
     const command = shortcut(event);
-    if (!command || disabled) return;
+    if (!command || disabled || menu) return;
     const target = event.target;
     if (
       target instanceof Element &&
@@ -99,6 +136,11 @@ export function EditorControls({
       target.closest('button,a,[role="tab"]')
     )
       return;
+    if ((command === "paste" || command === "duplicate") && errors[command]) {
+      event.preventDefault();
+      if (!event.repeat) toast.error(errors[command]);
+      return;
+    }
     if (
       !enabled[command] &&
       command !== "duplicate" &&
@@ -120,10 +162,69 @@ export function EditorControls({
   }, []);
   const modifier = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
   const hint = (id: EditorCommand) =>
-    id === "delete" ? "Delete" : modifier + shortcuts[id];
+    id === "delete"
+      ? "Delete"
+      : id === "autoLayout"
+        ? shortcuts[id]
+        : modifier + shortcuts[id];
+  function command(id: EditorCommand, at?: Tile["position"]) {
+    const entry = entries.find(([key]) => key === id);
+    if (!entry) return null;
+    const [, label, Icon] = entry;
+    return (
+      <DropdownMenuItem
+        variant={id === "delete" ? "destructive" : "default"}
+        disabled={disabled || !enabled[id]}
+        onSelect={() => execute(id, at)}
+      >
+        <Icon />
+        {label}
+        <DropdownMenuShortcut>{hint(id)}</DropdownMenuShortcut>
+      </DropdownMenuItem>
+    );
+  }
   return (
     <div className={s.editTools}>
-      {entries.slice(0, 2).map(([id, label, Icon]) => (
+      {menu && !disabled && (
+        <CanvasMenu
+          target={menu}
+          close={closeMenu}
+          command={command}
+          add={add}
+          inspect={inspect}
+          afterEdit={afterEdit}
+        />
+      )}
+      {count > 1 && (
+        <fieldset className={s.groupTools} aria-label="Selection actions">
+          <GroupAction disabled={disabled} />
+          <ArrangeMenu count={count} disabled={disabled} />
+          {entries
+            .filter(
+              ([id]) => id === "copy" || id === "duplicate" || id === "delete",
+            )
+            .map(([id, label, Icon]) => {
+              const description = `${id === "delete" ? "Delete" : label} ${count} nodes`;
+              return (
+                <Button
+                  key={id}
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={description}
+                  title={
+                    (id === "duplicate" && errors.duplicate) ||
+                    `${description} (${hint(id)})`
+                  }
+                  disabled={disabled || !enabled[id]}
+                  onClick={() => execute(id)}
+                >
+                  <Icon />
+                </Button>
+              );
+            })}
+        </fieldset>
+      )}
+      {entries.slice(0, 3).map(([id, label, Icon]) => (
         <Button
           key={id}
           variant="ghost"
@@ -136,6 +237,23 @@ export function EditorControls({
           <Icon />
         </Button>
       ))}
+      <AddNote disabled={disabled} />
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label="Snap to nodes"
+        aria-pressed={state.snapping}
+        disabled={disabled}
+        title={
+          state.snapping
+            ? "Snapping on · Hold Alt to bypass"
+            : "Enable snapping to nodes"
+        }
+        className={s.magnet}
+        onClick={actions.toggleSnapping}
+      >
+        <Magnet />
+      </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -149,17 +267,16 @@ export function EditorControls({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
-          {entries.map(([id, label, Icon]) => (
+          <p className="px-2 py-1.5 text-xs text-muted-foreground">
+            Shift + drag to box select. {modifier === "⌘" ? "⌘" : "Ctrl"} +
+            click to toggle nodes.
+          </p>
+          {entries.map(([id]) => (
             <Fragment key={id}>
-              {(id === "copy" || id === "save") && <DropdownMenuSeparator />}
-              <DropdownMenuItem
-                disabled={disabled || !enabled[id]}
-                onSelect={() => execute(id)}
-              >
-                <Icon />
-                {label}
-                <DropdownMenuShortcut>{hint(id)}</DropdownMenuShortcut>
-              </DropdownMenuItem>
+              {(id === "autoLayout" || id === "save") && (
+                <DropdownMenuSeparator />
+              )}
+              {command(id)}
             </Fragment>
           ))}
         </DropdownMenuContent>

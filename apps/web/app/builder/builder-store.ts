@@ -1,14 +1,39 @@
-import { connectionIssue } from "@workflow/contracts";
+import {
+  type CanvasAnnotation,
+  connectionIssue,
+  type PlaygroundKind,
+  pruneGroups,
+} from "@workflow/contracts";
 import type { OnEdgesChange, OnNodesChange } from "@xyflow/react";
 import { createStore } from "zustand/vanilla";
+import {
+  type Arrangement,
+  arrangeSelection,
+  type Guide,
+  snapDrag,
+} from "./alignment";
+import { canGroup, noteSize } from "./annotations";
+import { layoutWorkflow } from "./auto-layout";
+import { splitEdge } from "./edge-insertion";
 import { createEditorHistory } from "./editor-history";
-import { type Draft, duplicateTile, serialize, type Tile, wire } from "./graph";
+import {
+  cleanDraft,
+  type Draft,
+  duplicateGroup,
+  insertionIssue,
+  type NodeGroup,
+  selectedGroup,
+  serialize,
+  type Tile,
+  wire,
+} from "./graph";
 import type { Diagnostic } from "./RunDiagnostics";
 
 type Sheet = "nodes" | "inspector" | null;
 type ExecutionView = "results" | "history" | Diagnostic;
 
 export type BuilderState = Draft & {
+  annotations: CanvasAnnotation[];
   selected: string;
   sheet: Sheet;
   view: ExecutionView;
@@ -16,8 +41,17 @@ export type BuilderState = Draft & {
   matchesCanvas: boolean;
   canUndo: boolean;
   canRedo: boolean;
-  clipboard?: Tile;
+  clipboard?: NodeGroup;
+  snapping: boolean;
+  guides: Guide[];
   actions: {
+    addNote: (point: Tile["position"]) => void;
+    groupSelection: () => void;
+    updateAnnotation: (item: CanvasAnnotation, key?: string) => void;
+    removeAnnotation: (id: string) => void;
+    moveGroup: (id: string, delta: Tile["position"]) => void;
+    selectGroup: (id: string) => void;
+    selectAll: () => void;
     select: (id: string) => void;
     setSheet: (sheet: Sheet) => void;
     setView: (view: ExecutionView) => void;
@@ -28,25 +62,42 @@ export type BuilderState = Draft & {
     updateSelected: (data: Tile["data"]) => void;
     removeSelected: () => void;
     connect: (source: string, target: string, port: string) => boolean;
-    onNodesChange: OnNodesChange<Tile>;
+    onNodesChange: (
+      changes: Parameters<OnNodesChange<Tile>>[0],
+      zoom?: number,
+    ) => void;
+    autoLayout: () => boolean;
+    arrange: (mode: Arrangement) => void;
+    toggleSnapping: () => void;
+    setGuides: (guides: Guide[]) => void;
     onEdgesChange: OnEdgesChange;
     finishEdit: () => void;
     undo: () => void;
     redo: () => void;
     copy: () => void;
     cut: () => void;
-    paste: () => boolean;
-    duplicate: (id: string) => boolean;
+    paste: (at?: Tile["position"]) => boolean;
+    insertOnEdge: (
+      edgeId: string,
+      kind: PlaygroundKind,
+      port: string,
+    ) => boolean;
+    deleteEdge: (edgeId: string) => void;
+    duplicate: (id?: string) => boolean;
   };
 };
 
-export function canInsert(nodes: Tile[], node?: Tile) {
-  return (
-    !!node &&
-    nodes.length < 40 &&
-    (node.data.kind !== "manual" ||
-      !nodes.some((n) => n.data.kind === "manual"))
-  );
+function selection(nodes: Tile[]) {
+  const active = nodes.filter((n) => n.selected);
+  return { nodes, selected: active.length === 1 ? active[0].id : "" };
+}
+
+function selectOne(nodes: Tile[], id: string) {
+  return selection(nodes.map((n) => ({ ...n, selected: n.id === id })));
+}
+
+function clearEdges(edges: Draft["edges"]) {
+  return edges.map((e) => (e.selected ? { ...e, selected: false } : e));
 }
 
 export function createBuilderStore(
@@ -56,11 +107,15 @@ export function createBuilderStore(
   const history = createEditorHistory();
   return createStore<BuilderState>()((set, get) => {
     function edit(
-      patch: Partial<Draft & Pick<BuilderState, "selected" | "sheet">>,
+      patch: Partial<
+        Draft & Pick<BuilderState, "selected" | "sheet" | "guides">
+      >,
       key?: string,
       layoutOnly = false,
     ) {
       const state = get();
+      if (patch.nodes && patch.nodes.length < state.nodes.length)
+        patch.annotations = pruneGroups(state.annotations, patch.nodes);
       set({
         ...patch,
         ...history.record(state, { ...state, ...patch }, layoutOnly, key),
@@ -71,33 +126,43 @@ export function createBuilderStore(
       const next = history.move(get(), direction);
       if (!next) return;
       const { layoutOnly, ...draft } = next;
-      set({ ...draft, matchesCanvas: layoutOnly && get().matchesCanvas });
+      set({
+        ...draft,
+        guides: [],
+        matchesCanvas: layoutOnly && get().matchesCanvas,
+      });
     }
-    function insert(node?: Tile) {
-      const { nodes, actions } = get();
-      if (!node || !canInsert(nodes, node)) return false;
-      actions.addNode(duplicateTile(node, nodes, crypto.randomUUID()));
+    function insert(group?: NodeGroup, at?: Tile["position"]) {
+      const state = get();
+      if (!group?.nodes.length || insertionIssue(state, group)) return false;
+      const copies = duplicateGroup(group, state.nodes, undefined, at);
+      edit({
+        ...selection([
+          ...state.nodes.map((n) => ({ ...n, selected: false })),
+          ...copies.nodes.map((n) => ({ ...n, selected: true })),
+        ]),
+        edges: [...clearEdges(state.edges), ...copies.edges],
+      });
       return true;
     }
     function copy() {
-      const { nodes, selected } = get();
-      const node = nodes.find((n) => n.id === selected);
-      if (node)
-        set({
-          clipboard: structuredClone({
-            id: node.id,
-            type: node.type,
-            position: node.position,
-            data: node.data,
-          }),
-        });
+      const group = selectedGroup(get());
+      if (group.nodes.length) {
+        const { nodes, edges } = cleanDraft({ ...group, name: "" });
+        set({ clipboard: structuredClone({ nodes, edges }) });
+      }
     }
     return {
       ...initial,
-      selected:
+      annotations: initial.annotations ?? [],
+      snapping: true,
+      guides: [],
+      ...selectOne(
+        initial.nodes,
         initial.nodes.find((n) => n.data.kind === "condition")?.id ??
-        initial.nodes[0]?.id ??
-        "",
+          initial.nodes[0]?.id ??
+          "",
+      ),
       sheet: null,
       view,
       dirty: false,
@@ -106,20 +171,151 @@ export function createBuilderStore(
       canRedo: false,
       actions: {
         finishEdit: history.finish,
+        addNote: ({ x, y }) => {
+          const { annotations } = get();
+          if (annotations.length >= 40) return;
+          const note: CanvasAnnotation = {
+            id: crypto.randomUUID(),
+            type: "note",
+            color: "amber",
+            text: "",
+            x,
+            y,
+            ...noteSize,
+          };
+          while (
+            annotations.some(
+              (a) => a.type === "note" && a.x === note.x && a.y === note.y,
+            )
+          ) {
+            note.x += 28;
+            note.y += 28;
+          }
+          edit({ annotations: [...annotations, note] }, undefined, true);
+        },
+        groupSelection: () => {
+          const { nodes, annotations } = get();
+          const nodeIds = nodes.filter((n) => n.selected).map((n) => n.id);
+          if (!canGroup(nodes, annotations)) return;
+          edit(
+            {
+              annotations: [
+                ...annotations,
+                {
+                  type: "group",
+                  id: crypto.randomUUID(),
+                  title: "New group",
+                  color: "sky",
+                  nodeIds,
+                },
+              ],
+            },
+            undefined,
+            true,
+          );
+        },
+        updateAnnotation: (item, key) => {
+          const { annotations } = get();
+          const previous = annotations.find((a) => a.id === item.id);
+          if (!previous || JSON.stringify(previous) === JSON.stringify(item))
+            return;
+          edit(
+            {
+              annotations: annotations.map((a) =>
+                a.id === item.id ? item : a,
+              ),
+            },
+            key,
+            true,
+          );
+        },
+        removeAnnotation: (id) => {
+          const { annotations } = get();
+          if (annotations.some((a) => a.id === id))
+            edit(
+              { annotations: annotations.filter((a) => a.id !== id) },
+              undefined,
+              true,
+            );
+        },
+        selectGroup: (id) => {
+          const { annotations, nodes, edges } = get();
+          const group = annotations.find((a) => a.id === id);
+          if (group?.type !== "group") return;
+          history.finish();
+          set({
+            ...selection(
+              nodes.map((n) => ({
+                ...n,
+                selected: group.nodeIds.includes(n.id),
+              })),
+            ),
+            edges: clearEdges(edges),
+          });
+        },
+        moveGroup: (id, delta) => {
+          const { nodes, annotations } = get();
+          const group = annotations.find((a) => a.id === id);
+          if (group?.type !== "group" || (!delta.x && !delta.y)) return;
+          edit(
+            {
+              nodes: nodes.map((n) =>
+                group.nodeIds.includes(n.id)
+                  ? {
+                      ...n,
+                      position: {
+                        x: n.position.x + delta.x,
+                        y: n.position.y + delta.y,
+                      },
+                    }
+                  : n,
+              ),
+            },
+            `drag:group:${id}`,
+            true,
+          );
+        },
         undo: () => move("undo"),
         redo: () => move("redo"),
         copy,
         cut: () => {
-          if (get().selected) {
+          if (get().nodes.some((n) => n.selected)) {
             copy();
             get().actions.removeSelected();
           }
         },
-        paste: () => insert(get().clipboard),
-        duplicate: (id) => insert(get().nodes.find((n) => n.id === id)),
+        paste: (at) => insert(get().clipboard, at),
+        insertOnEdge: (edgeId, kind, port) => {
+          const id = crypto.randomUUID();
+          const next = splitEdge(get(), edgeId, kind, port, id);
+          if (!next) return false;
+          edit({ ...selectOne(next.nodes, id), edges: clearEdges(next.edges) });
+          return true;
+        },
+        deleteEdge: (edgeId) => {
+          const { edges } = get();
+          const remaining = edges.filter((e) => e.id !== edgeId);
+          if (remaining.length !== edges.length) edit({ edges: remaining });
+        },
+        duplicate: (id) =>
+          insert(
+            id
+              ? { nodes: get().nodes.filter((n) => n.id === id), edges: [] }
+              : selectedGroup(get()),
+          ),
+        selectAll: () => {
+          history.finish();
+          set({
+            ...selection(get().nodes.map((n) => ({ ...n, selected: true }))),
+            edges: clearEdges(get().edges),
+          });
+        },
         select: (selected) => {
           history.finish();
-          set({ selected });
+          set({
+            ...selectOne(get().nodes, selected),
+            ...(selected && { edges: clearEdges(get().edges) }),
+          });
         },
         setSheet: (sheet) => set({ sheet }),
         setView: (view) => set({ view }),
@@ -136,8 +332,11 @@ export function createBuilderStore(
         },
         addNode: (node) => {
           const { nodes } = get();
-          if (canInsert(nodes, node))
-            edit({ nodes: [...nodes, node], selected: node.id });
+          if (!insertionIssue(get(), { nodes: [node], edges: [] }))
+            edit({
+              ...selectOne([...nodes, node], node.id),
+              edges: clearEdges(get().edges),
+            });
         },
         updateSelected: (data) => {
           const { nodes, selected } = get();
@@ -158,16 +357,17 @@ export function createBuilderStore(
           );
         },
         removeSelected: () => {
-          const { nodes, edges, selected } = get();
-          if (!selected) {
+          const { nodes, edges } = get();
+          const ids = new Set(nodes.filter((n) => n.selected).map((n) => n.id));
+          if (!ids.size) {
             if (edges.some((e) => e.selected))
               edit({ edges: edges.filter((e) => !e.selected) });
             return;
           }
           edit({
-            nodes: nodes.filter((n) => n.id !== selected),
-            edges: edges.filter(
-              (e) => e.source !== selected && e.target !== selected,
+            nodes: nodes.filter((n) => !ids.has(n.id)),
+            edges: clearEdges(
+              edges.filter((e) => !ids.has(e.source) && !ids.has(e.target)),
             ),
             selected: "",
             sheet: null,
@@ -186,21 +386,53 @@ export function createBuilderStore(
           edit({ edges: [...edges, wire(source, target, port)] });
           return true;
         },
-        onNodesChange: (changes) => {
+        toggleSnapping: () => set({ snapping: !get().snapping, guides: [] }),
+        setGuides: (guides) => set({ guides }),
+        autoLayout: () => {
           const state = get();
-          const nodes = changes.applyTo(state.nodes);
+          const nodes = layoutWorkflow(state);
+          if (!nodes) return false;
+          if (nodes !== state.nodes)
+            edit({ nodes, guides: [] }, undefined, true);
+          return true;
+        },
+        arrange: (mode) => {
+          const state = get();
+          const nodes = arrangeSelection(state.nodes, mode);
+          if (nodes !== state.nodes)
+            edit({ nodes, guides: [] }, undefined, true);
+        },
+        onNodesChange: (changes, zoom) => {
+          const state = get();
+          let nodes = changes.applyTo(state.nodes);
           if (changes.getByType("remove").length) {
             const ids = new Set(nodes.map((n) => n.id));
             edit({
-              nodes,
+              ...selection(nodes),
               edges: state.edges.filter(
                 (e) => ids.has(e.source) && ids.has(e.target),
               ),
-              selected: ids.has(state.selected) ? state.selected : "",
             });
             return;
           }
           const positions = changes.getByType("position");
+          const drag = positions.filter(
+            (p) => p.position && p.dragging !== undefined,
+          );
+          let guides = state.guides;
+          if (
+            drag.length &&
+            (drag.some((p) => p.dragging) ||
+              state.nodes.some((n) => n.dragging))
+          ) {
+            const snapped = snapDrag(
+              nodes,
+              new Set(drag.map((p) => p.id)),
+              state.snapping ? (zoom ?? 1) : 0,
+            );
+            nodes = snapped.nodes;
+            guides = drag.some((p) => p.dragging) ? snapped.guides : [];
+          }
           if (
             positions.length &&
             nodes.some(
@@ -210,13 +442,13 @@ export function createBuilderStore(
             )
           ) {
             edit(
-              { nodes },
+              { ...selection(nodes), guides },
               positions[0].dragging === undefined
                 ? undefined
-                : `drag:${positions[0].id}`,
+                : "drag:selection",
               true,
             );
-          } else set({ nodes });
+          } else set({ ...selection(nodes), guides });
           if (positions.some((p) => p.dragging === false)) history.finish();
         },
         onEdgesChange: (changes) => {

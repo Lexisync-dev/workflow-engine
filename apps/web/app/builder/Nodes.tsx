@@ -11,8 +11,10 @@ import {
 import { Plus, Search, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import s from "./builder.module.css";
-import type { Tile } from "./graph";
+import { ExpressionField } from "./ExpressionField";
+import type { Draft, Tile } from "./graph";
 import { Glyph } from "./NodeGlyph";
+import { type PaletteDrag, usePaletteDrag } from "./usePaletteDrag";
 import v from "./validation.module.css";
 
 const descriptions = {
@@ -31,13 +33,16 @@ const groups = {
 };
 
 export function Palette({
+  drag,
   add,
   close,
 }: {
+  drag: PaletteDrag;
   add: (kind: PlaygroundKind) => void;
   close: () => void;
 }) {
   const [query, setQuery] = useState("");
+  const { handlers, ghost } = usePaletteDrag(drag, add);
   const matches = Object.values(definitions).filter(({ name, type }) =>
     `${name} ${descriptions[type]}`
       .toLowerCase()
@@ -45,6 +50,7 @@ export function Palette({
   );
   return (
     <section aria-label="Node palette" className={s.side}>
+      {ghost}
       <div className={s.heading}>
         <h2>Nodes</h2>
         <Button
@@ -76,7 +82,8 @@ export function Palette({
                   key={type}
                   type="button"
                   className={s.choice}
-                  onClick={() => add(type)}
+                  {...handlers(type)}
+                  title={`Drag ${name} onto the canvas or click to add`}
                   aria-label={`Add ${name}`}
                 >
                   <Glyph kind={type} />
@@ -94,13 +101,17 @@ export function Palette({
 }
 
 export function Inspector({
+  graph = { nodes: [], edges: [] },
   node,
+  selection,
   issues,
   update,
   remove,
   close,
 }: {
+  graph?: Pick<Draft, "nodes" | "edges">;
   node?: Tile;
+  selection?: { count: number; connections: number; hasTrigger: boolean };
   issues?: string[];
   update: (data: Tile["data"]) => void;
   remove: () => void;
@@ -172,6 +183,18 @@ export function Inspector({
                       </NativeSelectOption>
                     ))}
                   </NativeSelect>
+                ) : key === "value" &&
+                  data.config.valueMode === "expression" &&
+                  node ? (
+                  <ExpressionField
+                    key={node.id}
+                    nodeId={node.id}
+                    graph={graph}
+                    value={props.value}
+                    change={(value) =>
+                      update({ ...data, config: { ...data.config, value } })
+                    }
+                  />
                 ) : multiline ? (
                   <Textarea className="min-h-36 font-mono" {...props} />
                 ) : (
@@ -189,6 +212,18 @@ export function Inspector({
             <Trash2 />
             Delete node
           </Button>
+        </div>
+      ) : selection && selection.count > 1 ? (
+        <div className={s.hint}>
+          <strong>{selection.count} nodes selected</strong>
+          <p>
+            {selection.connections} internal{" "}
+            {selection.connections === 1 ? "connection" : "connections"}
+          </p>
+          <p>Drag to move the group. Select one node to edit its settings.</p>
+          {selection.hasTrigger && (
+            <p>Deselect the manual trigger to duplicate this group.</p>
+          )}
         </div>
       ) : (
         <p className={s.hint}>

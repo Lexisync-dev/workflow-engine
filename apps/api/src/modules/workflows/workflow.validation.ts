@@ -1,6 +1,10 @@
 import { BadRequestException } from "@nestjs/common";
 import type { PlaygroundDraft, PlaygroundGraph } from "@workflow/contracts";
-import { DraftMetadataSchema, graphIssues } from "@workflow/contracts";
+import {
+  CanvasAnnotationsSchema,
+  DraftMetadataSchema,
+  graphIssues,
+} from "@workflow/contracts";
 import {
   checkJson,
   parse,
@@ -38,6 +42,14 @@ export function validateDraft(body: PlaygroundDraft) {
   if (!metadata.success) invalid(metadata.error.issues[0].message);
   validated(() => checkJson(body.name));
   validateGraph(body, true);
+  const annotations = CanvasAnnotationsSchema.optional().safeParse(
+    body.annotations,
+  );
+  if (!annotations.success) invalid("Invalid canvas notes or groups.");
+  const ids = new Set(body.nodes.map((n) => n.id));
+  for (const item of annotations.data ?? [])
+    if (item.type === "group" && item.nodeIds.some((id) => !ids.has(id)))
+      invalid("Groups must reference existing nodes.");
   for (const { label } of body.nodes) validated(() => checkJson(label));
 }
 

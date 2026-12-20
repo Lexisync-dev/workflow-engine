@@ -46,6 +46,7 @@ export class WorkflowsService {
       return {
         ...mapWorkflowVersion(workflow, version),
         ...(await readGraph(manager, version.id)),
+        annotations: version.annotations,
         runId: latest?.id ?? null,
       };
     });
