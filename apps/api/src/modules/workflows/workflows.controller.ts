@@ -10,6 +10,7 @@ import {
 } from "@nestjs/common";
 import { ApiBody } from "@nestjs/swagger";
 import type { SavedPlayground } from "@workflow/contracts";
+import { httpTargets } from "@workflow/orchestrator";
 import { DraftDto, SaveDraftDto } from "./dto/draft.dto";
 import { PublishDto } from "./dto/publish.dto";
 import { WorkflowsService } from "./workflows.service";
@@ -19,6 +20,10 @@ export class WorkflowsController {
   constructor(
     @Inject(WorkflowsService) private readonly service: WorkflowsService,
   ) {}
+  @Get("http-targets")
+  targets() {
+    return { targets: httpTargets() };
+  }
   @Get("workflows")
   list() {
     return this.service.list();

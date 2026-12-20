@@ -10,3 +10,9 @@ export {
   ValidationError,
   validateTriggerInput,
 } from "./core/validation";
+export {
+  hasRequestBody,
+  httpMethods,
+  validCredentialId,
+  validHttpUrl,
+} from "./integrations/http-request";

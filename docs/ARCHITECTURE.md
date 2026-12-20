@@ -61,14 +61,15 @@ Each builder workspace creates its own [Zustand store](../apps/web/app/builder/b
 
 [Validation](../apps/api/src/modules/workflows/workflow.validation.ts) allows draft incompleteness but enforces structural checks. Published graphs and previews need one manual trigger and a connected DAG. Max 40 nodes and 80 edges. Node IDs are 1–64 letters, digits, underscores or hyphens. No inbound edge to manual, no outgoing edge from output, valid source ports only, multiple inbound connections only on merge. Config values are strings and keys are definition-specific. JSON validation rejects nonfinite numbers, invalid characters and nesting beyond 12 levels.
 
-| Kind      | Configuration and output                                                                         |
-| --------- | ------------------------------------------------------------------------------------------------ |
-| manual    | `json` object encoded as a string. Emits `out`.                                                  |
-| set       | `field`, `value`, optional `valueMode`. Shallow add or replace, emits `out`.                     |
-| math      | As above plus `operator` (add, subtract, multiply). Updates a numeric field and emits `out`.     |
-| condition | Same keys with equals, gte or lt. Emits either `yes` or `no`.                                    |
-| merge     | Empty config. Combines active object inputs in deterministic order, later keys win. Emits `out`. |
-| output    | Empty config. Terminal, no outgoing editor ports. Returns the input under `out`.                 |
+| Kind        | Configuration and output                                                                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| httpRequest | Static method, url and credentialId, plus valueMode and value for JSON bodies. Emits status and optional body on out. [Policy and limits](../packages/nodes/readme.md#http-request). |
+| manual      | `json` object encoded as a string. Emits `out`.                                                                                                                                      |
+| set         | `field`, `value`, optional `valueMode`. Shallow add or replace, emits `out`.                                                                                                         |
+| math        | As above plus `operator` (add, subtract, multiply). Updates a numeric field and emits `out`.                                                                                         |
+| condition   | Same keys with equals, gte or lt. Emits either `yes` or `no`.                                                                                                                        |
+| merge       | Empty config. Combines active object inputs in deterministic order, later keys win. Emits `out`.                                                                                     |
+| output      | Empty config. Terminal, no outgoing editor ports. Returns the input under `out`.                                                                                                     |
 
 Absent mode means fixed. Expression mode accepts `{{ $json.items[0].price }}`, `{{ $node['order'].json.total }}` and `{{ $execution.id }}`. A standalone reference preserves type. Surrounding text accepts scalars. References use IDs, never labels. Only completed ancestors with one emitted value are usable. A statically valid ancestor might be skipped. Missing runtime data fails the node. See [limits and examples](../packages/expressions/README.md). Do not reinterpret old templates or enable general-purpose code execution.
 
@@ -96,13 +97,14 @@ Database triggers guard published graph writes. Additional indexes cover incomin
 
 ## HTTP contracts
 
-The local OpenAPI document lists 18 paths and 21 method/path combinations. Nest [workflow](../apps/api/src/modules/workflows/workflows.controller.ts), [execution](../apps/api/src/modules/executions/executions.controller.ts) and [preview](../apps/api/src/modules/executions/playground.controller.ts) controllers define the routes. Use [shared contracts](../packages/contracts/src) with the actual DTO and service validation. IDs in playground route parameters are UUIDs. Success is normally 200 for GET/PUT and 201 for POST except cancel and credential revocation (200).
+The local OpenAPI document lists 19 paths and 22 method/path combinations. Nest [workflow](../apps/api/src/modules/workflows/workflows.controller.ts), [execution](../apps/api/src/modules/executions/executions.controller.ts) and [preview](../apps/api/src/modules/executions/playground.controller.ts) controllers define the routes. Use [shared contracts](../packages/contracts/src) with the actual DTO and service validation. IDs in playground route parameters are UUIDs. Success is normally 200 for GET/PUT and 201 for POST except cancel and credential revocation (200).
 
 | Method and path                                   | Request and success result                                                                                      |
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | GET /health                                       | Public. Returns `{status:"ok"}` or 503 on DB failure.                                                           |
 | GET /api/v1/nodes                                 | Serializable definition list without executable validation functions.                                           |
 | GET /api/v1/nodes/:type                           | One definition by kind or 404.                                                                                  |
+| GET /playground/http-targets                      | Approved combinations of method, URL, credential and response mode.                                             |
 | GET /playground/credentials                       | Workspace metadata and key configuration status. See [credential contracts](../apps/api/README.md#credentials). |
 | POST /playground/credentials                      | Name, kind and write-only secret → metadata.                                                                    |
 | PUT /playground/credentials/:id                   | Revision and replacement secret → metadata.                                                                     |

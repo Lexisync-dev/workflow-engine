@@ -2,12 +2,14 @@ import type { NodeExecutor } from "@workflow/engine";
 import type { PlaygroundKind } from "@workflow/types";
 import { execute as condition } from "./flow-control/condition/execute";
 import { execute as merge } from "./flow-control/merge/execute";
+import { execute as httpRequest } from "./integrations/http-request/execute";
 import { execute as output } from "./outputs/output/execute";
 import { execute as math } from "./transformations/math/execute";
 import { execute as set } from "./transformations/set/execute";
 import { execute as manual } from "./triggers/manual/execute";
 export const handlers: Record<PlaygroundKind, NodeExecutor> = {
   manual,
+  httpRequest,
   set,
   math,
   condition,

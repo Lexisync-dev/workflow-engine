@@ -280,11 +280,12 @@ function Editor({
   const canSave = !savedCurrent && !!name.trim() && validation.canSave;
   const canRun =
     validation.valid && savedCurrent && version.published && !run.active;
+  const requiresRun = nodes.some((node) => node.data.kind === "httpRequest");
   function mayLeave() {
     return !busy && (!dirty || window.confirm("Discard unsaved changes?"));
   }
   async function perform(action: NonNullable<typeof pending>) {
-    if (busy) return;
+    if (busy || (action === "test" && requiresRun)) return;
     if (
       (action === "test" || action === "publish" || action === "run") &&
       !validation.valid
@@ -659,10 +660,13 @@ function Editor({
           <Button
             variant="ghost"
             title={
-              validation.issues[0]?.message ?? "Temporary test without a worker"
+              requiresRun
+                ? "Publish and run to send HTTP requests."
+                : (validation.issues[0]?.message ??
+                  "Temporary test without a worker")
             }
             aria-label="Test workflow"
-            disabled={busy || !validation.valid || run.active}
+            disabled={requiresRun || busy || !validation.valid || run.active}
             onClick={() => perform("test")}
           >
             <FlaskConical />

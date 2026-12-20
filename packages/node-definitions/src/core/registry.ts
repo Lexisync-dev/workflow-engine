@@ -1,6 +1,10 @@
 import type { PlaygroundKind, PlaygroundNode } from "@workflow/types";
 import { conditionDefinition } from "../flow-control/condition";
 import { mergeDefinition } from "../flow-control/merge";
+import {
+  httpRequestDefinition,
+  validateHttpDraft,
+} from "../integrations/http-request";
 import { outputDefinition } from "../outputs/output";
 import { mathDefinition } from "../transformations/math";
 import { setDefinition } from "../transformations/set";
@@ -8,6 +12,7 @@ import { manualDefinition } from "../triggers/manual";
 import { checkJson, invalid, object } from "./validation";
 export const definitions = {
   manual: manualDefinition,
+  httpRequest: httpRequestDefinition,
   set: setDefinition,
   math: mathDefinition,
   condition: conditionDefinition,
@@ -44,6 +49,7 @@ export function validateNode(
   )
     invalid(`Invalid settings for ${kind}.`);
   checkJson(config);
+  if (kind === "httpRequest") validateHttpDraft(config);
   if (draft) return;
   definitions[kind].validate(config);
 }

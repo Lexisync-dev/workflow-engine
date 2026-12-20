@@ -1,5 +1,5 @@
 export type PlaygroundKind =
-  "manual" | "set" | "math" | "condition" | "merge" | "output";
+  "manual" | "set" | "math" | "condition" | "merge" | "output" | "httpRequest";
 
 export interface PlaygroundNode {
   id: string;
@@ -11,3 +11,11 @@ export type WorkflowNode = PlaygroundNode & {
   x: number;
   y: number;
 };
+
+export interface HttpTarget {
+  url: string;
+  method: string;
+  credentialId: string;
+  kind: "bearer" | "apiKey" | null;
+  response: "status" | "json";
+}

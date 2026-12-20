@@ -1,5 +1,9 @@
 import type { PlaygroundKind } from "@workflow/contracts";
-import { definitions, type NodeDefinition } from "@workflow/node-definitions";
+import {
+  definitions,
+  hasRequestBody,
+  type NodeDefinition,
+} from "@workflow/node-definitions";
 import {
   Button,
   Input,
@@ -13,11 +17,13 @@ import { useState } from "react";
 import s from "./builder.module.css";
 import { ExpressionField } from "./ExpressionField";
 import type { Draft, Tile } from "./graph";
+import { HttpSettings } from "./HttpSettings";
 import { Glyph } from "./NodeGlyph";
 import { type PaletteDrag, usePaletteDrag } from "./usePaletteDrag";
 import v from "./validation.module.css";
 
 const descriptions = {
+  httpRequest: "Call an approved API",
   manual: "Start with JSON",
   set: "Set a value",
   math: "Calculate a value",
@@ -27,6 +33,7 @@ const descriptions = {
 };
 const groups = {
   triggers: "Triggers",
+  integrations: "Integrations",
   transformations: "Transformations",
   "flow-control": "Flow control",
   outputs: "Outputs",
@@ -158,7 +165,19 @@ export function Inspector({
             />
           </div>
           <h4>Configuration</h4>
+          {data.kind === "httpRequest" && (
+            <HttpSettings
+              config={data.config}
+              change={(config) => update({ ...data, config })}
+            />
+          )}
           {definition.properties.map(({ key, label, options, multiline }) => {
+            if (
+              data.kind === "httpRequest" &&
+              (!hasRequestBody(data.config.method) ||
+                !["valueMode", "value"].includes(key))
+            )
+              return null;
             const props = {
               id: `setting-${key}`,
               value: data.config[key] ?? "",

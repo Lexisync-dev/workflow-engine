@@ -17,7 +17,8 @@ import { renderResults } from "./render-results";
 test("palette, inspector and execution panel render with the example", () => {
   const { nodes } = example();
   const html = renderToStaticMarkup(createElement(Palette, { drag: {} }));
-  expect(html.match(/aria-label="Add /g)).toHaveLength(6);
+  expect(html.match(/aria-label="Add /g)).toHaveLength(7);
+  expect(html).toContain("Add HTTP Request");
   expect(
     renderToStaticMarkup(createElement(Inspector, { node: nodes[1] })),
   ).toContain("Check total");

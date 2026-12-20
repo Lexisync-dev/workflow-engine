@@ -43,3 +43,7 @@ See [key setup and rotation](../../packages/credentials/README.md). Local access
 | POST /playground/credentials/:id/revoke | `{revision}`           | 200 with revoked metadata         |
 
 [Metadata](../../packages/contracts/src/credentials.ts) contains ID, name, kind, revision, creation and update timestamps and nullable revocation time. Names are trimmed to 1–80 characters. Use `apiKey` or `bearer` and 1–4096 printable non-space ASCII characters for the raw secret. Unknown fields fail validation. Invalid input returns 400. Missing, stale and revoked targets return 409. Creation and replacement without a configured keyring return 503.
+
+## HTTP Request node
+
+`GET /playground/http-targets` returns `{targets}` with the operator-approved method, URL, credential ID, kind and response mode. Read access follows the existing guard. The [node configuration](../../packages/node-definitions/src/integrations/http-request.ts) uses strings for method, url, credentialId, valueMode and value. Drafts may lack a destination. Publishing requires a matching approval and a usable referenced credential. Preview returns 400 for workflows containing external actions. See [HTTP setup](../../packages/nodes/readme.md#http-request).

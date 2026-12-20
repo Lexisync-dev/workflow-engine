@@ -1,9 +1,10 @@
 import type { WorkerLease, WorkflowRunEntity } from "@workflow/database";
 import type { Executors } from "@workflow/engine";
 import { createLogger } from "@workflow/logger";
-import { replayableKinds } from "@workflow/nodes";
+import { executeHttpRequest, replayableKinds } from "@workflow/nodes";
 import type { Repository } from "typeorm";
 import { heartbeat } from "./heartbeat";
+import { leasedHttpRequest } from "./http-request";
 import { WorkflowOrchestrator } from "./orchestrator";
 
 export type Runs = Repository<WorkflowRunEntity>;
@@ -37,7 +38,12 @@ export async function executeLeased(
       });
   }, lease.durationMs / 3);
   try {
-    return await runtime.execute(id, handlers);
+    return await runtime.execute(
+      id,
+      handlers.httpRequest === executeHttpRequest
+        ? { ...handlers, httpRequest: leasedHttpRequest(runs, lease.token) }
+        : handlers,
+    );
   } finally {
     clearInterval(timer);
     await renewing;

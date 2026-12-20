@@ -1,10 +1,14 @@
 # Implementation progress
 
-Last reviewed 2026-12-20 on top of `fb31d88`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-21 on top of `c1c821f`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## HTTP Request · 2026-12-21
+
+The [HTTP Request node](../packages/nodes/readme.md#http-request) supports operator-approved destinations, bound API keys and bearer tokens, fixed and expression JSON bodies, and status or optional JSON output. [Integration coverage](../tests/integration/http-request.test.ts) exercises publication, a real loopback POST via the leased worker processor, removed approval and revocation. No schema change.
 
 ## Workspace credentials · 2026-12-20
 
-The [credentials page](../apps/web/app/credentials/page.tsx) manages API keys and bearer tokens through [metadata-only responses](../apps/api/README.md#credentials). The [vault](../packages/credentials/README.md) provides encrypted storage, revision checks, irreversible revocation, key rotation and a worker resolver. [Integration tests](../tests/integration/credentials.test.ts) exercise the resolver with a synthetic leased node. No registered node consumes credentials yet.
+The [credentials page](../apps/web/app/credentials/page.tsx) manages API keys and bearer tokens through [metadata-only responses](../apps/api/README.md#credentials). The [vault](../packages/credentials/README.md) provides encrypted storage, revision checks, irreversible revocation, key rotation and a worker resolver. [Integration tests](../tests/integration/credentials.test.ts) exercise the resolver with a synthetic leased node. HTTP Request is the first consumer.
 
 ## Drag-and-drop field mapping · 2026-12-20
 
@@ -90,7 +94,7 @@ The builder shows pending, running, succeeded, failed, skipped and cancelled sta
 ## What works today
 
 - **Web.** Root starter page with shared components, a theme switcher, notification preview and production authentication. The builder supports opening saved workflows, revision-checked saves, publishing immutable versions, testing drafts, queuing worker runs, retrying uncertain delivery and viewing the latest result for the loaded version. The history tab pages through worker runs across versions and shows the selected run’s node inputs, outputs, errors and attempt durations. Eligible failures offer a retry from the failed node. History selects the returned run and identifies the parent, restart node and reused outputs. The main toolbar can cancel its tracked worker run even while the canvas is being edited. History can cancel queued and running executions, then refreshes the authoritative status and attempts, including when the worker finishes first. History also starts a full rerun using the selected version’s effective input or a replacement JSON object. The new run links back to its source. The folder menu offers a reusable 17-node [order fulfillment starter](../apps/web/app/builder/order-starter.ts) using all six node types. A dedicated library remains pending.
-- **Lifecycle.** Revision-checked saves, distinct draft and published versions, preview rollback, published worker runs and immediate in-process alternative. Six built-ins cover manual input, object field updates, numeric transforms, branching, merging and output. [Node registry](../packages/nodes/src/registry.ts).
+- **Lifecycle.** Revision-checked saves, distinct draft and published versions, preview rollback, published worker runs and immediate in-process alternative. Seven built-ins cover manual input, object field updates, numeric transforms, branching, merging, HTTP requests and output. [Node registry](../packages/nodes/src/registry.ts).
 - **Execution.** Deterministic input ordering, inactive branches, skip propagation, JSON isolation, per-node attempt records, run status transitions, bounded execution options, duplicate delivery handling, heartbeat and recovery. Graceful worker lifecycle. [Engine guide](../packages/engine/README.md).
 - **Inspection.** API endpoints provide paginated run history, node inputs and outputs, attempt times/errors, retry provenance, reruns, cancellation and delivery retry. The builder Logs tab shares run selection with History and displays scoped API and worker events with a saved timeline fallback. Traces shares the same selection and shows expandable Tempo span timelines. Metrics compares run, queue and execution time and ranks nodes by combined attempt duration. Operators can use Grafana.
 - **Operations.** Local and production access, read-only token support at the API, request validation, sanitized HTTP errors, DB health, local OpenAPI, rootless Podman and Docker Compose, backups, build and test automation. See [verification](PROJECT_CONTEXT.md#verification-matrix).
@@ -109,7 +113,7 @@ The builder shows pending, running, succeeded, failed, skipped and cancelled sta
 - Cancellation closes durable state and discards late outputs. It cannot forcibly stop a non-cooperative handler or reverse an external side effect. Preview rollback only affects database work in its transaction.
 - Older workflows without the playground flag are excluded from the library. Historical prompt nodes have no current built-in executor. There is no public workflow archive/delete endpoint or general import/export UI.
 - A workspace schema exists, but the application has no user sign-up, interactive account sessions, enforced member roles or per-tenant telemetry authorization. Production access still shares one workspace. Browser drafts can survive page reloads and sign-in changes.
-- No arbitrary outbound HTTP action, webhook/cron trigger, AI provider, durable wait/resume or cyclic graph execution is registered. Published versions do not pin executor implementation versions.
+- No webhook/cron trigger, AI provider, durable wait/resume or cyclic graph execution is registered. Published versions do not pin executor implementation versions.
 - Telemetry is asynchronous, filtered, bounded and expiring. Empty logs or traces can reflect retention or collection timing. Distinguish missing data from store errors. Durable history comes from PostgreSQL.
 
 ## Verification evidence

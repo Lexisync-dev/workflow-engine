@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import type { PlaygroundGraph, PlaygroundResult } from "@workflow/contracts";
 import {
   LOCAL_WORKSPACE_ID,
@@ -20,6 +20,10 @@ export class WorkflowPreviewService {
 
   async run(body: PlaygroundGraph): Promise<PlaygroundResult> {
     validateGraph(body);
+    if (body.nodes.some((node) => !Object.hasOwn(previewHandlers, node.kind)))
+      throw new BadRequestException(
+        "External actions require a published workflow run.",
+      );
     // Only local, side-effect-free handlers may run in this rollback-only preview.
     const runner = this.dataSource.createQueryRunner();
     try {
