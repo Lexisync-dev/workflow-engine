@@ -1,6 +1,6 @@
 # @workflow/items
 
-Browser-safe collection operations shared by the builder and node executors. The package uses shared JSON types and the date parser from `@workflow/conditions`. Import the public entry point. [Collection validation](src/collection.ts), [Split Out](src/split-out.ts), [Filter](src/filter.ts), [Sort](src/sort.ts), [Limit](src/limit.ts), [Remove Duplicates](src/remove-duplicates.ts), [Aggregate](src/aggregate.ts), [Loop Over Items](src/loop.ts) and [Append Collections](src/append.ts) share [item types](src/types.ts).
+Browser-safe collection operations shared by the builder and node executors. The package uses shared JSON types and the date parser from `@workflow/conditions`. Import the public entry point. [Collection validation](src/collection.ts), [Split Out](src/split-out.ts), [Filter](src/filter.ts), [Sort](src/sort.ts), [Limit](src/limit.ts), [Remove Duplicates](src/remove-duplicates.ts), [Aggregate](src/aggregate.ts), [Loop Over Items](src/loop.ts), [Append Collections](src/append.ts) and [Join](src/join.ts) share [item types](src/types.ts).
 
 ## Try Split Out
 
@@ -161,3 +161,7 @@ Kind `aggregate` v1 stores two strings. `groupBy` is an optional item field path
 - The scheduler waits for all connected branches to resolve. Only active inputs contribute. Empty collections count as active. With no active inputs the scheduler skips the node. Each active input must be a valid collection.
 - Rows keep their order within each branch. The single `out` collection keeps duplicates and assigns new consecutive indexes. The combined result must fit 1,000 items and 256 KiB. Invalid inputs or oversized output fail the entire node.
 - Sample preview computes supported local collection branches. For routing or external data select a test or run to see its original output. Run detail includes `appendCounts.collections` and `appendCounts.items` for successful attempts.
+
+## Try Join
+
+Follow the [customers and orders walkthrough](../../docs/JOIN.md#try-it). The browser-safe `planJoin(left, right, options)` returns match counts and an `output()` function. History can report pairs and unmatched rows without rebuilding the output collection. Callers must use validated collections. The node definition compiles the field selectors and resolves the two named input values.

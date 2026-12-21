@@ -10,6 +10,7 @@ import {
   IsString,
   Matches,
   MaxLength,
+  ValidateIf,
   ValidateNested,
 } from "class-validator";
 
@@ -26,6 +27,11 @@ class EdgeDto {
   @ApiProperty({ type: String }) @IsString() @MaxLength(64) source!: string;
   @ApiProperty({ type: String }) @IsString() @MaxLength(64) target!: string;
   @ApiProperty({ type: String }) @IsString() @MaxLength(64) sourcePort!: string;
+  @ApiProperty({ type: String, required: false })
+  @ValidateIf((_, v) => v !== undefined)
+  @IsString()
+  @MaxLength(64)
+  targetPort?: string;
 }
 export class EdgesDto {
   @ApiProperty({ type: [EdgeDto] })

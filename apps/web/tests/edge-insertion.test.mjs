@@ -58,6 +58,13 @@ test("every insert choice works on an existing merge and keeps its other inputs 
     const next = splitEdge(draft, edge.id, kind, port, "new");
     expect(next.edges[index + 1]).toEqual(wire("new", merge.id, port));
     expect(next.edges.slice(index + 2)).toEqual(draft.edges.slice(index + 1));
+    if (kind === "join") {
+      expect(next.edges[index].targetHandle).toBe("left");
+      const pending = validateCanvas(next.nodes, next.edges);
+      expect(pending.canSave).toBe(true);
+      expect(pending.byNode.get("new")).toEqual(["Connect the Right input."]);
+      next.edges.push(wire(edge.source, "new", edge.sourceHandle, "right"));
+    }
     if (kind === "httpRequest") {
       const pending = validateCanvas(next.nodes, next.edges);
       expect(pending.canSave).toBe(true);

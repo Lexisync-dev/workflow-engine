@@ -36,6 +36,7 @@ export async function readGraph(
         source: n.nodeKey,
         target: e.targetKey,
         sourcePort: e.sourcePort,
+        ...(e.targetPort === "in" ? {} : { targetPort: e.targetPort }),
       })),
     ),
   };
@@ -62,12 +63,12 @@ export async function writeGraph(
   if (graph.edges.length)
     await m.insert(
       WorkflowEdgeEntity,
-      graph.edges.map(({ source, target, sourcePort }) => ({
+      graph.edges.map(({ source, target, sourcePort, targetPort }) => ({
         versionId,
         sourceKey: source,
         targetKey: target,
         sourcePort,
-        targetPort: "in",
+        targetPort: targetPort ?? "in",
       })),
     );
 }

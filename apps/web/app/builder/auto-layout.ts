@@ -92,10 +92,13 @@ export function layoutWorkflow({ nodes, edges }: NodeGroup): Tile[] | null {
   const orderByNode = new Map(
     nodes.map((n) => [n.id, ports(n.data.kind, n.data.config)]),
   );
-  const wires = edges.map(({ source, target, sourceHandle }) => ({
+  const wires = edges.map(({ source, target, sourceHandle, targetHandle }) => ({
     source,
     target,
     sourcePort: sourceHandle ?? "out",
+    ...(targetHandle && targetHandle !== "in"
+      ? { targetPort: targetHandle }
+      : {}),
   }));
   let graph: DirectedGraph;
   let layers: string[][];

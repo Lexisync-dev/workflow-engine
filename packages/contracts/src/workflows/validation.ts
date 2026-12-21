@@ -1,5 +1,6 @@
 import { DirectedGraph, GraphError } from "@workflow/graph";
 import {
+  inputPorts,
   isExpression,
   isTrigger,
   ports,
@@ -24,36 +25,41 @@ function invalidWire(
   to: PlaygroundNode | undefined,
   port: string,
   edges: PlaygroundEdge[],
+  targetPort = "in",
 ) {
   if (!from || !to) return "Connect two existing nodes.";
   if (from.id === to.id) return "A node cannot connect to itself.";
   if (isTrigger(to.kind)) return "A trigger cannot receive input.";
+  const input = inputPorts(to.kind).find((p) => p.id === targetPort);
+  if (!input) return "Choose an available input port.";
   if (from.kind === "output") return "An output node cannot send data.";
   if (!ports(from.kind, from.config).includes(port))
     return "Choose an available output port.";
   if (
     edges.some(
       (e) =>
-        e.source === from.id && e.target === to.id && e.sourcePort === port,
+        e.source === from.id &&
+        e.target === to.id &&
+        e.sourcePort === port &&
+        (e.targetPort ?? "in") === targetPort,
     )
   )
     return "This connection already exists.";
   if (
-    to.kind !== "merge" &&
-    to.kind !== "append" &&
-    edges.some((e) => e.target === to.id)
+    !input.multiple &&
+    edges.some(
+      (e) => e.target === to.id && (e.targetPort ?? "in") === targetPort,
+    )
   )
-    return "Use Merge for objects or Append Collections for collections.";
+    return input.id === "in"
+      ? "Use Merge for objects or Append Collections for collections."
+      : `${input.label} already has a connection.`;
 }
 
 function buildDag(graph: PlaygroundGraph) {
   return new DirectedGraph(
     graph.nodes.map((n) => n.id),
-    graph.edges.map(({ source, target, sourcePort }) => ({
-      source,
-      target,
-      sourcePort,
-    })),
+    graph.edges.map((e) => ({ ...e, targetPort: e.targetPort ?? "in" })),
   );
 }
 
@@ -66,6 +72,7 @@ export function connectionIssue(graph: PlaygroundGraph, edge: PlaygroundEdge) {
     to,
     sourcePort,
     graph.edges,
+    edge.targetPort,
   );
   if (problem) return problem;
   if (graph.edges.length >= 80)
@@ -115,6 +122,7 @@ export function graphIssues(
       to,
       edge?.sourcePort,
       edges,
+      edge?.targetPort,
     );
     if (!message) edges.push(edge);
     if (message)
@@ -145,12 +153,21 @@ export function graphIssues(
       blocksSave: false,
     });
   for (const node of nodes.values()) {
-    if (!isTrigger(node.kind) && !edges.some((edge) => edge.target === node.id))
-      issues.push({
-        nodeId: node.id,
-        message: "Connect this node to the trigger or an upstream node.",
-        blocksSave: false,
-      });
+    for (const input of inputPorts(node.kind))
+      if (
+        !edges.some(
+          (edge) =>
+            edge.target === node.id && (edge.targetPort ?? "in") === input.id,
+        )
+      )
+        issues.push({
+          nodeId: node.id,
+          message:
+            input.id !== "in"
+              ? `Connect the ${input.label} input.`
+              : "Connect this node to the trigger or an upstream node.",
+          blocksSave: false,
+        });
     try {
       validateNode(node, false);
       if (node.config.valueMode === "expression")

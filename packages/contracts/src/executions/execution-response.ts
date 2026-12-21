@@ -41,6 +41,7 @@ export interface NodeHistory {
   label: string;
   kind: PlaygroundKind;
   itemCounts?: { matched: number; excluded: number };
+  joinCounts?: { pairs: number; unmatchedLeft: number; unmatchedRight: number };
   appendCounts?: { collections: number; items: number };
   summaryCounts?: { input: number; output: number };
   loopProgress?: {
@@ -50,7 +51,12 @@ export interface NodeHistory {
     items: number;
   };
   matchedPorts?: { id: string; label: string }[];
-  inputs: { source: string | null; sourcePort: string; value: Json }[];
+  inputs: {
+    source: string | null;
+    sourcePort: string;
+    targetPort?: string;
+    value: Json;
+  }[];
   attempts: {
     attempt: number;
     status: AttemptStatus;

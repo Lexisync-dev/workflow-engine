@@ -4,6 +4,7 @@ export const mergeDefinition = {
   category: "flow-control",
   properties: [],
   version: 1,
+  inputs: [{ id: "in", label: "Input", multiple: true }],
   ports: ["out"],
   name: "Merge",
   color: "#b13e89",

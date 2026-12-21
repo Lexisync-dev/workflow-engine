@@ -22,6 +22,7 @@ export const CreateWorkflowSchema = z.strictObject({
         source: z.string(),
         target: z.string(),
         sourcePort: z.string(),
+        targetPort: z.string().max(64).optional(),
       }),
     )
     .max(80),

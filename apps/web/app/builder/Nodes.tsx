@@ -23,6 +23,7 @@ import { ExpressionField } from "./ExpressionField";
 import { FilterRules } from "./FilterRules";
 import type { Draft, Tile } from "./graph";
 import { HttpSettings } from "./HttpSettings";
+import { JoinSettings } from "./JoinSettings";
 import { LimitPreview } from "./LimitPreview";
 import { LoopSettings } from "./LoopSettings";
 import { Glyph } from "./NodeGlyph";
@@ -51,6 +52,7 @@ const descriptions = {
     "Group items and calculate count, sum, average, minimum and maximum",
   condition: "Split by rule",
   switch: "Route by ordered rules",
+  join: "Match rows by fields from two collections",
   append: "Stack collection rows from multiple branches",
   merge: "Combine object fields from branches",
   output: "Return data",
@@ -243,6 +245,15 @@ export function Inspector({
             />
           )}
           {definition.properties.map(({ key, label, options, multiline }) => {
+            if (data.kind === "join" && node)
+              return key === "mode" ? (
+                <JoinSettings
+                  key={node.id}
+                  graph={graph}
+                  node={node}
+                  change={(config) => update({ ...data, config })}
+                />
+              ) : null;
             if (data.kind === "schedule") return null;
             if (data.kind === "loopOverItems" && key === "steps" && node)
               return (

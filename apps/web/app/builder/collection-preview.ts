@@ -20,6 +20,8 @@ import {
   compileFilter,
   compileSort,
   duplicateOptions,
+  inputPorts,
+  joinPlan,
   limitOptions,
   loopOptions,
   object,
@@ -44,7 +46,34 @@ export function appendBranches({ node, graph }: PreviewProps) {
 }
 
 // Evaluate only local collection nodes. Memoize shared parents when branches converge.
-function sampleOutput({ node, graph }: PreviewProps, data: Source) {
+function namedCollections(
+  { node, graph }: PreviewProps,
+  evaluate: (node: Tile) => ItemCollection,
+) {
+  return inputPorts(node.data.kind).map(({ id: port, label }) => {
+    const edge = graph.edges.find(
+      (e) => e.target === node.id && e.targetHandle === port,
+    );
+    const parent = graph.nodes.find((n) => n.id === edge?.source);
+    if (!parent) throw new ItemError(`Connect the ${label} input.`);
+    return { port, value: evaluate(parent) };
+  });
+}
+export function joinPreviewInputs(props: PreviewProps, data: Source) {
+  if (data.snapshot) {
+    const inputs = data.snapshot.namedInputs?.get(props.node.id);
+    if (!inputs?.length) throw new ItemError("No recorded inputs for Join.");
+    return inputs.map(({ port, value }) => ({
+      port,
+      value: readCollection(value),
+    }));
+  }
+  return namedCollections(props, sampleEvaluator(props, data));
+}
+function sampleOutput(props: PreviewProps, data: Source) {
+  return sampleEvaluator(props, data)(props.node);
+}
+function sampleEvaluator({ node, graph }: PreviewProps, data: Source) {
   const context = previewContext(node.id, data.source, data.override);
   const input = context.json;
   const seen = new Set<string>();
@@ -62,6 +91,11 @@ function sampleOutput({ node, graph }: PreviewProps, data: Source) {
   }
   function compute(current: Tile): ItemCollection {
     const { data } = current;
+    if (data.kind === "join")
+      return joinPlan(
+        data.config,
+        namedCollections({ node: current, graph }, evaluate),
+      ).output();
     if (data.kind === "append") {
       const branches = appendBranches({ node: current, graph });
       return appendItems(
@@ -105,7 +139,7 @@ function sampleOutput({ node, graph }: PreviewProps, data: Source) {
         throw new ItemError("Use Test or History to preview this branch.");
     }
   }
-  return evaluate(node);
+  return evaluate;
 }
 
 export function appendPreview(props: PreviewProps, data: Source) {

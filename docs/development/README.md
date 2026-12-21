@@ -19,7 +19,7 @@ Open the [starter](http://localhost:3000/) for the component preview. Use the [A
 ## Adding a node
 
 1. Add the kind to [the domain model](../../packages/types/src/workflow/node.ts). Create a definition in the appropriate category under [node-definitions](../../packages/node-definitions/src). Include its version, ports, default strings, form properties and validation. Register it in [the definition registry](../../packages/node-definitions/src/core/registry.ts).
-2. For [dynamic ports](../../packages/node-definitions/readme.md#output-ports), use stable IDs and test reordering, deletion and undo. Verify serializable metadata at `GET /api/v1/nodes` and `GET /api/v1/nodes/<type>`.
+2. For [named inputs](../../packages/node-definitions/readme.md#input-ports), declare stable IDs and test the inactive branch case. For [dynamic ports](../../packages/node-definitions/readme.md#output-ports), use stable IDs and test reordering, deletion and undo. Verify serializable metadata at `GET /api/v1/nodes` and `GET /api/v1/nodes/<type>`.
 3. Implement the executor under [nodes](../../packages/nodes/src) and register it in [the handler registry](../../packages/nodes/src/registry.ts). Review preview, retry and recovery separately. A rolled-back database transaction cannot undo an external side effect.
 4. Test default settings, validation, routing and repeated execution. Definition versions are metadata today. Before changing published behavior, add persisted version selection and a compatible executor.
 

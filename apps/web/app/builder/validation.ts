@@ -45,5 +45,6 @@ export function handleIssue(
     source: output.nodeId,
     target: input.nodeId,
     sourcePort: output.id ?? "out",
+    targetPort: input.id ?? "in",
   });
 }

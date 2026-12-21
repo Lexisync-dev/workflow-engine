@@ -13,10 +13,13 @@ function upstreamNodes(
   try {
     const graph = new DirectedGraph(
       [...labels.keys()],
-      edges.map(({ source, target, sourceHandle }) => ({
+      edges.map(({ source, target, sourceHandle, targetHandle }) => ({
         source,
         target,
         sourcePort: sourceHandle ?? "out",
+        ...(targetHandle && targetHandle !== "in"
+          ? { targetPort: targetHandle }
+          : {}),
       })),
     );
     return graph

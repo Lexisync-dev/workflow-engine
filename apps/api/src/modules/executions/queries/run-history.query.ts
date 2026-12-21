@@ -15,7 +15,12 @@ import {
   WorkflowRunEntity,
 } from "@workflow/database";
 import { DirectedGraph } from "@workflow/graph";
-import { isTrigger, object, outputPorts } from "@workflow/node-definitions";
+import {
+  isTrigger,
+  joinPlan,
+  object,
+  outputPorts,
+} from "@workflow/node-definitions";
 import type { EntityManager } from "typeorm";
 
 import { resolveTriggerInput } from "../../workflows/workflow.validation";
@@ -149,6 +154,7 @@ export async function inspectRun(
         values.push({
           source: nodeId,
           sourcePort: edge.sourcePort,
+          ...(edge.targetPort ? { targetPort: edge.targetPort } : {}),
           value: output[edge.sourcePort],
         });
         incoming.set(edge.target, values);
@@ -177,6 +183,17 @@ export async function inspectRun(
       reusedFrom: history.find((a) => a.runId !== runId)?.runId ?? null,
       label: node.label,
       kind: node.kind,
+      ...(node.kind === "join" && output
+        ? {
+            joinCounts: joinPlan(
+              node.config,
+              inputs.map((i) => ({
+                port: i.targetPort ?? "in",
+                value: i.value,
+              })),
+            ).counts,
+          }
+        : {}),
       ...(loopSize !== undefined
         ? {
             loopProgress: {

@@ -1,6 +1,7 @@
 import { connectionIssue } from "@workflow/contracts";
 import {
   definitions,
+  inputPorts,
   isTrigger,
   outputPorts,
   portPosition,
@@ -72,7 +73,7 @@ export function NodeCaption({ data }: { data: Tile["data"] }) {
           {config.value || "Choose array"}
         </small>
       )}
-      {(kind === "merge" || kind === "append") && <InputCount />}
+      {inputPorts(kind).some((p) => p.multiple) && <InputCount />}
     </div>
   );
 }
@@ -101,8 +102,9 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
   const status = useContext(StatusContext).get(id);
   const { kind, label } = data;
   const definition = definitions[kind];
+  const inputs = inputPorts(kind);
   const outputs = outputPorts(kind, data.config);
-  const handles = outputs.map((port) => port.id).join(",");
+  const handles = [...inputs, ...outputs].map((port) => port.id).join(",");
   const refresh = useUpdateNodeInternals();
   useEffect(() => {
     if (handles) refresh(id);
@@ -122,12 +124,13 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
       data-invalid={!!issues}
       data-status={status}
       data-kind={kind}
+      data-named-inputs={inputs.length > 1}
       data-active={selected}
       data-overview={overview}
       style={
         {
           "--ink": definition.color,
-          height: portHeight(outputs.length),
+          height: portHeight(Math.max(inputs.length, outputs.length)),
         } as CSSProperties
       }
     >
@@ -136,14 +139,21 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
         label={label.trim() || definition.name}
         manual={isTrigger(kind)}
       />
-      {!isTrigger(kind) && (
+      {inputs.map(({ id: port, label: portLabel }, i) => (
         <Handle
+          key={`input-${port}`}
           type="target"
           position={Position.Left}
-          id="in"
-          aria-label={`${label} input`}
-        />
-      )}
+          id={port}
+          title={portLabel}
+          aria-label={`${label} ${port === "in" ? "input" : `${portLabel} input`}`}
+          style={{ top: `${portPosition(i, inputs.length) * 100}%` }}
+        >
+          {inputs.length > 1 && (
+            <span className={n.portLabel}>{portLabel}</span>
+          )}
+        </Handle>
+      ))}
       {issues && (
         <span className={n.invalid}>
           <TriangleAlert size={14} />
@@ -286,11 +296,19 @@ export function Canvas({
           <StatusContext.Provider value={states}>
             <ReactFlow<Tile>
               {...props}
-              isValidConnection={({ source, target, sourceHandle }) => {
+              isValidConnection={({
+                source,
+                target,
+                sourceHandle,
+                targetHandle,
+              }) => {
                 const message = connectionIssue(validation.graph, {
                   source,
                   target,
                   sourcePort: sourceHandle ?? "out",
+                  ...(targetHandle && targetHandle !== "in"
+                    ? { targetPort: targetHandle }
+                    : {}),
                 });
                 clickProblem.current = message;
                 return !message;

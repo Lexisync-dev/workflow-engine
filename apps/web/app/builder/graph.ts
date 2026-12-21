@@ -7,6 +7,7 @@ import type {
 import { CanvasAnnotationsSchema, pruneGroups } from "@workflow/contracts";
 import {
   definitions,
+  inputPorts,
   isTrigger,
   ports,
   validateNode,
@@ -45,13 +46,14 @@ export function wire(
   source: string,
   target: string,
   sourceHandle = "out",
+  targetHandle = "in",
 ): Edge {
   return {
-    id: `${source}:${sourceHandle}:${target}`,
+    id: `${source}:${sourceHandle}:${target}${targetHandle === "in" ? "" : `:${targetHandle}`}`,
     source,
     target,
     sourceHandle,
-    targetHandle: "in",
+    targetHandle,
   };
 }
 
@@ -81,10 +83,13 @@ export function serialize({ nodes, edges }: Draft): PlaygroundGraph {
       kind: data.kind,
       config: data.config,
     })),
-    edges: edges.map(({ source, target, sourceHandle }) => ({
+    edges: edges.map(({ source, target, sourceHandle, targetHandle }) => ({
       source,
       target,
       sourcePort: sourceHandle ?? "out",
+      ...(targetHandle && targetHandle !== "in"
+        ? { targetPort: targetHandle }
+        : {}),
     })),
   };
 }
@@ -100,7 +105,9 @@ export function cleanDraft({ name, nodes, edges, annotations }: Draft): Draft {
       position,
       data,
     })),
-    edges: edges.map((e) => wire(e.source, e.target, e.sourceHandle ?? "out")),
+    edges: edges.map((e) =>
+      wire(e.source, e.target, e.sourceHandle ?? "out", e.targetHandle ?? "in"),
+    ),
   };
 }
 export function restore(text: string): Draft {
@@ -128,10 +135,14 @@ export function restore(text: string): Draft {
     ids.add(id);
   }
   for (const edge of draft.edges) {
+    const target = draft.nodes.find((n) => n.id === edge.target);
     const source = draft.nodes.find((n) => n.id === edge.source);
     if (
       !source ||
-      !ids.has(edge.target) ||
+      !target ||
+      !inputPorts(target.data.kind).some(
+        (p) => p.id === (edge.targetHandle ?? "in"),
+      ) ||
       !ports(source.data.kind, source.data.config).includes(
         edge.sourceHandle ?? "out",
       )
@@ -171,8 +182,8 @@ export function fromDraft(draft: PlaygroundDraft): Draft {
       position: { x, y },
       data: { kind, label, config },
     })),
-    edges: draft.edges.map(({ source, target, sourcePort }) =>
-      wire(source, target, sourcePort),
+    edges: draft.edges.map(({ source, target, sourcePort, targetPort }) =>
+      wire(source, target, sourcePort, targetPort),
     ),
   };
 }
@@ -250,7 +261,12 @@ export function duplicateGroup(
     return copy;
   });
   const edges = group.edges.map((e) =>
-    wire(copiedId(e.source), copiedId(e.target), e.sourceHandle ?? "out"),
+    wire(
+      copiedId(e.source),
+      copiedId(e.target),
+      e.sourceHandle ?? "out",
+      e.targetHandle ?? "in",
+    ),
   );
   return { nodes, edges };
 }

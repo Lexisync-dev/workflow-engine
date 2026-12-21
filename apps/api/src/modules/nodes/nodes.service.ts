@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import {
   definitions,
+  inputPorts,
   type NodeDefinition,
   outputPorts,
 } from "@workflow/node-definitions";
@@ -8,10 +9,11 @@ import {
 export class NodesService {
   list() {
     return Object.values(definitions).map(
-      ({ validate: _, resolvePorts, ...metadata }: NodeDefinition) =>
-        resolvePorts
-          ? { ...metadata, outputPorts: outputPorts(metadata.type) }
-          : metadata,
+      ({ validate: _, resolvePorts, ...metadata }: NodeDefinition) => ({
+        ...metadata,
+        inputs: inputPorts(metadata.type),
+        ...(resolvePorts ? { outputPorts: outputPorts(metadata.type) } : {}),
+      }),
     );
   }
   get(type: string) {

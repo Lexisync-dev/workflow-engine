@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-21.** Sort (`3a6f6b9`), Limit (`2878e4f`) and Remove Duplicates (`05db11d`) are on `workflow-sort-node`. Aggregate is committed at `ba6f402`. Loop Over Items is committed at `fe151d7`. Append Collections follows in the commit containing this snapshot. Leave the unrelated change in `future.md` untouched. The running Podman stack remains on Filter.
+**Snapshot taken 2026-12-21.** Branch `workflow-join-node` starts from `cc66ff1` on main. That merge includes the six collection nodes through Append Collections (`fdfdb5d`). This commit adds named input ports and Join. Leave the unrelated change in `future.md` untouched. Local Podman still runs `cc66ff1`.
 
 ## Resume in five minutes
 
@@ -18,9 +18,11 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
+[Join](JOIN.md) adds reusable [named inputs](../packages/node-definitions/readme.md#input-ports), a [hash join](../packages/items/src/join.ts), [inspector](../apps/web/app/builder/JoinSettings.tsx), [executor](../packages/nodes/src/flow-control/join/execute.ts) and History counts. Existing edges default to `in`. No new migration. Each side supports one scalar match key.
+
 [Append Collections](../packages/items/README.md#try-append-collections) combines active branches in source ID order and reindexes their rows. The [inspector](../apps/web/app/builder/AppendPreview.tsx) supports ascending and descending order, local previews and recorded output. History reports active collections and output items. No additional migration.
 
-[Loop Over Items](LOOP_OVER_ITEMS.md) processes ordered inline steps and emits one collection. The [journal](../packages/orchestrator/src/loop-journal.ts) stores completed batches under the run lease. The [migration](../packages/database/src/migrations/1797540000000-loop-batches.ts) has only run on isolated test databases. Arbitrary subgraphs and per-item HTTP calls remain out of scope.
+[Loop Over Items](LOOP_OVER_ITEMS.md) processes ordered inline steps and emits one collection. The [journal](../packages/orchestrator/src/loop-journal.ts) stores completed batches under the run lease. The [migration](../packages/database/src/migrations/1797540000000-loop-batches.ts) was verified on the local Podman database after updating main. Arbitrary subgraphs and per-item HTTP calls remain out of scope.
 
 [Aggregate](../packages/items/README.md#try-aggregate) adds grouped and overall [summary calculations](../packages/items/src/aggregate.ts), a [metric editor](../apps/web/app/builder/AggregateSettings.tsx) and input and output counts in History. No migration or new service.
 
@@ -86,13 +88,13 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-On `fe151d7` plus the working tree, all 37 Turbo test tasks passed uncached with isolated PostgreSQL fixtures and disposable Redis, including 150 web, 24 node, 20 items and 51 integration tests. The [Append test](../tests/integration/append.test.ts) covered preview, publish, leased execution, an inactive branch and History. All 23 typecheck tasks (16 cached), 24 build tasks (21 cached) and workspace boundaries passed. Repository lint flags an existing import ordering issue in the ignored local webhook sender.
+On `cc66ff1` plus the working tree, all 37 Turbo test tasks passed uncached with isolated PostgreSQL fixtures and disposable Redis, including 154 web, 26 node, 24 items and 52 integration tests. The [Join test](../tests/integration/join.test.ts) covered draft validation, persistence, publication, leased execution, self-join and History. After updating the catalog, all 7 API tests, 23 typecheck tasks (12 cached), 24 build tasks (21 cached) and workspace boundaries passed. Repository lint flags an existing import ordering issue in the ignored local webhook sender.
 
-A temporary Chrome and Next.js session verified a synthetic four-row draft. Switching to descending branch order changed the first value from 1 to 3 and undo restored 1. The deployed Podman worker was not used for this test.
+Temporary Chrome and Next.js sessions verified dragging both wires in reverse order, previewing inner and full outer joins, nested output, output-limit errors, undo, saving a browser copy and reloading. The deployed Podman worker was not used for Join.
 
 ## First next action
 
-When requested, rebuild Podman, verify the API applied the loop migration and run the [Append walkthrough](../packages/items/README.md#try-append-collections) with a live worker. Connect [Loop Over Items](LOOP_OVER_ITEMS.md#try-it) after Append to test the combined output.
+When requested, rebuild the API, worker and web together and run the [Join walkthrough](JOIN.md#try-it) with a live worker. Verify one match and one unmatched row on each side. The local HTTP demo shares the worker network and may need recreation before replacing the worker.
 
 ## Refresh this file at the next stopping point
 

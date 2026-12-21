@@ -13,6 +13,7 @@ export {
   readCollection,
 } from "./collection";
 export { filterItems } from "./filter";
+export { type JoinOptions, joinCollisions, joinModes, planJoin } from "./join";
 export { type LimitOptions, limitItems } from "./limit";
 export {
   type LoopBatch,

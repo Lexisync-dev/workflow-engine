@@ -2,6 +2,7 @@ import type { NodeExecutor } from "@workflow/engine";
 import type { PlaygroundKind } from "@workflow/types";
 import { execute as append } from "./flow-control/append/execute";
 import { execute as condition } from "./flow-control/condition/execute";
+import { execute as join } from "./flow-control/join/execute";
 import { execute as loopOverItems } from "./flow-control/loop-over-items/execute";
 import { execute as merge } from "./flow-control/merge/execute";
 import { execute as routeSwitch } from "./flow-control/switch/execute";
@@ -33,6 +34,7 @@ export const handlers: Record<PlaygroundKind, NodeExecutor> = {
   loopOverItems,
   condition,
   switch: routeSwitch,
+  join,
   append,
   merge,
   output,
@@ -52,6 +54,7 @@ export const previewHandlers = {
   loopOverItems,
   condition,
   switch: routeSwitch,
+  join,
   append,
   merge,
   output,
@@ -71,6 +74,7 @@ export const retryableKinds: ReadonlySet<string> = new Set([
   "loopOverItems",
   "condition",
   "switch",
+  "join",
   "append",
   "merge",
   "output",
@@ -91,6 +95,7 @@ export const replayableKinds: readonly PlaygroundKind[] = [
   "set",
   "condition",
   "switch",
+  "join",
   "append",
   "merge",
   "output",

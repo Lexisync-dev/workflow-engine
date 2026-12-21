@@ -443,3 +443,13 @@
   background: var(--primary);
   color: var(--primary-foreground);
 }
+
+.tile[data-named-inputs="true"] {
+  padding-left: 48px;
+  gap: 7px;
+}
+.tile[data-named-inputs="true"] :global(.react-flow__handle-left) .portLabel {
+  left: 15px;
+  right: auto;
+  color: var(--foreground);
+}
