@@ -4,6 +4,7 @@ import type {
   PlaygroundNode,
 } from "@workflow/types";
 import { conditionDefinition } from "../flow-control/condition";
+import { loopDefinition, loopSteps } from "../flow-control/loop-over-items";
 import { mergeDefinition } from "../flow-control/merge";
 import { switchDefinition } from "../flow-control/switch";
 import {
@@ -37,6 +38,7 @@ export const definitions = {
   limit: limitDefinition,
   removeDuplicates: removeDuplicatesDefinition,
   aggregate: aggregateDefinition,
+  loopOverItems: loopDefinition,
   condition: conditionDefinition,
   switch: switchDefinition,
   merge: mergeDefinition,
@@ -91,6 +93,7 @@ export function validateNode(
     if (kind === "filter") filterRules(config.rules);
     if (kind === "sort") sortRules(config.rules);
     if (kind === "aggregate") metricRules(config.metrics);
+    if (kind === "loopOverItems") loopSteps(config.steps);
     outputPorts(kind, config);
     return;
   }

@@ -10,6 +10,7 @@ export type PlaygroundKind =
   | "limit"
   | "removeDuplicates"
   | "aggregate"
+  | "loopOverItems"
   | "condition"
   | "switch"
   | "merge"

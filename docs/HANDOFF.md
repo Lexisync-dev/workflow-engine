@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-21.** Sort (`3a6f6b9`), Limit (`2878e4f`) and Remove Duplicates (`05db11d`) are local commits on `workflow-sort-node`. Aggregate follows on the same branch. Leave the unrelated change in `future.md` untouched. The running Podman stack remains on Filter.
+**Snapshot taken 2026-12-21.** Sort (`3a6f6b9`), Limit (`2878e4f`) and Remove Duplicates (`05db11d`) are local commits on `workflow-sort-node`. Aggregate is committed locally at `ba6f402`. Loop Over Items is uncommitted on the same branch. Leave the unrelated change in `future.md` untouched. The running Podman stack remains on Filter.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Loop Over Items](LOOP_OVER_ITEMS.md) processes ordered inline steps and emits one collection. The [journal](../packages/orchestrator/src/loop-journal.ts) stores completed batches under the run lease. The [migration](../packages/database/src/migrations/1797540000000-loop-batches.ts) has only run on isolated test databases. Arbitrary subgraphs and per-item HTTP calls remain out of scope.
 
 [Aggregate](../packages/items/README.md#try-aggregate) adds grouped and overall [summary calculations](../packages/items/src/aggregate.ts), a [metric editor](../apps/web/app/builder/AggregateSettings.tsx) and input and output counts in History. No migration or new service.
 
@@ -82,13 +84,13 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 37 Turbo test tasks passed without cache with isolated PostgreSQL fixtures and disposable Redis, including 148 web, 21 node, 16 items and 49 integration tests. All 23 typecheck tasks (17 cached) and 24 build tasks (21 cached) passed. Boundaries passed. Repository lint flags an existing import order issue in the ignored local webhook sender.
+On `ba6f402` plus the working tree, all 37 Turbo test tasks passed uncached with isolated PostgreSQL fixtures and disposable Redis, including 149 web, 23 node, 18 items and 50 integration tests. The [loop test](../tests/integration/loop.test.ts) verified publication, lease takeover after batch one, cancellation and History progress. All 23 typecheck tasks (12 cached), 24 build tasks (21 cached) and workspace boundaries passed. Repository lint flags an existing import ordering issue in the ignored local webhook sender.
 
-A temporary Chrome and web session verified inserting Aggregate after Filter, live sum and average, output renaming, grouping, metric removal and undo without saving. The [integration test](../tests/integration/aggregate.test.ts) verified a published leased run feeding Sort and History. The running Podman worker still needs rebuilding to test the collection nodes added after Filter.
+Temporary Chrome and Next.js sessions verified inserting Loop Over Items after Filter, batch counts, transformed values, adding, moving and removing steps and undo without saving. The deployed Podman worker was not used for this test.
 
 ## First next action
 
-When requested, rebuild Podman to [test the collection nodes](../packages/items/README.md#try-aggregate) with a live worker. Next design Loop Over Items with durable batch checkpoints.
+When requested, rebuild Podman, verify the API applied the loop migration and run the [three-item walkthrough](LOOP_OVER_ITEMS.md#try-it) with a live worker. Verify the final collection and both batch counts in History.
 
 ## Refresh this file at the next stopping point
 

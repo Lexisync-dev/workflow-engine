@@ -23,6 +23,7 @@ import { FilterRules } from "./FilterRules";
 import type { Draft, Tile } from "./graph";
 import { HttpSettings } from "./HttpSettings";
 import { LimitPreview } from "./LimitPreview";
+import { LoopSettings } from "./LoopSettings";
 import { Glyph } from "./NodeGlyph";
 import { SchedulePanel, ScheduleSettings } from "./SchedulePanel";
 import { SortRules } from "./SortRules";
@@ -44,6 +45,7 @@ const descriptions = {
   sort: "Order items by one or more fields",
   limit: "Keep the first or last collection items",
   removeDuplicates: "Deduplicate by item or matching fields",
+  loopOverItems: "Process collection items in batches",
   aggregate:
     "Group items and calculate count, sum, average, minimum and maximum",
   condition: "Split by rule",
@@ -240,6 +242,17 @@ export function Inspector({
           )}
           {definition.properties.map(({ key, label, options, multiline }) => {
             if (data.kind === "schedule") return null;
+            if (data.kind === "loopOverItems" && key === "steps" && node)
+              return (
+                <LoopSettings
+                  key={node.id}
+                  node={node}
+                  graph={graph}
+                  change={(steps) =>
+                    update({ ...data, config: { ...data.config, steps } })
+                  }
+                />
+              );
             if (data.kind === "aggregate")
               return key === "metrics" && node ? (
                 <AggregateSettings
@@ -348,7 +361,8 @@ export function Inspector({
                       update({ ...data, config: { ...data.config, value } })
                     }
                   />
-                ) : data.kind === "limit" && key === "count" ? (
+                ) : (data.kind === "limit" && key === "count") ||
+                  key === "batchSize" ? (
                   <Input {...props} inputMode="numeric" pattern="[0-9]*" />
                 ) : multiline ? (
                   <Textarea className="min-h-36 font-mono" {...props} />

@@ -127,3 +127,7 @@ A standalone Bun process uses the API image and [trigger service](../packages/tr
 ## Aggregate creates new summary items · 2026-12-21
 
 A summary can represent many rows, so [Aggregate](../packages/items/README.md#aggregate-contract) starts new indexes in first-seen group order. This preserves the collection contract for Sort, Filter and Limit. An ungrouped empty input yields a single summary to expose zero counts. Grouped empty input has no keys and emits an empty collection. History reports input and output counts independently of exclusion counts. No schema change is needed. Drain versions containing Aggregate before reverting to older workers.
+
+## Loop checkpoints belong to the run · 2026-12-21
+
+[Loop Over Items](LOOP_OVER_ITEMS.md) keeps ordered, deterministic steps inside one node to preserve DAG scheduling and safe replay. A run can change worker and attempt while keeping completed batches. Keying checkpoints by run, node and batch prevents duplicate pages across attempts. Storing the producing attempt separately preserves provenance. New runs have independent checkpoints. External operations need a separate recovery and idempotency design.

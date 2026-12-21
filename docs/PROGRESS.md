@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-21 on top of `16c0e56`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Loop Over Items · 2026-12-21
+
+[Loop Over Items](LOOP_OVER_ITEMS.md) supports ordered local steps, live preview, sequential batches, durable worker recovery and History progress. A single combined result flows downstream. Per-item subgraphs remain open.
+
 ## Aggregate · 2026-12-21
 
 [Aggregate](../packages/items/README.md#try-aggregate) computes up to eight named metrics, optionally grouped by a scalar field. The builder supports live previews and History counts. The [integration test](../tests/integration/aggregate.test.ts) covers grouping, downstream sorting, publication and leased execution.

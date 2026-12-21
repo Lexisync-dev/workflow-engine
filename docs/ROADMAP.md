@@ -25,7 +25,7 @@ Quoted delimiters, reference insertion, live previews, field autocomplete and ma
 
 - Introduce real user sessions and workspace membership enforcement before shared deployments. Coordinate potential `@workflow/auth` and audit functionality with access guards, web proxy, credential resolution, run history and telemetry. Add cross-workspace denial tests and user-scoped browser drafts.
 - Evaluate a transactional outbox or safe reconciliation for unconfirmed queued rows. Define run/attempt retention, backup restoration, archive policy and recovery guidance before adding destructive UI operations. Include retention effects on retry checkpoints.
-- Consider import/export and templates with version checks, safe credential references and graph validation. [Switch](SWITCH.md) is implemented. After [Aggregate](../packages/items/README.md#try-aggregate), design Loop Over Items with bounded batches, checkpoint identity and cancellation. Define per-item retry semantics before adding loops. Durable waits need persisted resumption, and loops must not silently relax the DAG invariant.
+- Consider import/export and templates with version checks, safe credential references and graph validation. [Switch](SWITCH.md) is implemented. [Loop Over Items](LOOP_OVER_ITEMS.md) supports local steps. Before supporting per-item subgraphs, define item-level retries, idempotency for external calls and nested execution history. Durable waits need persisted resumption, and loops must not silently relax the DAG invariant.
 
 ## 5. Longer-term extensions
 

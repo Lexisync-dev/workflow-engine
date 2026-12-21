@@ -69,6 +69,19 @@ const marks = {
       />
     </>
   ),
+  loopOverItems: (
+    <>
+      <rect x="2" y="4" width="44" height="40" rx="14" />
+      <path
+        d="M11 22v-2a5 5 0 0 1 5-5h20l-5-5m5 5-5 5M37 26v2a5 5 0 0 1-5 5H12l5 5m-5-5 5-5"
+        stroke="white"
+        strokeWidth="3"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
   aggregate: (
     <>
       <path d="M12 3h24l9 9v24l-9 9H12l-9-9V12Z" />

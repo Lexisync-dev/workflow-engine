@@ -127,3 +127,7 @@ After commit, the API tries to remove the queued job from BullMQ. A Redis outage
 `POST /playground/workflows/:id/runs/:runId/rerun` accepts `{}` to repeat the selected run's effective manual trigger input or `{"input":{"total":10}}` to replace it. The input must be a JSON object. The API selects the version from the scoped source run and dispatches the new run after commit. Each request creates an independent run, even if the source is still active.
 
 The [rerun migration](../../packages/database/src/migrations/1797490000000-run-reruns.ts) links `rerun_of` to a run of the same version. The API stores the resolved object in `workflow_runs.input` and sets `use_run_input`. A worker applies that value to its in-memory trigger configuration, leaving the published graph intact. A full rerun starts without reused outputs. A subsequent failed-node retry inherits the input flag and the new run's checkpoints. Upgrade the API and workers together before allowing reruns.
+
+## Loop checkpoints
+
+[LoopBatches1797540000000](../../packages/database/src/migrations/1797540000000-loop-batches.ts) adds `loop_batches`. Let the upgraded API apply migrations before starting updated workers. Each row stores a completed batch of item data, subject to the same access and retention precautions as node output. The primary key spans run ID, node key and batch number. A cascading foreign key records the attempt that produced the batch. Recovery can span multiple attempts. Stop writers and drain active loops before rollback. Downgrading drops all saved batches and progress.

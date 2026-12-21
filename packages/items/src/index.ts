@@ -13,6 +13,12 @@ export {
 } from "./collection";
 export { filterItems } from "./filter";
 export { type LimitOptions, limitItems } from "./limit";
+export {
+  type LoopBatch,
+  type LoopOptions,
+  loopBatches,
+  loopItems,
+} from "./loop";
 export { type DuplicateOptions, removeDuplicates } from "./remove-duplicates";
 export { type SortKey, sortItems, sortTypes } from "./sort";
 export { splitOut } from "./split-out";

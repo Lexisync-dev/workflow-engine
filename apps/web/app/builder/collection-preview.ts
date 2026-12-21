@@ -4,6 +4,7 @@ import {
   filterItems,
   type ItemCollection,
   limitItems,
+  loopItems,
   readCollection,
   removeDuplicates,
   sortItems,
@@ -16,6 +17,7 @@ import {
   compileSort,
   duplicateOptions,
   limitOptions,
+  loopOptions,
   object,
 } from "@workflow/node-definitions";
 import { previewContext, type previewSource } from "./expression-preview";
@@ -70,6 +72,9 @@ export function collectionInput(
           case "aggregate":
             result = aggregateItems(result, aggregateOptions(data.config));
             break;
+          case "loopOverItems":
+            result = loopItems(result, loopOptions(data.config));
+            break;
           case "limit":
             result = limitItems(result, limitOptions(data.config));
             break;
@@ -79,9 +84,14 @@ export function collectionInput(
     }
     if (current.data.kind === "splitOut") break;
     if (
-      ["filter", "sort", "limit", "removeDuplicates", "aggregate"].includes(
-        parent.data.kind,
-      )
+      [
+        "filter",
+        "sort",
+        "limit",
+        "removeDuplicates",
+        "aggregate",
+        "loopOverItems",
+      ].includes(parent.data.kind)
     )
       chain.push(parent);
     else if (parent.data.kind !== "splitOut") break;

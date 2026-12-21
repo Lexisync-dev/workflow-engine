@@ -1,6 +1,7 @@
 import type { NodeExecutor } from "@workflow/engine";
 import type { PlaygroundKind } from "@workflow/types";
 import { execute as condition } from "./flow-control/condition/execute";
+import { execute as loopOverItems } from "./flow-control/loop-over-items/execute";
 import { execute as merge } from "./flow-control/merge/execute";
 import { execute as routeSwitch } from "./flow-control/switch/execute";
 import { execute as httpRequest } from "./integrations/http-request/execute";
@@ -28,6 +29,7 @@ export const handlers: Record<PlaygroundKind, NodeExecutor> = {
   limit,
   removeDuplicates,
   aggregate,
+  loopOverItems,
   condition,
   switch: routeSwitch,
   merge,
@@ -45,6 +47,7 @@ export const previewHandlers = {
   limit,
   removeDuplicates,
   aggregate,
+  loopOverItems,
   condition,
   switch: routeSwitch,
   merge,
@@ -62,6 +65,7 @@ export const retryableKinds: ReadonlySet<string> = new Set([
   "limit",
   "removeDuplicates",
   "aggregate",
+  "loopOverItems",
   "condition",
   "switch",
   "merge",
@@ -79,6 +83,7 @@ export const replayableKinds: readonly PlaygroundKind[] = [
   "limit",
   "removeDuplicates",
   "aggregate",
+  "loopOverItems",
   "set",
   "condition",
   "switch",

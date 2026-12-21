@@ -12,6 +12,14 @@ export {
   validCredentialId,
 } from "./core/validation";
 export {
+  defaultLoopStep,
+  type LoopStep,
+  loopOperations,
+  loopOptions,
+  loopSteps,
+  maxLoopSteps,
+} from "./flow-control/loop-over-items";
+export {
   comparisons,
   matchSwitch,
   maxSwitchRules,
