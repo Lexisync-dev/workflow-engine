@@ -13,9 +13,12 @@ function matches(value: string, token?: string) {
     expected = Buffer.from(token);
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
+export const WEBHOOK_INGRESS = Symbol("webhook-ingress");
 export class AccessGuard implements CanActivate {
   constructor(private readonly access: ReturnType<typeof accessConfig>) {}
   canActivate(context: ExecutionContext) {
+    if (Reflect.getMetadata(WEBHOOK_INGRESS, context.getHandler()) === true)
+      return true;
     const request = context.switchToHttp().getRequest();
     if (
       !this.access.production ||

@@ -4,6 +4,17 @@ import s from "./node.module.css";
 
 // A different silhouette for each operation, including at overview scale.
 const marks = {
+  webhook: (
+    <>
+      <circle cx="24" cy="24" r="22" />
+      <g stroke="white" fill="none" strokeWidth="3" strokeLinecap="round">
+        <path d="M21 18l-6 10m6 3h9m0-5-6-10" />
+        <circle cx="24" cy="13" r="5" />
+        <circle cx="13" cy="31" r="5" />
+        <circle cx="35" cy="31" r="5" />
+      </g>
+    </>
+  ),
   httpRequest: (
     <>
       <rect x="2" y="2" width="44" height="44" rx="15" />

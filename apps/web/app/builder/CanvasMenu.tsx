@@ -1,5 +1,5 @@
 import type { PlaygroundKind } from "@workflow/contracts";
-import { definitions } from "@workflow/node-definitions";
+import { definitions, isTrigger } from "@workflow/node-definitions";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -105,8 +105,8 @@ export function CanvasMenu({
                     <DropdownMenuItem
                       key={type}
                       disabled={
-                        type === "manual" &&
-                        nodes.some((n) => n.data.kind === "manual")
+                        isTrigger(type) &&
+                        nodes.some((n) => isTrigger(n.data.kind))
                       }
                       onSelect={() => add(type, at)}
                     >

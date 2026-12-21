@@ -31,6 +31,8 @@ Rootless Linux Podman uses the user systemd socket and Compose provider through 
 
 ## Local entry points
 
+- [Webhook Trigger](../packages/triggers/README.md) uses a dedicated webhook secret. Listen on a saved draft to capture one event. Activate a published version for worker delivery. The API generates local URLs using its loopback port unless `WORKFLOW_WEBHOOK_BASE_URL` is configured. Keep the open local environment private.
+
 - [HTTP Request](../packages/nodes/readme.md#http-request) needs operator-approved targets on the API and worker. The default list is empty. Use a synthetic loopback server for tests and verify that revoked credentials cannot dispatch.
 
 - [Credentials](http://localhost:3000/credentials) lists workspace metadata. Follow [key setup and rotation](../packages/credentials/README.md) before trying synthetic writes. For vault changes run `bun run --cwd packages/credentials test` and the credential integration test against isolated PostgreSQL. Verify the management UI with storage disabled and enabled.

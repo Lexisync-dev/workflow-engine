@@ -6,7 +6,7 @@ import {
 } from "@nestjs/common";
 import { RerunSchema } from "@workflow/contracts";
 import { WorkflowNodeEntity, WorkflowRunEntity } from "@workflow/database";
-import { DataSource } from "typeorm";
+import { DataSource, In } from "typeorm";
 import {
   resolveTriggerInput,
   validateTriggerInput,
@@ -30,10 +30,9 @@ export class WorkflowRerunService {
       const versionId = source.versionId;
       const trigger = await manager.findOneBy(WorkflowNodeEntity, {
         versionId,
-        kind: "manual",
+        kind: In(["manual", "webhook"]),
       });
-      if (!trigger)
-        throw new ConflictException("This version has no manual trigger.");
+      if (!trigger) throw new ConflictException("This version has no trigger.");
       const input =
         override ?? resolveTriggerInput(source, trigger.config.json);
       return manager.save(

@@ -25,7 +25,11 @@ const titles = {
   replace: "Replace secret",
   revoke: "Revoke credential",
 };
-const kinds = { apiKey: "API key", bearer: "Bearer token" };
+const kinds = {
+  apiKey: "API key",
+  bearer: "Bearer token",
+  webhook: "Webhook secret",
+};
 
 export function CredentialManager() {
   const query = useApiQuery(["credentials"], listCredentials);
@@ -202,6 +206,10 @@ export function CredentialManager() {
               {edit.mode !== "revoke" && (
                 <div className="grid gap-2">
                   <Label htmlFor="secret">Secret</Label>
+                  <small className="text-muted-foreground">
+                    For webhooks, use a dedicated random secret of at least 32
+                    characters.
+                  </small>
                   <Input
                     type="password"
                     name="secret"

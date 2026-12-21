@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-21.** The HTTP Request implementation is on `workflow-http-request`, based on `main` at `c1c821f`. The existing local Podman application stack still runs main with credential storage enabled. No real destination was configured.
+**Snapshot taken 2026-12-21.** Webhook Trigger implementation on `workflow-webhook-trigger` from `main` at `57a2162`. The user's Podman application stack remains on main with its local HTTP Request demo. Only temporary services were used to test this branch.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+The [webhook guide](../packages/triggers/README.md) covers sender setup and deployment. The [service](../packages/triggers/src/webhooks.ts), [API](../apps/api/src/modules/webhooks/webhooks.controller.ts), [migration](../packages/database/src/migrations/1797520000000-webhooks.ts), dedicated credential kind, [inspector](../apps/web/app/builder/WebhookPanel.tsx) and worker handler are implemented. A saved draft supports one-shot test capture. Only explicit activation connects a published version to the live endpoint.
 
 [HTTP Request](../packages/nodes/readme.md#http-request) is registered. [Builder settings](../apps/web/app/builder/HttpSettings.tsx) use the server's approved targets and metadata-only credential list. The [executor](../packages/nodes/src/integrations/http-request/execute.ts) receives access through the [leased handler](../packages/orchestrator/src/http-request.ts). No migration was required. An empty target list disables outbound requests.
 
@@ -64,13 +66,13 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 31 Turbo test tasks passed with disposable PostgreSQL and Redis, including 136 web, 7 API and 40 integration tests. All 20 typecheck tasks (11 cached) and 21 build tasks (18 cached) passed. Frozen install, quiet Compose config, boundaries and lint passed. The local OpenAPI document listed 19 paths and 22 operations.
+All 33 Turbo test tasks passed with isolated PostgreSQL and Redis, including 138 web, 7 API and 41 integration tests. All 21 typechecks (6 cached) and 22 build tasks (19 cached) passed. Frozen install, Compose validation, migration verification, lint and boundaries passed. OpenAPI listed 21 paths and 26 operations. Biome now excludes private local environment Compose overrides from formatting.
 
-[Integration tests](../tests/integration/http-request.test.ts) verified a loopback bearer POST with a mapped body, preview rejection, approval removal and revocation. A separate API and BullMQ worker smoke test sent one authenticated API key POST to a loopback fixture and confirmed the synthetic key was absent from run history. Headless Chrome rendered a saved HTTP tile and disabled Test. The inspector was tested via rendered markup. Live third-party services, interactive endpoint selection and rebuilt container images were not tested.
+A temporary API accepted a sample with no downstream call. After an API restart two identical live events produced a single run and a single authenticated downstream HTTP call through a separate BullMQ worker. The inspected history contained neither synthetic credential. Headless Chrome showed the webhook tile, active version, production URL and listener controls. Interactive clicks, container image rebuilds, third-party webhook senders and public ingress were not exercised.
 
 ## First next action
 
-Choose a trusted test endpoint and configure [the exact approval](../packages/nodes/readme.md#configure-an-endpoint) on the API and worker before a deployment test. Rebuild the local stack when requested. Exercise credential selection, publishing and run history. Programmatic smoke tests used only temporary services.
+When requested, rebuild the Podman stack to apply the migration and exercise the [documented sample and live delivery](../packages/triggers/README.md#try-a-webhook) using a separate synthetic webhook secret. Before exposing public ingress, address provider authentication, rate limits and retention. The [roadmap](ROADMAP.md) identifies scheduled execution as the next trigger milestone.
 
 ## Refresh this file at the next stopping point
 

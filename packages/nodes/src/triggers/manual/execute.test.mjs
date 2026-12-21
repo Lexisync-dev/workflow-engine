@@ -26,7 +26,7 @@ test("every definition has a handler, valid draft defaults and matching form fie
     );
     validateNode(
       { kind, id: "example", config: d.defaults },
-      kind === "httpRequest",
+      kind === "httpRequest" || kind === "webhook",
     );
   }
   for (const kind of [

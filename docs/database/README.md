@@ -1,8 +1,10 @@
 # PostgreSQL design for Workflow Engine
 
-The nine TypeORM migrations create twelve application tables. Eleven have entity mappings. The retry service queries `reused_node_outputs` directly. The [connection options](../../packages/database/src/options.ts) register the [workspace entities](../../packages/database/src/entities/workspace.entity.ts), [workflow graph](../../packages/database/src/entities/workflow.entity.ts) and [execution history](../../packages/database/src/entities/workflow-run.entity.ts). The [graph migration](../../packages/database/src/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
+The ten TypeORM migrations create fourteen application tables. Thirteen have entity mappings. The retry service queries `reused_node_outputs` directly. The [connection options](../../packages/database/src/options.ts) register the [workspace entities](../../packages/database/src/entities/workspace.entity.ts), [workflow graph](../../packages/database/src/entities/workflow.entity.ts) and [execution history](../../packages/database/src/entities/workflow-run.entity.ts). The [graph migration](../../packages/database/src/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
 
 [Canvas annotations](../../packages/database/src/migrations/1797500000000-canvas-annotations.ts) adds `workflow_versions.annotations` as a JSONB array with an empty default and up to 40 items. The `guard_annotations` trigger rejects changes after publication, including during author removal. Rolling this migration back discards notes and groups.
+
+The [webhook migration](../../packages/database/src/migrations/1797520000000-webhooks.ts) adds an inbound credential kind and two trigger tables. A rollback drops captured samples, activation state and deduplication history. It fails if webhook credentials still exist, including revoked metadata. Run history retains the original event as input.
 
 ## Relationships
 
@@ -10,6 +12,10 @@ The nine TypeORM migrations create twelve application tables. Eleven have entity
 erDiagram
     users ||--o{ workspace_members : joins
     workspaces ||--o{ workspace_members : grants
+    workflows ||--o| workflow_triggers : configures
+    workflow_versions o|--o| workflow_triggers : activates
+    workflow_triggers ||--o{ workflow_trigger_events : accepts
+    workflow_runs ||--o| workflow_trigger_events : processes
     workspaces ||--o{ credentials : owns
     workspaces ||--o{ workflows : owns
     workflows ||--|{ workflow_versions : has
@@ -29,7 +35,9 @@ erDiagram
 | users                    | Identity from an external sign-in provider              | Issuer and subject together identify a user.                                                                                                                         |
 | workspaces               | Personal or shared library                              | Personal libraries have one member.                                                                                                                                  |
 | workspace_members        | Membership and role                                     | One role per user per workspace.                                                                                                                                     |
-| credentials              | Workspace API keys and bearer tokens                    | Revocation clears the key ID and ciphertext. The [migration](../../packages/database/src/migrations/1797510000000-credentials.ts) drops all credentials on rollback. |
+| workflow_triggers        | Stable webhook address and listener state               | Activation references a published version owned by that workflow. Test capture expires independently.                                                                |
+| workflow_trigger_events  | Delivery deduplication                                  | Each (trigger ID, event ID) identifies a unique workflow run across activations.                                                                                     |
+| credentials              | Workspace API keys, bearer tokens and webhook secrets   | Revocation clears the key ID and ciphertext. The [migration](../../packages/database/src/migrations/1797510000000-credentials.ts) drops all credentials on rollback. |
 | workflows                | Stable identity, title, description and archive time    | Keep existing text IDs and API timestamps.                                                                                                                           |
 | workflow_versions        | Draft or published definition                           | Unique version number per workflow and at most one draft.                                                                                                            |
 | workflow_nodes           | Node configuration and canvas position                  | A node key is local to a version. Store type-specific settings in JSONB.                                                                                             |

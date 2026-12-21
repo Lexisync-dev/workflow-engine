@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
@@ -6,6 +7,7 @@ import {
 } from "@nestjs/common";
 import {
   localPlayground,
+  WorkflowNodeEntity,
   WorkflowRunEntity,
   WorkflowVersionEntity,
 } from "@workflow/database";
@@ -50,6 +52,15 @@ export class ExecutionsService {
     );
     if (!version)
       throw new NotFoundException("Published workflow version not found.");
+    if (
+      await this.dataSource.manager.existsBy(WorkflowNodeEntity, {
+        versionId,
+        kind: "webhook",
+      })
+    )
+      throw new ConflictException(
+        "Send an event to the active webhook to start this workflow.",
+      );
     try {
       const run = await this.queue.enqueue(version.id);
       return { runId: run.id, dispatched: true };

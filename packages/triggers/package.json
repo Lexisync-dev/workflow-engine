@@ -1,0 +1,23 @@
+{
+  "name": "@workflow/triggers",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test tests"
+  },
+  "dependencies": {
+    "@workflow/contracts": "workspace:*",
+    "@workflow/credentials": "workspace:*",
+    "@workflow/node-definitions": "workspace:*",
+    "@workflow/types": "workspace:*",
+    "@workflow/database": "workspace:*",
+    "typeorm": "^1.1.4"
+  },
+  "devDependencies": {
+    "@types/bun": "^1",
+    "@types/node": "^24"
+  }
+}

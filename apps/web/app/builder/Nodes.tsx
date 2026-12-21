@@ -1,7 +1,8 @@
-import type { PlaygroundKind } from "@workflow/contracts";
+import type { PlaygroundKind, PlaygroundVersion } from "@workflow/contracts";
 import {
   definitions,
   hasRequestBody,
+  isTrigger,
   type NodeDefinition,
 } from "@workflow/node-definitions";
 import {
@@ -21,10 +22,12 @@ import { HttpSettings } from "./HttpSettings";
 import { Glyph } from "./NodeGlyph";
 import { type PaletteDrag, usePaletteDrag } from "./usePaletteDrag";
 import v from "./validation.module.css";
+import { WebhookCredential, WebhookPanel } from "./WebhookPanel";
 
 const descriptions = {
   httpRequest: "Call an approved API",
   manual: "Start with JSON",
+  webhook: "Receive HTTP events",
   set: "Set a value",
   math: "Calculate a value",
   condition: "Split by rule",
@@ -110,6 +113,9 @@ export function Palette({
 export function Inspector({
   graph = { nodes: [], edges: [] },
   node,
+  version,
+  savedCurrent,
+  onUseSample,
   selection,
   issues,
   update,
@@ -118,6 +124,9 @@ export function Inspector({
 }: {
   graph?: Pick<Draft, "nodes" | "edges">;
   node?: Tile;
+  version?: PlaygroundVersion;
+  savedCurrent?: boolean;
+  onUseSample?: (sample: string) => void;
   selection?: { count: number; connections: number; hasTrigger: boolean };
   issues?: string[];
   update: (data: Tile["data"]) => void;
@@ -165,6 +174,34 @@ export function Inspector({
             />
           </div>
           <h4>Configuration</h4>
+          {isTrigger(data.kind) && (
+            <div className={s.field}>
+              <Label htmlFor="trigger-kind">Trigger type</Label>
+              <NativeSelect
+                id="trigger-kind"
+                value={data.kind}
+                onChange={(event) => {
+                  const kind =
+                    event.target.value === "webhook" ? "webhook" : "manual";
+                  update({
+                    kind,
+                    label:
+                      data.label === definition.name
+                        ? definitions[kind].name
+                        : data.label,
+                    config: { ...definitions[kind].defaults },
+                  });
+                }}
+              >
+                <NativeSelectOption value="manual">
+                  Manual trigger
+                </NativeSelectOption>
+                <NativeSelectOption value="webhook">
+                  Webhook Trigger
+                </NativeSelectOption>
+              </NativeSelect>
+            </div>
+          )}
           {data.kind === "httpRequest" && (
             <HttpSettings
               config={data.config}
@@ -178,6 +215,19 @@ export function Inspector({
                 !["valueMode", "value"].includes(key))
             )
               return null;
+            if (data.kind === "webhook" && key === "credentialId")
+              return (
+                <WebhookCredential
+                  key={key}
+                  value={data.config.credentialId}
+                  change={(credentialId) =>
+                    update({
+                      ...data,
+                      config: { ...data.config, credentialId },
+                    })
+                  }
+                />
+              );
             const props = {
               id: `setting-${key}`,
               value: data.config[key] ?? "",
@@ -223,6 +273,20 @@ export function Inspector({
             );
           })}
           <p className={s.hint}>{definition.hint}</p>
+          {isTrigger(data.kind) && version && (
+            <WebhookPanel
+              key={version.id}
+              version={version}
+              saved={!!savedCurrent}
+              webhook={data.kind === "webhook"}
+              onUseSample={onUseSample}
+            />
+          )}
+          {data.kind === "webhook" && !version && (
+            <p className={s.hint}>
+              Save this draft to listen for a test event.
+            </p>
+          )}
           <Button
             variant="ghost"
             className="justify-self-start text-destructive"
@@ -241,7 +305,7 @@ export function Inspector({
           </p>
           <p>Drag to move the group. Select one node to edit its settings.</p>
           {selection.hasTrigger && (
-            <p>Deselect the manual trigger to duplicate this group.</p>
+            <p>Deselect the trigger to duplicate this group.</p>
           )}
         </div>
       ) : (

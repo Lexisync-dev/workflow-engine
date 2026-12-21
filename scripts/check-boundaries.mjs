@@ -40,6 +40,13 @@ const allowed = {
   nodes: ["types", "engine", "node-definitions", "expressions"],
   database: ["types", "engine", "fsm", "config"],
   credentials: ["contracts", "database"],
+  triggers: [
+    "contracts",
+    "credentials",
+    "database",
+    "node-definitions",
+    "types",
+  ],
   queue: ["logger", "observability", "types", "config"],
   ui: ["types"],
   web: ["types", "contracts", "graph", "node-definitions", "ui", "expressions"],

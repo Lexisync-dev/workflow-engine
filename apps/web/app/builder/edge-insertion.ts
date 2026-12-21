@@ -1,10 +1,10 @@
 import { graphIssues, type PlaygroundKind } from "@workflow/contracts";
-import { definitions, ports } from "@workflow/node-definitions";
+import { definitions, isTrigger, ports } from "@workflow/node-definitions";
 import { type Draft, serialize, tile, wire } from "./graph";
 
 export const insertChoices = Object.values(definitions).flatMap(
   ({ type, name }) =>
-    type === "manual"
+    isTrigger(type)
       ? []
       : ports(type).map((port) => ({
           kind: type,
@@ -25,7 +25,7 @@ export function splitEdge(
 ) {
   const index = draft.edges.findIndex((e) => e.id === edgeId);
   const edge = draft.edges[index];
-  if (!edge || kind === "manual" || !ports(kind).includes(port)) return;
+  if (!edge || isTrigger(kind) || !ports(kind).includes(port)) return;
   const from = draft.nodes.find((n) => n.id === edge.source)?.position;
   const to = draft.nodes.find((n) => n.id === edge.target)?.position;
   if (!from || !to || draft.nodes.length >= 40 || draft.edges.length >= 80)

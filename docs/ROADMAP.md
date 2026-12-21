@@ -15,11 +15,11 @@ Quoted delimiters, reference insertion, live previews, field autocomplete and ma
 1. **External delivery.** Add provider-specific idempotency support before permitting external retries. Review operator controls and outbound network restrictions before expanding dynamic request settings. Extract a shared client when another handler needs it.
 2. **Versioning.** Before changing existing node behavior incompatibly, persist a node implementation version and resolve old handlers. Add migration and replay fixtures. Provide a migration path for existing published graphs.
 
-## 3. Trigger workflows automatically
+## 3. Schedule workflows and extend webhooks
 
-- Design activation separately from publication. Add webhook verification, event deduplication and input limits, then scheduled execution with time zones, missed-run policy and duplicate prevention. Extract triggers and scheduler packages only for shared responsibilities.
-- Current assumptions to revisit together include the single manual root, trigger validation, editor connection rules, input reconstruction, rerun overrides, worker registry and trigger tests. Persist a stable event identity before dispatch.
-- Verify deactivate/reactivate, duplicate delivery, restart, version selection and time-zone boundaries. Keep the existing manual trigger and published histories usable.
+[Webhook activation and delivery](../packages/triggers/README.md) are implemented. Next steps include provider-specific signature verification, ingress rate controls and a retention policy for deduplication records. Keep raw payloads and secrets out of operational telemetry.
+
+Design scheduled execution with time zones, daylight saving transitions, missed-run policy, stable occurrence identity, activation and duplicate prevention. Test restart and version selection. Preserve existing manual workflows and webhook endpoints.
 
 ## 4. Identity, access and operations
 
@@ -29,6 +29,6 @@ Quoted delimiters, reference insertion, live previews, field autocomplete and ma
 
 ## 5. Longer-term extensions
 
-Consider a node SDK, binary storage, reusable testing utilities and AI provider abstractions when concrete integrations need them. Reuse the current six-node registry and shared contracts. AI agents remain optional nodes. Defer new scale-oriented caching, distributed search and infrastructure changes unless explicitly reprioritized.
+Consider a node SDK, binary storage, reusable testing utilities and AI provider abstractions when concrete integrations need them. Reuse the current eight-node registry and shared contracts. AI agents remain optional nodes. Defer new scale-oriented caching, distributed search and infrastructure changes unless explicitly reprioritized.
 
 For each phase, document the decision and compatibility impact, keep the implementation reviewable, verify it using [the matrix](PROJECT_CONTEXT.md#verification-matrix) and refresh the handoff with the exact point reached. Do not mark a proposal complete solely because a package directory exists.

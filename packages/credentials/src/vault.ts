@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import {
   CreateCredentialSchema,
   type CredentialList,
@@ -7,7 +7,7 @@ import {
   RevokeCredentialSchema,
 } from "@workflow/contracts";
 import { CredentialEntity } from "@workflow/database";
-import { type DataSource, IsNull } from "typeorm";
+import { type DataSource, type EntityManager, IsNull } from "typeorm";
 import { Keyring } from "./keyring";
 
 export class InvalidCredential extends Error {}
@@ -47,6 +47,32 @@ export class CredentialVault {
     if (!this.#keys) throw new VaultDisabled();
     return this.#keys;
   }
+  async verifyWebhook(manager: EntityManager, id: string, provided: string) {
+    if (!this.#keys || provided.length < 32 || provided.length > 4096)
+      return false;
+    const row = await manager
+      .getRepository(CredentialEntity)
+      .createQueryBuilder("c")
+      .addSelect(["c.keyId", "c.ciphertext"])
+      .where({
+        id,
+        workspaceId: this.workspaceId,
+        kind: "webhook",
+        revokedAt: IsNull(),
+      })
+      .setLock("pessimistic_read")
+      .getOne();
+    if (!row) return false;
+    try {
+      const expected = Buffer.from(this.#keys.open(row));
+      const actual = Buffer.from(provided);
+      return (
+        expected.length === actual.length && timingSafeEqual(expected, actual)
+      );
+    } catch {
+      return false;
+    }
+  }
   async list(): Promise<CredentialList> {
     const rows = await this.db.getRepository(CredentialEntity).find({
       where: { workspaceId: this.workspaceId },
@@ -58,6 +84,7 @@ export class CredentialVault {
     const result = CreateCredentialSchema.safeParse(body);
     if (!result.success) throw new InvalidCredential();
     const { name, kind, secret } = result.data;
+    if (kind === "webhook" && secret.length < 32) throw new InvalidCredential();
     const row = {
       id: randomUUID(),
       workspaceId: this.workspaceId,
@@ -90,6 +117,8 @@ export class CredentialVault {
         lock: { mode: "pessimistic_write" },
       });
       if (!row) throw new CredentialConflict();
+      if (row.kind === "webhook" && secret !== null && secret.length < 32)
+        throw new InvalidCredential();
       row.revision++;
       const changes =
         secret === null

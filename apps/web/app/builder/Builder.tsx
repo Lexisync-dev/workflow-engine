@@ -5,6 +5,7 @@ import type {
   PlaygroundVersion,
   SavedPlayground,
 } from "@workflow/contracts";
+import { isTrigger } from "@workflow/node-definitions";
 import {
   Button,
   ResizableHandle,
@@ -230,8 +231,14 @@ function Editor({
     else inspector.expand();
   }
   function add(kind: PlaygroundKind, at?: Tile["position"]) {
-    if (kind === "manual" && nodes.some((n) => n.data.kind === kind)) {
-      toast.info("A workflow has one manual trigger.");
+    const trigger = nodes.find((n) => isTrigger(n.data.kind));
+    if (isTrigger(kind) && trigger) {
+      choose(trigger.id);
+      if (kind !== trigger.data.kind)
+        toast.info(
+          "Change the trigger type in the inspector to keep your connections.",
+        );
+      else toast.info("A workflow has one trigger.");
       return;
     }
     if (nodes.length >= 40) {
@@ -278,9 +285,15 @@ function Editor({
   );
   const savedCurrent = !!version && !dirty;
   const canSave = !savedCurrent && !!name.trim() && validation.canSave;
+  const webhook = nodes.find((n) => n.data.kind === "webhook");
   const canRun =
-    validation.valid && savedCurrent && version.published && !run.active;
-  const requiresRun = nodes.some((node) => node.data.kind === "httpRequest");
+    !webhook &&
+    validation.valid &&
+    savedCurrent &&
+    version.published &&
+    !run.active;
+  const requiresRun =
+    !!webhook || nodes.some((node) => node.data.kind === "httpRequest");
   function mayLeave() {
     return !busy && (!dirty || window.confirm("Discard unsaved changes?"));
   }
@@ -407,11 +420,17 @@ function Editor({
   const right = (
     <Inspector
       graph={{ nodes, edges }}
+      version={version}
+      savedCurrent={savedCurrent}
+      onUseSample={(sample) => {
+        setPreview({ source: "sample", sample });
+        toast.success("Webhook sample ready for expression previews.");
+      }}
       node={current}
       selection={{
         count: group.nodes.length,
         connections: group.edges.length,
-        hasTrigger: group.nodes.some((n) => n.data.kind === "manual"),
+        hasTrigger: group.nodes.some((n) => isTrigger(n.data.kind)),
       }}
       issues={validation.byNode.get(selected)}
       close={() => (compact ? setSheet(null) : inspector.collapse())}
@@ -661,7 +680,9 @@ function Editor({
             variant="ghost"
             title={
               requiresRun
-                ? "Publish and run to send HTTP requests."
+                ? webhook
+                  ? "Listen for a test event in the trigger inspector."
+                  : "Publish and run to send HTTP requests."
                 : (validation.issues[0]?.message ??
                   "Temporary test without a worker")
             }
@@ -699,15 +720,19 @@ function Editor({
             <CloudUpload />
             <span>{pending === "publish" ? "Publishing…" : "Publish"}</span>
           </Button>
-          <RunButton
-            canRun={canRun}
-            busy={busy}
-            starting={pending === "run"}
-            cancelling={pending === "cancel"}
-            activeRunId={run.activeRunId}
-            start={() => perform("run")}
-            cancel={() => perform("cancel")}
-          />
+          {webhook && !run.activeRunId ? (
+            <Button onClick={() => choose(webhook.id)}>Webhook settings</Button>
+          ) : (
+            <RunButton
+              canRun={canRun}
+              busy={busy}
+              starting={pending === "run"}
+              cancelling={pending === "cancel"}
+              activeRunId={run.activeRunId}
+              start={() => perform("run")}
+              cancel={() => perform("cancel")}
+            />
+          )}
         </div>
       </header>
       <div className={s.workspace}>

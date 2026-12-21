@@ -1,6 +1,6 @@
 # @workflow/credentials
 
-Server-only vault for API keys and bearer tokens in the single workspace. Open **Credentials** from home to create, replace or revoke a secret. Names and status are visible to workspace readers. Use non-sensitive names. Replacement advances the revision and keeps the reference stable. Revocation removes the live row's encrypted value and key ID. It cannot invalidate a key at its provider, remove backups or stop an already authorized request.
+Server-only vault for API keys, bearer tokens and webhook secrets in the single workspace. Open **Credentials** from home to create, replace or revoke a secret. Names and status are visible to workspace readers. Use non-sensitive names. Replacement advances the revision and keeps the reference stable. Revocation removes the live row's encrypted value and key ID. It cannot invalidate a key at its provider, remove backups or stop an already authorized request.
 
 ## Enable storage
 
@@ -33,6 +33,10 @@ Use comma-separated `id:64-hex-digits` pairs. IDs are unique and contain 1–32 
 1. Distribute the new key to readers alongside the old key, then make it first on all writers. Keep both available until rotation completes. Ensure no old writer can create new old-key records.
 2. From a trusted checkout configured for the intended, already migrated database and the same keyring, run `bun run --cwd packages/credentials rewrap`. It locks active rows in the local workspace and authenticates every value before the transaction commits. A missing or incorrect key aborts the transaction. Secret revisions are preserved.
 3. Run again to confirm zero changes before retiring the old key from services. Retain protected keys needed to restore older backups.
+
+## Inbound webhooks
+
+Create a separate `webhook` credential for each sender with a random 32–4096 character value. [Webhook ingress](../triggers/README.md) checks the presented secret against the active workspace credential. The secret is never returned by the management API. Replacement invalidates the previous value immediately. Revocation rejects future deliveries. Keep inbound secrets separate from outbound HTTP authentication.
 
 ## Worker contract
 

@@ -1,5 +1,5 @@
 import type { PlaygroundKind } from "@workflow/contracts";
-import { ports } from "@workflow/node-definitions";
+import { isTrigger, ports } from "@workflow/node-definitions";
 import { snapNodes, tileSize } from "./alignment";
 import { type NodeGroup, type Tile, tile } from "./graph";
 
@@ -17,14 +17,14 @@ export function planDrop(
   if (graph.nodes.length >= 40)
     return { type: "blocked", message: "40 node limit reached" } as const;
   if (!edgeId) {
-    if (kind === "manual" && graph.nodes.some((n) => n.data.kind === "manual"))
+    if (isTrigger(kind) && graph.nodes.some((n) => isTrigger(n.data.kind)))
       return {
         type: "blocked",
-        message: "A manual trigger already exists",
+        message: "A trigger already exists",
       } as const;
     return { type: "canvas" } as const;
   }
-  if (kind === "manual" || !ports(kind).length)
+  if (isTrigger(kind) || !ports(kind).length)
     return {
       type: "blocked",
       message: "This node cannot go between two nodes",

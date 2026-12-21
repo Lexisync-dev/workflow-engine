@@ -11,6 +11,7 @@ import {
 } from "@workflow/database";
 import { approvedTarget } from "@workflow/nodes";
 import { httpTargets } from "@workflow/orchestrator";
+import { requireWebhookCredential } from "@workflow/triggers";
 import { DataSource, IsNull } from "typeorm";
 import { getCurrentWorkflowVersion } from "../queries/workflow-version.query";
 import { mapWorkflowVersion } from "../workflow.mapper";
@@ -30,6 +31,13 @@ export class WorkflowPublicationService {
         throw new ConflictException("Already published.");
       const graph = await readGraph(manager, version.id);
       validateGraph(graph);
+      const webhook = graph.nodes.find((n) => n.kind === "webhook");
+      if (webhook)
+        await requireWebhookCredential(
+          manager,
+          workflow.workspaceId,
+          webhook.config.credentialId,
+        );
       const requests = graph.nodes.filter(
         (node) => node.kind === "httpRequest",
       );
