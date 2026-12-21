@@ -1,6 +1,7 @@
 export * from "./adapters/retry-outputs";
 export * from "./adapters/typeorm-execution-store";
 export * from "./entities/credential.entity";
+export * from "./entities/loop-batch.entity";
 export * from "./entities/node-attempt.entity";
 export * from "./entities/run-transition.entity";
 export * from "./entities/user.entity";
@@ -25,6 +26,7 @@ export * from "./migrations/1797500000000-canvas-annotations";
 export * from "./migrations/1797510000000-credentials";
 export * from "./migrations/1797520000000-webhooks";
 export * from "./migrations/1797530000000-schedules";
+export * from "./migrations/1797540000000-loop-batches";
 export * from "./options";
 export * from "./repositories/execution.repository";
 export * from "./repositories/version.repository";

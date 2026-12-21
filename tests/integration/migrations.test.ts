@@ -7,6 +7,7 @@ import {
   databaseOptions,
   findWorkflow,
   InitialWorkflows1797434000000,
+  LoopBatches1797540000000,
   NodeAttemptEntity,
   Playground1797470000000,
   RunReruns1797490000000,
@@ -58,6 +59,10 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
     await webhooks.up(runner);
     await webhooks.down(runner);
     await webhooks.up(runner);
+    const loops = new LoopBatches1797540000000();
+    await loops.up(runner);
+    await loops.down(runner);
+    await loops.up(runner);
     const schedules = new Schedules1797530000000();
     await schedules.up(runner);
     await schedules.down(runner);

@@ -2,6 +2,30 @@
 
 Last reviewed 2026-12-21 on top of `16c0e56`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Append Collections · 2026-12-21
+
+[Append Collections](../packages/items/README.md#try-append-collections) accepts multiple incoming wires, keeps duplicates and shows branch order, sample or recorded output and execution counts. The builder previews shared upstream collection nodes once per evaluation. No schema change.
+
+## Loop Over Items · 2026-12-21
+
+[Loop Over Items](LOOP_OVER_ITEMS.md) supports ordered local steps, live preview, sequential batches, durable worker recovery and History progress. A single combined result flows downstream. Per-item subgraphs remain open.
+
+## Aggregate · 2026-12-21
+
+[Aggregate](../packages/items/README.md#try-aggregate) computes up to eight named metrics, optionally grouped by a scalar field. The builder supports live previews and History counts. The [integration test](../tests/integration/aggregate.test.ts) covers grouping, downstream sorting, publication and leased execution.
+
+## Remove Duplicates · 2026-12-21
+
+[Remove Duplicates](../packages/items/README.md#try-remove-duplicates) supports whole items and composite fields, first or last selection, kept and removed previews and History counts. The [integration test](../tests/integration/remove-duplicates.test.ts) exercises validation, publication and leased execution.
+
+## Limit · 2026-12-21
+
+[Limit](../packages/items/README.md#try-limit) keeps first or last items with live previews, validation, worker execution and counts in History. The [integration test](../tests/integration/limit.test.ts) checks sorted input, empty output and a published run.
+
+## Sort and collection ordering · 2026-12-21
+
+[Sort](../packages/items/README.md#try-sort) supports stable multi-field ordering, item references, four data types, null placement, field priority controls and a before-and-after preview. The [integration test](../tests/integration/sort.test.ts) verifies publication, leased execution, downstream filtering and History.
+
 ## Filter and shared comparisons · 2026-12-21
 
 [Filter](../packages/conditions/README.md) supports nested fields, item and source index references, AND/OR conditions, typed comparisons, preview samples and History counts. Condition and Switch share scalar comparison logic. The [integration test](../tests/integration/filter.test.ts) covers publication and leased execution.

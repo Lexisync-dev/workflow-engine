@@ -3,7 +3,9 @@ import type {
   PlaygroundKind,
   PlaygroundNode,
 } from "@workflow/types";
+import { appendDefinition } from "../flow-control/append";
 import { conditionDefinition } from "../flow-control/condition";
+import { loopDefinition, loopSteps } from "../flow-control/loop-over-items";
 import { mergeDefinition } from "../flow-control/merge";
 import { switchDefinition } from "../flow-control/switch";
 import {
@@ -11,9 +13,13 @@ import {
   validateHttpDraft,
 } from "../integrations/http-request";
 import { outputDefinition } from "../outputs/output";
+import { aggregateDefinition, metricRules } from "../transformations/aggregate";
 import { filterDefinition, filterRules } from "../transformations/filter";
+import { limitDefinition } from "../transformations/limit";
 import { mathDefinition } from "../transformations/math";
+import { removeDuplicatesDefinition } from "../transformations/remove-duplicates";
 import { setDefinition } from "../transformations/set";
+import { sortDefinition, sortRules } from "../transformations/sort";
 import { splitOutDefinition } from "../transformations/split-out";
 import { manualDefinition } from "../triggers/manual";
 import { scheduleDefinition } from "../triggers/schedule";
@@ -29,8 +35,14 @@ export const definitions = {
   math: mathDefinition,
   splitOut: splitOutDefinition,
   filter: filterDefinition,
+  sort: sortDefinition,
+  limit: limitDefinition,
+  removeDuplicates: removeDuplicatesDefinition,
+  aggregate: aggregateDefinition,
+  loopOverItems: loopDefinition,
   condition: conditionDefinition,
   switch: switchDefinition,
+  append: appendDefinition,
   merge: mergeDefinition,
   output: outputDefinition,
 } satisfies Record<PlaygroundKind, NodeDefinition>;
@@ -80,7 +92,11 @@ export function validateNode(
   if (kind === "webhook" && draft) validateWebhook(config, true);
   if (kind === "httpRequest") validateHttpDraft(config);
   if (draft) {
+    if (kind === "append") appendDefinition.validate(config);
     if (kind === "filter") filterRules(config.rules);
+    if (kind === "sort") sortRules(config.rules);
+    if (kind === "aggregate") metricRules(config.metrics);
+    if (kind === "loopOverItems") loopSteps(config.steps);
     outputPorts(kind, config);
     return;
   }

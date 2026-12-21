@@ -6,6 +6,7 @@ import type {
   RunSummary,
 } from "@workflow/contracts";
 import {
+  LoopBatchEntity,
   localPlayground,
   NodeAttemptEntity,
   readGraph,
@@ -112,6 +113,19 @@ export async function inspectRun(
   const incoming = new Map<string, NodeHistory["inputs"]>();
   // Published graphs are immutable. Follow the same active ports and source
   // order as ExecutionPlan, including runs saved before the inspector existed.
+  const progress = new Map<string, { completed: number; processed: number }>();
+  if (graph.nodes.some((node) => node.kind === "loopOverItems")) {
+    const batches = await manager
+      .getRepository(LoopBatchEntity)
+      .createQueryBuilder("b")
+      .select("b.node_key", "key")
+      .addSelect("COUNT(*)::int", "completed")
+      .addSelect("SUM(jsonb_array_length(b.items))::int", "processed")
+      .where("b.run_id = :runId", { runId })
+      .groupBy("b.node_key")
+      .getRawMany<{ key: string; completed: number; processed: number }>();
+    for (const row of batches) progress.set(row.key, row);
+  }
   const nodes = order.map((nodeId) => {
     const node = byId.get(nodeId);
     if (!node) throw new Error("Missing published node.");
@@ -139,20 +153,49 @@ export async function inspectRun(
         });
         incoming.set(edge.target, values);
       }
+    const loopInput = inputs[0]?.value;
+    const loopSize =
+      node.kind === "loopOverItems" &&
+      object(loopInput) &&
+      Array.isArray(loopInput.items) &&
+      loopInput.count === loopInput.items.length
+        ? loopInput.count
+        : undefined;
+    const batches = progress.get(nodeId);
+    const total = loopSize
+      ? Math.ceil(loopSize / Number(node.config.batchSize))
+      : 0;
+    const counts =
+      object(output?.out) &&
+      typeof output.out.count === "number" &&
+      object(inputs[0]?.value) &&
+      typeof inputs[0].value.count === "number"
+        ? { input: inputs[0].value.count, output: output.out.count }
+        : undefined;
     return {
       id: nodeId,
       reusedFrom: history.find((a) => a.runId !== runId)?.runId ?? null,
       label: node.label,
       kind: node.kind,
-      ...(node.kind === "filter" &&
-      object(output?.out) &&
-      typeof output.out.count === "number" &&
-      object(inputs[0]?.value) &&
-      typeof inputs[0].value.count === "number"
+      ...(loopSize !== undefined
+        ? {
+            loopProgress: {
+              items: loopSize,
+              total,
+              processed: output ? loopSize : (batches?.processed ?? 0),
+              completed: output ? total : (batches?.completed ?? 0),
+            },
+          }
+        : {}),
+      ...(counts && node.kind === "append"
+        ? { appendCounts: { collections: inputs.length, items: counts.output } }
+        : {}),
+      ...(counts && node.kind === "aggregate" ? { summaryCounts: counts } : {}),
+      ...(counts && ["filter", "limit", "removeDuplicates"].includes(node.kind)
         ? {
             itemCounts: {
-              matched: output.out.count,
-              excluded: inputs[0].value.count - output.out.count,
+              matched: counts.output,
+              excluded: counts.input - counts.output,
             },
           }
         : {}),

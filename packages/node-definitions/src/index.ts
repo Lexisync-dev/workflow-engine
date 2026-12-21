@@ -11,6 +11,15 @@ export {
   validateTriggerInput,
   validCredentialId,
 } from "./core/validation";
+export { appendOrder } from "./flow-control/append";
+export {
+  defaultLoopStep,
+  type LoopStep,
+  loopOperations,
+  loopOptions,
+  loopSteps,
+  maxLoopSteps,
+} from "./flow-control/loop-over-items";
 export {
   comparisons,
   matchSwitch,
@@ -24,6 +33,13 @@ export {
   validHttpUrl,
 } from "./integrations/http-request";
 export {
+  aggregateOptions,
+  defaultMetric,
+  type MetricRule,
+  maxMetrics,
+  metricRules,
+} from "./transformations/aggregate";
+export {
   compileFilter,
   defaultFilterRule,
   type FilterRule,
@@ -31,4 +47,16 @@ export {
   filterRules,
   maxFilterRules,
 } from "./transformations/filter";
+export { limitOptions } from "./transformations/limit";
+export {
+  duplicateOptions,
+  maxDuplicateFields,
+} from "./transformations/remove-duplicates";
+export {
+  compileSort,
+  defaultSortRule,
+  maxSortRules,
+  type SortRule,
+  sortRules,
+} from "./transformations/sort";
 export { scheduleInput, scheduleTimes } from "./triggers/schedule";

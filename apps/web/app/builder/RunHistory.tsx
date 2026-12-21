@@ -569,6 +569,15 @@ export function RunInspector({
                 {node.label || node.id}
                 <small>
                   {node.kind} · {node.id}
+                  {node.loopProgress
+                    ? ` · ${node.loopProgress.completed}/${node.loopProgress.total} batches · ${node.loopProgress.processed}/${node.loopProgress.items} items`
+                    : null}
+                  {node.appendCounts
+                    ? ` · ${node.appendCounts.collections} active · ${node.appendCounts.items} items`
+                    : null}
+                  {node.summaryCounts
+                    ? ` · ${node.summaryCounts.input} in · ${node.summaryCounts.output} out`
+                    : null}
                   {node.itemCounts
                     ? ` · ${node.itemCounts.matched} kept · ${node.itemCounts.excluded} excluded`
                     : null}

@@ -111,3 +111,27 @@ A standalone Bun process uses the API image and [trigger service](../packages/tr
 ## Share comparisons and scope item references to Filter · 2026-12-21
 
 [Filter](../packages/conditions/README.md) compiles one predicate per execution. It reuses the restricted expression path parser for item references and keeps existing expression roots unchanged elsewhere. Condition retains its numeric input errors and Switch retains fallback behavior. Filter emits one collection, including when empty, so no additional external calls occur. History derives counts from existing attempts. Drain runs using Filter before reverting to earlier workers.
+
+## Separate source identity from collection order · 2026-12-21
+
+[Sort](../packages/items/README.md#sort-contract) changes array positions while keeping original item indexes. Collection validation now enforces unique, bounded indexes in any order so a downstream Filter can consume sorted output. Stable ties preserve earlier ordering decisions. Text uses locale-independent comparison and dates use the shared parser for browser and worker consistency. Reverting requires draining runs using Sort and preventing submissions of affected versions because older workers require increasing indexes.
+
+## Limit follows the current collection order · 2026-12-21
+
+[Limit](../packages/items/README.md#try-limit) slices the current sequence, preserving source identity and relative order even when taking the last items. Zero emits an active empty collection so downstream behavior stays consistent with Filter. History derives counts from persisted attempts. No migration is needed. Drain runs using Limit before reverting to an earlier worker.
+
+## Compare duplicates within one collection · 2026-12-21
+
+[Remove Duplicates](../packages/items/README.md#try-remove-duplicates) compares JSON values with recursive object key ordering so PostgreSQL JSONB round trips cannot alter equality. Missing comparison fields retain incomplete records individually. Explicit null values participate in equality. First and last use incoming order so an upstream Sort can control priority. No cross-run state, migration or external effect is required. Drain affected versions before rolling back workers.
+
+## Aggregate creates new summary items · 2026-12-21
+
+A summary can represent many rows, so [Aggregate](../packages/items/README.md#aggregate-contract) starts new indexes in first-seen group order. This preserves the collection contract for Sort, Filter and Limit. An ungrouped empty input yields a single summary to expose zero counts. Grouped empty input has no keys and emits an empty collection. History reports input and output counts independently of exclusion counts. No schema change is needed. Drain versions containing Aggregate before reverting to older workers.
+
+## Loop checkpoints belong to the run · 2026-12-21
+
+[Loop Over Items](LOOP_OVER_ITEMS.md) keeps ordered, deterministic steps inside one node to preserve DAG scheduling and safe replay. A run can change worker and attempt while keeping completed batches. Keying checkpoints by run, node and batch prevents duplicate pages across attempts. Storing the producing attempt separately preserves provenance. New runs have independent checkpoints. External operations need a separate recovery and idempotency design.
+
+## Append Collections preserves all active rows · 2026-12-21
+
+The existing Merge handler overwrites matching object keys, including collection envelopes. A separate [Append Collections](../packages/items/README.md#append-contract) node preserves published Merge behavior. Persistence can reorder wires, so Append orders branches by stable source ID and exposes both directions. Different branches can reuse the same index. Consecutive output indexes keep downstream collection references unambiguous. No migration is required.

@@ -38,8 +38,12 @@ function invalidWire(
     )
   )
     return "This connection already exists.";
-  if (to.kind !== "merge" && edges.some((e) => e.target === to.id))
-    return "Use Merge to combine multiple inputs.";
+  if (
+    to.kind !== "merge" &&
+    to.kind !== "append" &&
+    edges.some((e) => e.target === to.id)
+  )
+    return "Use Merge for objects or Append Collections for collections.";
 }
 
 function buildDag(graph: PlaygroundGraph) {

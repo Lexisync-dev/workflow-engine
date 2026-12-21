@@ -17,13 +17,13 @@ test("chained filters preserve original indexes, duplicates and empty collection
   expect(filterItems(first, () => false)).toEqual(splitOut([]));
   expect(input.count).toBe(3);
 });
-test("invalid and unordered collection envelopes fail", () => {
+test("invalid and duplicate collection envelopes fail", () => {
   const row = { index: 1, json: null };
   for (const value of [
     { count: 1, items: [] },
     { count: 2, items: [row, row] },
     { count: 1, items: [{ index: 0 }] },
-    { count: 2, items: [row, { index: 0, json: 1 }] },
+    { count: 2, items: [row, { index: -1, json: 1 }] },
   ])
     expect(() => readCollection(value)).toThrow(ItemError);
 });

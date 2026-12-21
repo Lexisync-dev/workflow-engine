@@ -15,13 +15,19 @@ import {
 } from "@workflow/ui";
 import { Plus, Search, Trash2, X } from "lucide-react";
 import { useState } from "react";
+import { AggregateSettings } from "./AggregateSettings";
+import { AppendPreview } from "./AppendPreview";
 import s from "./builder.module.css";
+import { DuplicatePreview } from "./DuplicatePreview";
 import { ExpressionField } from "./ExpressionField";
 import { FilterRules } from "./FilterRules";
 import type { Draft, Tile } from "./graph";
 import { HttpSettings } from "./HttpSettings";
+import { LimitPreview } from "./LimitPreview";
+import { LoopSettings } from "./LoopSettings";
 import { Glyph } from "./NodeGlyph";
 import { SchedulePanel, ScheduleSettings } from "./SchedulePanel";
+import { SortRules } from "./SortRules";
 import { SplitOutPreview } from "./SplitOutPreview";
 import { SwitchRules } from "./SwitchRules";
 import { type PaletteDrag, usePaletteDrag } from "./usePaletteDrag";
@@ -37,9 +43,16 @@ const descriptions = {
   math: "Calculate a value",
   splitOut: "Split an array into ordered items",
   filter: "Keep matching collection items",
+  sort: "Order items by one or more fields",
+  limit: "Keep the first or last collection items",
+  removeDuplicates: "Deduplicate by item or matching fields",
+  loopOverItems: "Process collection items in batches",
+  aggregate:
+    "Group items and calculate count, sum, average, minimum and maximum",
   condition: "Split by rule",
   switch: "Route by ordered rules",
-  merge: "Combine branches",
+  append: "Stack collection rows from multiple branches",
+  merge: "Combine object fields from branches",
   output: "Return data",
 };
 const groups = {
@@ -231,6 +244,48 @@ export function Inspector({
           )}
           {definition.properties.map(({ key, label, options, multiline }) => {
             if (data.kind === "schedule") return null;
+            if (data.kind === "loopOverItems" && key === "steps" && node)
+              return (
+                <LoopSettings
+                  key={node.id}
+                  node={node}
+                  graph={graph}
+                  change={(steps) =>
+                    update({ ...data, config: { ...data.config, steps } })
+                  }
+                />
+              );
+            if (data.kind === "aggregate")
+              return key === "metrics" && node ? (
+                <AggregateSettings
+                  key={node.id}
+                  node={node}
+                  graph={graph}
+                  change={(config) => update({ ...data, config })}
+                />
+              ) : null;
+            if (data.kind === "removeDuplicates" && key === "fields" && node)
+              return (
+                <DuplicatePreview
+                  key={node.id}
+                  node={node}
+                  graph={graph}
+                  change={(fields) =>
+                    update({ ...data, config: { ...data.config, fields } })
+                  }
+                />
+              );
+            if (data.kind === "sort" && key === "rules" && node)
+              return (
+                <SortRules
+                  key={node.id}
+                  node={node}
+                  graph={graph}
+                  change={(rules) =>
+                    update({ ...data, config: { ...data.config, rules } })
+                  }
+                />
+              );
             if (data.kind === "filter" && key === "rules" && node)
               return (
                 <FilterRules
@@ -308,6 +363,9 @@ export function Inspector({
                       update({ ...data, config: { ...data.config, value } })
                     }
                   />
+                ) : (data.kind === "limit" && key === "count") ||
+                  key === "batchSize" ? (
+                  <Input {...props} inputMode="numeric" pattern="[0-9]*" />
                 ) : multiline ? (
                   <Textarea className="min-h-36 font-mono" {...props} />
                 ) : (
@@ -316,6 +374,12 @@ export function Inspector({
               </div>
             );
           })}
+          {data.kind === "append" && node && (
+            <AppendPreview node={node} graph={graph} />
+          )}
+          {data.kind === "limit" && node && (
+            <LimitPreview node={node} graph={graph} />
+          )}
           {data.kind === "splitOut" && node && (
             <SplitOutPreview node={node} graph={graph} />
           )}

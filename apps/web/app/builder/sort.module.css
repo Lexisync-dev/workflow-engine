@@ -1,0 +1,22 @@
+.priority {
+  margin-right: auto;
+}
+.order {
+  width: 100%;
+  table-layout: fixed;
+  text-align: left;
+  font-size: 12px;
+}
+.order td,
+.order th {
+  padding: 6px 3px;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+.order td {
+  font-family: var(--font-mono, monospace);
+}
+.order span {
+  color: var(--muted-foreground);
+}

@@ -1,13 +1,19 @@
 import type { NodeExecutor } from "@workflow/engine";
 import type { PlaygroundKind } from "@workflow/types";
+import { execute as append } from "./flow-control/append/execute";
 import { execute as condition } from "./flow-control/condition/execute";
+import { execute as loopOverItems } from "./flow-control/loop-over-items/execute";
 import { execute as merge } from "./flow-control/merge/execute";
 import { execute as routeSwitch } from "./flow-control/switch/execute";
 import { execute as httpRequest } from "./integrations/http-request/execute";
 import { execute as output } from "./outputs/output/execute";
+import { execute as aggregate } from "./transformations/aggregate/execute";
 import { execute as filter } from "./transformations/filter/execute";
+import { execute as limit } from "./transformations/limit/execute";
 import { execute as math } from "./transformations/math/execute";
+import { execute as removeDuplicates } from "./transformations/remove-duplicates/execute";
 import { execute as set } from "./transformations/set/execute";
+import { execute as sort } from "./transformations/sort/execute";
 import { execute as splitOut } from "./transformations/split-out/execute";
 import { execute as eventTrigger } from "./triggers/event/execute";
 import { execute as manual } from "./triggers/manual/execute";
@@ -20,8 +26,14 @@ export const handlers: Record<PlaygroundKind, NodeExecutor> = {
   math,
   splitOut,
   filter,
+  sort,
+  limit,
+  removeDuplicates,
+  aggregate,
+  loopOverItems,
   condition,
   switch: routeSwitch,
+  append,
   merge,
   output,
 };
@@ -33,8 +45,14 @@ export const previewHandlers = {
   math,
   splitOut,
   filter,
+  sort,
+  limit,
+  removeDuplicates,
+  aggregate,
+  loopOverItems,
   condition,
   switch: routeSwitch,
+  append,
   merge,
   output,
 };
@@ -46,8 +64,14 @@ export const retryableKinds: ReadonlySet<string> = new Set([
   "math",
   "splitOut",
   "filter",
+  "sort",
+  "limit",
+  "removeDuplicates",
+  "aggregate",
+  "loopOverItems",
   "condition",
   "switch",
+  "append",
   "merge",
   "output",
 ]);
@@ -59,9 +83,15 @@ export const replayableKinds: readonly PlaygroundKind[] = [
   "math",
   "splitOut",
   "filter",
+  "sort",
+  "limit",
+  "removeDuplicates",
+  "aggregate",
+  "loopOverItems",
   "set",
   "condition",
   "switch",
+  "append",
   "merge",
   "output",
 ];

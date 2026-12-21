@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-21.** Filter implemented on `workflow-filter-node` from `main` at `a35ad30`. The local Podman stack remains on the Split Out release.
+**Snapshot taken 2026-12-21.** Sort (`3a6f6b9`), Limit (`2878e4f`) and Remove Duplicates (`05db11d`) are on `workflow-sort-node`. Aggregate is committed at `ba6f402`. Loop Over Items is committed at `fe151d7`. Append Collections follows in the commit containing this snapshot. Leave the unrelated change in `future.md` untouched. The running Podman stack remains on Filter.
 
 ## Resume in five minutes
 
@@ -17,6 +17,18 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Append Collections](../packages/items/README.md#try-append-collections) combines active branches in source ID order and reindexes their rows. The [inspector](../apps/web/app/builder/AppendPreview.tsx) supports ascending and descending order, local previews and recorded output. History reports active collections and output items. No additional migration.
+
+[Loop Over Items](LOOP_OVER_ITEMS.md) processes ordered inline steps and emits one collection. The [journal](../packages/orchestrator/src/loop-journal.ts) stores completed batches under the run lease. The [migration](../packages/database/src/migrations/1797540000000-loop-batches.ts) has only run on isolated test databases. Arbitrary subgraphs and per-item HTTP calls remain out of scope.
+
+[Aggregate](../packages/items/README.md#try-aggregate) adds grouped and overall [summary calculations](../packages/items/src/aggregate.ts), a [metric editor](../apps/web/app/builder/AggregateSettings.tsx) and input and output counts in History. No migration or new service.
+
+[Remove Duplicates](../packages/items/README.md#try-remove-duplicates) compares [item values](../packages/items/src/remove-duplicates.ts) or selected fields. See the [inspector](../apps/web/app/builder/DuplicatePreview.tsx) and [leased execution test](../tests/integration/remove-duplicates.test.ts). No migration or new service.
+
+[Limit](../packages/items/README.md#try-limit) adds first and last slicing, a [live preview](../apps/web/app/builder/LimitPreview.tsx), a [worker handler](../packages/nodes/src/transformations/limit/execute.ts) and kept and excluded counts in History. No migrations or new services.
+
+[Sort](../packages/items/README.md#try-sort) uses the restructured [items package](../packages/items/src), [rules](../packages/node-definitions/src/transformations/sort.ts), [inspector](../apps/web/app/builder/SortRules.tsx) and [executor](../packages/nodes/src/transformations/sort/execute.ts). Filter and Sort use the same item field grammar and sample preview chain. No migration or new service.
 
 [Filter](../packages/conditions/README.md) uses a [shared predicate](../packages/node-definitions/src/transformations/filter.ts), [item collections](../packages/items/src/index.ts), [inspector](../apps/web/app/builder/FilterRules.tsx) and [executor](../packages/nodes/src/transformations/filter/execute.ts). Successful run detail adds optional itemCounts. No migration.
 
@@ -74,13 +86,13 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 37 Turbo test tasks passed without cache using isolated PostgreSQL fixtures and disposable Redis, including 144 web and 45 integration tests. Three additional executor regression tests passed separately. All 23 typecheck tasks passed (17 cached) and all 24 build tasks passed (21 cached). Boundaries passed. The ignored local webhook sender still fails repository-wide lint on import ordering.
+On `fe151d7` plus the working tree, all 37 Turbo test tasks passed uncached with isolated PostgreSQL fixtures and disposable Redis, including 150 web, 24 node, 20 items and 51 integration tests. The [Append test](../tests/integration/append.test.ts) covered preview, publish, leased execution, an inactive branch and History. All 23 typecheck tasks (16 cached), 24 build tasks (21 cached) and workspace boundaries passed. Repository lint flags an existing import ordering issue in the ignored local webhook sender.
 
-Headless Chrome against a temporary web build verified edge insertion, adding and removing rules, AND/OR selection and live counts on the Split Out demo without saving. The test server was stopped. Leased execution ran in integration tests. Filter has not run on the live Podman worker.
+A temporary Chrome and Next.js session verified a synthetic four-row draft. Switching to descending branch order changed the first value from 1 to 3 and undo restored 1. The deployed Podman worker was not used for this test.
 
 ## First next action
 
-When requested, rebuild local Podman and [try Filter](../packages/conditions/README.md#try-filter) through a live worker. Before Sort, relax the ascending index constraint while retaining uniqueness and source identity.
+When requested, rebuild Podman, verify the API applied the loop migration and run the [Append walkthrough](../packages/items/README.md#try-append-collections) with a live worker. Connect [Loop Over Items](LOOP_OVER_ITEMS.md#try-it) after Append to test the combined output.
 
 ## Refresh this file at the next stopping point
 

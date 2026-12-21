@@ -69,6 +69,83 @@ const marks = {
       />
     </>
   ),
+  loopOverItems: (
+    <>
+      <rect x="2" y="4" width="44" height="40" rx="14" />
+      <path
+        d="M11 22v-2a5 5 0 0 1 5-5h20l-5-5m5 5-5 5M37 26v2a5 5 0 0 1-5 5H12l5 5m-5-5 5-5"
+        stroke="white"
+        strokeWidth="3"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+  aggregate: (
+    <>
+      <path d="M12 3h24l9 9v24l-9 9H12l-9-9V12Z" />
+      <path
+        d="M34 16v-3H14l11 11-11 11h20v-3"
+        fill="none"
+        stroke="white"
+        strokeWidth="3.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+  removeDuplicates: (
+    <>
+      <rect x="2" y="2" width="44" height="44" rx="13" />
+      <g
+        fill="none"
+        stroke="white"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path
+          d="M15 30H12Q9 30 9 27V12Q9 9 12 9H27Q30 9 30 12V15"
+          opacity=".6"
+        />
+        <rect x="17" y="17" width="22" height="22" rx="5" />
+        <path d="m22 28 4 4 8-8" />
+      </g>
+    </>
+  ),
+  limit: (
+    <>
+      <rect x="3" y="3" width="42" height="42" rx="12" />
+      <path
+        d="M13 35h22"
+        stroke="white"
+        strokeWidth="3"
+        strokeDasharray="4 4"
+        opacity=".5"
+      />
+      <path
+        d="M13 13h22M13 20h22M9 28h30"
+        fill="none"
+        stroke="white"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  sort: (
+    <>
+      <path d="M3 13Q3 3 13 3H35Q45 3 45 13V35Q45 45 35 45H13Q3 45 3 35Z" />
+      <path
+        d="M15 35V13m-5 5 5-5 5 5M26 14h11M26 21h8M26 28h5M26 35h2"
+        fill="none"
+        stroke="white"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
   filter: (
     <>
       <path d="M3 8Q3 3 8 3H40Q45 3 45 8V34L34 45H8Q3 45 3 40Z" />
@@ -138,6 +215,18 @@ const marks = {
       />
       <circle cx="31" cy="14" r="3" fill="white" />
       <circle cx="31" cy="34" r="3" fill="white" />
+    </>
+  ),
+  append: (
+    <>
+      <rect x="4" y="3" width="40" height="42" rx="11" />
+      <path
+        d="M13 14h22M13 21h22M13 30h10m7 0h8m-4-4v8M13 37h10"
+        fill="none"
+        stroke="white"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
     </>
   ),
   merge: (
