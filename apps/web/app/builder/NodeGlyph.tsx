@@ -69,6 +69,19 @@ const marks = {
       />
     </>
   ),
+  aggregate: (
+    <>
+      <path d="M12 3h24l9 9v24l-9 9H12l-9-9V12Z" />
+      <path
+        d="M34 16v-3H14l11 11-11 11h20v-3"
+        fill="none"
+        stroke="white"
+        strokeWidth="3.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
   removeDuplicates: (
     <>
       <rect x="2" y="2" width="44" height="44" rx="13" />

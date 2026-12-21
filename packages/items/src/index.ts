@@ -1,4 +1,11 @@
 export {
+  type AggregateOperation,
+  type AggregateOptions,
+  aggregateItems,
+  aggregateOperations,
+  type Metric,
+} from "./aggregate";
+export {
   ItemError,
   maxCollectionBytes,
   maxItems,

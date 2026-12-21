@@ -71,6 +71,7 @@ Each builder workspace creates its own [Zustand store](../apps/web/app/builder/b
 | webhook          | GET or POST method and a webhook credentialId. The worker emits the saved event object on out.                                                                                               |
 | manual           | `json` object encoded as a string. Emits `out`.                                                                                                                                              |
 | set              | `field`, `value`, optional `valueMode`. Shallow add or replace, emits `out`.                                                                                                                 |
+| aggregate        | [Aggregate](../packages/items/README.md#aggregate-contract) emits one summary per group or one overall summary. History returns summaryCounts.input and summaryCounts.output.                |
 | removeDuplicates | [Remove Duplicates](../packages/items/README.md#try-remove-duplicates) keeps first or last occurrences within one collection. History derives matched and excluded counts from attempts.     |
 | limit            | [Limit](../packages/items/README.md#try-limit) keeps the first or last items in current order. History exposes kept and excluded counts as itemCounts.matched and itemCounts.excluded.       |
 | sort             | [Sort](../packages/items/README.md#sort-contract) orders a collection by typed fields, preserving source indexes, count and input order on ties.                                             |

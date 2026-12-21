@@ -123,3 +123,7 @@ A standalone Bun process uses the API image and [trigger service](../packages/tr
 ## Compare duplicates within one collection · 2026-12-21
 
 [Remove Duplicates](../packages/items/README.md#try-remove-duplicates) compares JSON values with recursive object key ordering so PostgreSQL JSONB round trips cannot alter equality. Missing comparison fields retain incomplete records individually. Explicit null values participate in equality. First and last use incoming order so an upstream Sort can control priority. No cross-run state, migration or external effect is required. Drain affected versions before rolling back workers.
+
+## Aggregate creates new summary items · 2026-12-21
+
+A summary can represent many rows, so [Aggregate](../packages/items/README.md#aggregate-contract) starts new indexes in first-seen group order. This preserves the collection contract for Sort, Filter and Limit. An ungrouped empty input yields a single summary to expose zero counts. Grouped empty input has no keys and emits an empty collection. History reports input and output counts independently of exclusion counts. No schema change is needed. Drain versions containing Aggregate before reverting to older workers.

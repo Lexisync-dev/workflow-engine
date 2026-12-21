@@ -11,6 +11,7 @@ import {
   validateHttpDraft,
 } from "../integrations/http-request";
 import { outputDefinition } from "../outputs/output";
+import { aggregateDefinition, metricRules } from "../transformations/aggregate";
 import { filterDefinition, filterRules } from "../transformations/filter";
 import { limitDefinition } from "../transformations/limit";
 import { mathDefinition } from "../transformations/math";
@@ -35,6 +36,7 @@ export const definitions = {
   sort: sortDefinition,
   limit: limitDefinition,
   removeDuplicates: removeDuplicatesDefinition,
+  aggregate: aggregateDefinition,
   condition: conditionDefinition,
   switch: switchDefinition,
   merge: mergeDefinition,
@@ -88,6 +90,7 @@ export function validateNode(
   if (draft) {
     if (kind === "filter") filterRules(config.rules);
     if (kind === "sort") sortRules(config.rules);
+    if (kind === "aggregate") metricRules(config.metrics);
     outputPorts(kind, config);
     return;
   }

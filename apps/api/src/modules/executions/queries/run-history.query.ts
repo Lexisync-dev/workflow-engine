@@ -139,20 +139,24 @@ export async function inspectRun(
         });
         incoming.set(edge.target, values);
       }
+    const counts =
+      object(output?.out) &&
+      typeof output.out.count === "number" &&
+      object(inputs[0]?.value) &&
+      typeof inputs[0].value.count === "number"
+        ? { input: inputs[0].value.count, output: output.out.count }
+        : undefined;
     return {
       id: nodeId,
       reusedFrom: history.find((a) => a.runId !== runId)?.runId ?? null,
       label: node.label,
       kind: node.kind,
-      ...(["filter", "limit", "removeDuplicates"].includes(node.kind) &&
-      object(output?.out) &&
-      typeof output.out.count === "number" &&
-      object(inputs[0]?.value) &&
-      typeof inputs[0].value.count === "number"
+      ...(counts && node.kind === "aggregate" ? { summaryCounts: counts } : {}),
+      ...(counts && ["filter", "limit", "removeDuplicates"].includes(node.kind)
         ? {
             itemCounts: {
-              matched: output.out.count,
-              excluded: inputs[0].value.count - output.out.count,
+              matched: counts.output,
+              excluded: counts.input - counts.output,
             },
           }
         : {}),

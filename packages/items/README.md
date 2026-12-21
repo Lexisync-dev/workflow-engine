@@ -1,6 +1,6 @@
 # @workflow/items
 
-Browser-safe collection operations shared by the builder and node executors. The package uses shared JSON types and the date parser from `@workflow/conditions`. Import the public entry point. [Collection validation](src/collection.ts), [Split Out](src/split-out.ts), [Filter](src/filter.ts), [Sort](src/sort.ts) [Limit](src/limit.ts) and [Remove Duplicates](src/remove-duplicates.ts) share [item types](src/types.ts).
+Browser-safe collection operations shared by the builder and node executors. The package uses shared JSON types and the date parser from `@workflow/conditions`. Import the public entry point. [Collection validation](src/collection.ts), [Split Out](src/split-out.ts), [Filter](src/filter.ts), [Sort](src/sort.ts) [Limit](src/limit.ts), [Remove Duplicates](src/remove-duplicates.ts) and [Aggregate](src/aggregate.ts) share [item types](src/types.ts).
 
 ## Try Split Out
 
@@ -49,7 +49,7 @@ Connect Manual trigger → Split Out → Sort → Output. Use the default Split 
 2. Add a sort field. Set `customer.name` to Text, Ascending. The tie now resolves to Ada before Zoe, yielding 1, 2, 0.
 3. Move the text field up to make it primary. The result becomes 2, 1, 0. Undo restores the previous priority. Use Test or publish and run to inspect the complete output.
 
-The preview shows up to six rows with source indexes and field values. For sample data the inspector follows a linear chain from Manual trigger through Split Out and any Filter, Sort, Limit or Remove Duplicates steps. Otherwise supply a collection or use a Test or History snapshot. Recorded inputs reflect the selected execution.
+The preview shows up to six rows with source indexes and field values. For sample data the inspector follows a linear chain from Manual trigger through Split Out and any Filter, Sort, Limit, Remove Duplicates or Aggregate steps. Otherwise supply a collection or use a Test or History snapshot. Recorded inputs reflect the selected execution.
 
 ### Sort contract
 
@@ -113,3 +113,37 @@ Kind `removeDuplicates` v1 takes string settings. Defaults are `{"compare":"whol
 Comparison is scoped to a single input collection. Whole-item matching considers each item's JSON value and ignores its source index. Object property order is irrelevant, array order matters and strings are case-sensitive. Numbers and numeric strings are distinct. All selected values must match. An absent field or incompatible path keeps the item individually. Explicit nulls match other nulls.
 
 The single active `out` port preserves the surviving records' current order and source indexes. Put Sort before Remove Duplicates to control priority. Empty input produces an empty collection. Nothing is remembered between runs.
+
+## Try Aggregate
+
+Connect Manual trigger → Split Out → Aggregate → Sort → Output. Leave the Split Out field set to `items` and use the following trigger input.
+
+```json
+{
+  "items": [
+    { "region": "east", "total": 20 },
+    { "region": "west", "total": 60 },
+    { "region": "east", "total": 30 }
+  ]
+}
+```
+
+1. In Aggregate, leave Count items as the first metric. Add Sum, enter `total` as the numeric field and name the output `revenue`. The preview shows one summary with count 3 and revenue 110.
+2. Set Group by to `region`. The east summary has count 2 and revenue 50. The west summary has count 1 and revenue 60.
+3. In Sort, select `revenue` as a Number in descending order. West now comes first. Inspect Aggregate in History for the input count and the number of summaries before sorting.
+
+### Aggregate contract
+
+Kind `aggregate` v1 stores two strings. `groupBy` is an optional item field path, blank for a single summary. `metrics` is a JSON-encoded list of one to eight entries with distinct IDs. For the example, the decoded list is
+
+```json
+[
+  { "id": "first", "operation": "count", "field": "", "name": "count" },
+  { "id": "second", "operation": "sum", "field": "total", "name": "revenue" }
+]
+```
+
+- Use a nested field such as `order.total`, a primitive value reference `{{ $item }}` or the source index `{{ $index }}`. Names must be unique identifiers of up to 64 characters. The keys `group`, `__proto__`, `constructor` and `prototype` are reserved.
+- Group keys are scalar JSON values. Null forms its own group. Missing fields, objects and arrays fail grouping. Groups follow first appearance and retain key types. Each summary has a new zero-based index and includes the grouping value under `group` when grouping is enabled.
+- `count` counts every input row. Numeric metrics skip missing and null values and reject other non-numbers. With no numeric values, `sum` returns 0 and `average`, `min` and `max` return null. Calculations use JavaScript numbers and reject overflow.
+- Empty input produces one summary without grouping and zero summaries with grouping. The active `out` collection's count is the number of summaries. Each summary contains its named metrics. Existing collection size limits apply.

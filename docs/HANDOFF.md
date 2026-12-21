@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-21.** Sort (`3a6f6b9`) and Limit (`2878e4f`) are local commits on `workflow-sort-node`. Remove Duplicates follows on the same branch. The running Podman stack remains on Filter.
+**Snapshot taken 2026-12-21.** Sort (`3a6f6b9`), Limit (`2878e4f`) and Remove Duplicates (`05db11d`) are local commits on `workflow-sort-node`. Aggregate follows on the same branch. Leave the unrelated change in `future.md` untouched. The running Podman stack remains on Filter.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Aggregate](../packages/items/README.md#try-aggregate) adds grouped and overall [summary calculations](../packages/items/src/aggregate.ts), a [metric editor](../apps/web/app/builder/AggregateSettings.tsx) and input and output counts in History. No migration or new service.
 
 [Remove Duplicates](../packages/items/README.md#try-remove-duplicates) compares [item values](../packages/items/src/remove-duplicates.ts) or selected fields. See the [inspector](../apps/web/app/builder/DuplicatePreview.tsx) and [leased execution test](../tests/integration/remove-duplicates.test.ts). No migration or new service.
 
@@ -80,13 +82,13 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 37 Turbo test tasks passed without cache with isolated PostgreSQL fixtures and disposable Redis, including 147 web, 19 node, 13 items and 48 integration tests. All 23 typecheck tasks (19 cached) and 24 build tasks (21 cached) passed. Boundaries passed. Repository lint flags an existing import order issue in the ignored local webhook sender.
+All 37 Turbo test tasks passed without cache with isolated PostgreSQL fixtures and disposable Redis, including 148 web, 21 node, 16 items and 49 integration tests. All 23 typecheck tasks (17 cached) and 24 build tasks (21 cached) passed. Boundaries passed. Repository lint flags an existing import order issue in the ignored local webhook sender.
 
-Temporary Chrome and web sessions verified insertion after Filter, field selection, first and last occurrences, multiple fields and missing-field feedback without saving. The local Podman stack was unchanged. Sort, Limit and Remove Duplicates have not yet run on its live worker.
+A temporary Chrome and web session verified inserting Aggregate after Filter, live sum and average, output renaming, grouping, metric removal and undo without saving. The [integration test](../tests/integration/aggregate.test.ts) verified a published leased run feeding Sort and History. The running Podman worker still needs rebuilding to test the collection nodes added after Filter.
 
 ## First next action
 
-When requested, rebuild Podman to [test the collection nodes](../packages/items/README.md#try-remove-duplicates) with the live worker. Aggregate is the proposed next node.
+When requested, rebuild Podman to [test the collection nodes](../packages/items/README.md#try-aggregate) with a live worker. Next design Loop Over Items with durable batch checkpoints.
 
 ## Refresh this file at the next stopping point
 

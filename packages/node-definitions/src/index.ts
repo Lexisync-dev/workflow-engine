@@ -24,6 +24,13 @@ export {
   validHttpUrl,
 } from "./integrations/http-request";
 export {
+  aggregateOptions,
+  defaultMetric,
+  type MetricRule,
+  maxMetrics,
+  metricRules,
+} from "./transformations/aggregate";
+export {
   compileFilter,
   defaultFilterRule,
   type FilterRule,

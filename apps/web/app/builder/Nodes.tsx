@@ -15,6 +15,7 @@ import {
 } from "@workflow/ui";
 import { Plus, Search, Trash2, X } from "lucide-react";
 import { useState } from "react";
+import { AggregateSettings } from "./AggregateSettings";
 import s from "./builder.module.css";
 import { DuplicatePreview } from "./DuplicatePreview";
 import { ExpressionField } from "./ExpressionField";
@@ -43,6 +44,8 @@ const descriptions = {
   sort: "Order items by one or more fields",
   limit: "Keep the first or last collection items",
   removeDuplicates: "Deduplicate by item or matching fields",
+  aggregate:
+    "Group items and calculate count, sum, average, minimum and maximum",
   condition: "Split by rule",
   switch: "Route by ordered rules",
   merge: "Combine branches",
@@ -237,6 +240,15 @@ export function Inspector({
           )}
           {definition.properties.map(({ key, label, options, multiline }) => {
             if (data.kind === "schedule") return null;
+            if (data.kind === "aggregate")
+              return key === "metrics" && node ? (
+                <AggregateSettings
+                  key={node.id}
+                  node={node}
+                  graph={graph}
+                  change={(config) => update({ ...data, config })}
+                />
+              ) : null;
             if (data.kind === "removeDuplicates" && key === "fields" && node)
               return (
                 <DuplicatePreview

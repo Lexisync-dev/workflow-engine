@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-21 on top of `16c0e56`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Aggregate · 2026-12-21
+
+[Aggregate](../packages/items/README.md#try-aggregate) computes up to eight named metrics, optionally grouped by a scalar field. The builder supports live previews and History counts. The [integration test](../tests/integration/aggregate.test.ts) covers grouping, downstream sorting, publication and leased execution.
+
 ## Remove Duplicates · 2026-12-21
 
 [Remove Duplicates](../packages/items/README.md#try-remove-duplicates) supports whole items and composite fields, first or last selection, kept and removed previews and History counts. The [integration test](../tests/integration/remove-duplicates.test.ts) exercises validation, publication and leased execution.

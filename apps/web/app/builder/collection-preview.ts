@@ -1,5 +1,6 @@
 import { evaluateExpression } from "@workflow/expressions";
 import {
+  aggregateItems,
   filterItems,
   type ItemCollection,
   limitItems,
@@ -9,6 +10,7 @@ import {
   splitOut,
 } from "@workflow/items";
 import {
+  aggregateOptions,
   checkJson,
   compileFilter,
   compileSort,
@@ -65,6 +67,9 @@ export function collectionInput(
               duplicateOptions(data.config),
             ).out;
             break;
+          case "aggregate":
+            result = aggregateItems(result, aggregateOptions(data.config));
+            break;
           case "limit":
             result = limitItems(result, limitOptions(data.config));
             break;
@@ -74,7 +79,9 @@ export function collectionInput(
     }
     if (current.data.kind === "splitOut") break;
     if (
-      ["filter", "sort", "limit", "removeDuplicates"].includes(parent.data.kind)
+      ["filter", "sort", "limit", "removeDuplicates", "aggregate"].includes(
+        parent.data.kind,
+      )
     )
       chain.push(parent);
     else if (parent.data.kind !== "splitOut") break;

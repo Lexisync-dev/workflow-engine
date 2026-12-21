@@ -31,6 +31,7 @@ Rootless Linux Podman uses the user systemd socket and Compose provider through 
 
 ## Local entry points
 
+- [Aggregate](../packages/items/README.md#try-aggregate) creates a fresh collection of summaries. Summary indexes start at zero.
 - [Remove Duplicates](../packages/items/README.md#try-remove-duplicates) compares JSON values or selected fields within one collection.
 - [Limit](../packages/items/README.md#try-limit) retains the first or last items in the current collection order.
 - [Sort](../packages/items/README.md#try-sort) accepts reordered collections. Source indexes identify original items even after filtering and sorting.
