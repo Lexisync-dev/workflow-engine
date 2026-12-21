@@ -40,6 +40,7 @@ export interface NodeHistory {
   id: string;
   label: string;
   kind: PlaygroundKind;
+  itemCounts?: { matched: number; excluded: number };
   matchedPorts?: { id: string; label: string }[];
   inputs: { source: string | null; sourcePort: string; value: Json }[];
   attempts: {

@@ -69,6 +69,18 @@ const marks = {
       />
     </>
   ),
+  filter: (
+    <>
+      <path d="M3 8Q3 3 8 3H40Q45 3 45 8V34L34 45H8Q3 45 3 40Z" />
+      <path
+        d="M11 13H37L27 25V33L21 36V25Z"
+        fill="none"
+        stroke="white"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
   splitOut: (
     <>
       <rect x="2" y="3" width="44" height="42" rx="10" />

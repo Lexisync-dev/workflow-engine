@@ -11,6 +11,7 @@ import {
   validateHttpDraft,
 } from "../integrations/http-request";
 import { outputDefinition } from "../outputs/output";
+import { filterDefinition, filterRules } from "../transformations/filter";
 import { mathDefinition } from "../transformations/math";
 import { setDefinition } from "../transformations/set";
 import { splitOutDefinition } from "../transformations/split-out";
@@ -27,6 +28,7 @@ export const definitions = {
   set: setDefinition,
   math: mathDefinition,
   splitOut: splitOutDefinition,
+  filter: filterDefinition,
   condition: conditionDefinition,
   switch: switchDefinition,
   merge: mergeDefinition,
@@ -78,6 +80,7 @@ export function validateNode(
   if (kind === "webhook" && draft) validateWebhook(config, true);
   if (kind === "httpRequest") validateHttpDraft(config);
   if (draft) {
+    if (kind === "filter") filterRules(config.rules);
     outputPorts(kind, config);
     return;
   }

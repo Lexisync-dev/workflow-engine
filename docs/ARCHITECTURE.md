@@ -4,7 +4,7 @@ Baseline `e0f3215`. See [component diagrams](architecture/README.md), [execution
 
 ## Ownership and dependency direction
 
-The 22 workspaces comprise 3 apps, 18 shared packages and [integration tests](../tests/integration). All 11 packages from the original restructuring plan exist. Orchestration, logging, observability, expressions, credentials, triggers and items were added separately.
+The 23 workspaces comprise 3 apps, 19 shared packages and [integration tests](../tests/integration). All 11 packages from the original restructuring plan exist. Orchestration, logging, observability, expressions, credentials, triggers, items and conditions were added separately.
 
 | Owner                                                                                           | Boundary and starting point                                                                                                                                                      |
 | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -19,6 +19,7 @@ The 22 workspaces comprise 3 apps, 18 shared packages and [integration tests](..
 | [credentials](../packages/credentials/README.md)                                                | Server-only encrypted storage, workspace metadata, rotation and leased node resolution.                                                                                          |
 | [database](../packages/database/src)                                                            | PostgreSQL options, migrations, entities, repositories, row locks, checkpoints and execution persistence.                                                                        |
 | [queue](../packages/queue/src) and [config](../packages/config/src)                             | Producer, job format and Redis connection. Server environment, access validation, execution mode and limits.                                                                     |
+| [conditions](../packages/conditions/README.md)                                                  | Shared scalar and date comparisons. Node definitions own validation and Filter predicate compilation.                                                                            |
 | [items](../packages/items/README.md)                                                            | Browser-safe collection types, source indexes, size limits and array splitting shared by the inspector and executor.                                                             |
 | [node-definitions](../packages/node-definitions/src) and [nodes](../packages/nodes/src)         | Browser-compatible metadata, defaults, property controls, ports and validation. Server handlers and independent preview, retry and replay allowlists.                            |
 | [expressions](../packages/expressions/README.md)                                                | Browser/server parser, path validation, reference suggestions and deterministic JSON evaluation. Depends only on types.                                                          |
@@ -27,7 +28,7 @@ The 22 workspaces comprise 3 apps, 18 shared packages and [integration tests](..
 
 The [UI kit](../packages/ui/README.md) exports React primitives and a Tailwind 4 stylesheet. Next.js runs PostCSS and loads the shared styles in its [root layout](../apps/web/app/layout.tsx). Application features own data fetching and workflow behavior.
 
-[Boundary checks](../scripts/check-boundaries.mjs) enforce package rules. Web may import types, contracts, graph, node definitions, expressions and UI. Only integration tests reach into other applications. Container runtime copies follow declared dependencies, so a working root install alone does not establish image correctness.
+[Boundary checks](../scripts/check-boundaries.mjs) enforce package rules. Web may import types, contracts, graph, node definitions, expressions, items and UI. Only integration tests reach into other applications. Container runtime copies follow declared dependencies, so a working root install alone does not establish image correctness.
 
 Each builder workspace creates its own [Zustand store](../apps/web/app/builder/builder-store.ts). Components read slices with [useBuilderStore](../apps/web/app/builder/useBuilderStore.ts) and call store actions to update the draft, node selection, mobile sheet and execution tab. Only the graph and name enter the draft serializer. TanStack Query owns server responses and polling.
 
@@ -63,19 +64,20 @@ Each builder workspace creates its own [Zustand store](../apps/web/app/builder/b
 
 [Validation](../apps/api/src/modules/workflows/workflow.validation.ts) allows draft incompleteness but enforces structural checks. Published graphs require one manual, schedule or webhook trigger and a connected DAG. Only graphs with a manual or schedule root and preview-safe handlers accept temporary execution. Max 40 nodes and 80 edges. Node IDs are 1–64 letters, digits, underscores or hyphens. No inbound edge to a trigger, no outgoing edge from output, valid source ports only, multiple inbound connections only on merge. Config values are strings and keys are definition-specific. JSON validation rejects nonfinite numbers, invalid characters and nesting beyond 12 levels.
 
-| Kind        | Configuration and output                                                                                                                                                             |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| httpRequest | Static method, url and credentialId, plus valueMode and value for JSON bodies. Emits status and optional body on out. [Policy and limits](../packages/nodes/readme.md#http-request). |
-| schedule    | Five-field cron and time zone. The [scheduler process](SCHEDULE_TRIGGER.md) admits due runs. The handler emits the stored event.                                                     |
-| webhook     | GET or POST method and a webhook credentialId. The worker emits the saved event object on out.                                                                                       |
-| manual      | `json` object encoded as a string. Emits `out`.                                                                                                                                      |
-| set         | `field`, `value`, optional `valueMode`. Shallow add or replace, emits `out`.                                                                                                         |
-| splitOut    | [Split Out](../packages/items/README.md) resolves an array field or expression and emits one ordered collection on `out`. Empty arrays keep the branch active.                       |
-| math        | As above plus `operator` (add, subtract, multiply). Updates a numeric field and emits `out`.                                                                                         |
-| condition   | Same keys with equals, gte or lt. Emits either `yes` or `no`.                                                                                                                        |
-| switch      | [Ordered rules](SWITCH.md) select the first match, all matches or fallback. Each selected ID emits the entire input. Run detail includes matched output IDs and labels.              |
-| merge       | Empty config. Combines active object inputs in deterministic order, later keys win. Emits `out`.                                                                                     |
-| output      | Empty config. Terminal, no outgoing editor ports. Returns the input under `out`.                                                                                                     |
+| Kind        | Configuration and output                                                                                                                                                                     |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| httpRequest | Static method, url and credentialId, plus valueMode and value for JSON bodies. Emits status and optional body on out. [Policy and limits](../packages/nodes/readme.md#http-request).         |
+| schedule    | Five-field cron and time zone. The [scheduler process](SCHEDULE_TRIGGER.md) admits due runs. The handler emits the stored event.                                                             |
+| webhook     | GET or POST method and a webhook credentialId. The worker emits the saved event object on out.                                                                                               |
+| manual      | `json` object encoded as a string. Emits `out`.                                                                                                                                              |
+| set         | `field`, `value`, optional `valueMode`. Shallow add or replace, emits `out`.                                                                                                                 |
+| filter      | [Filter](../packages/conditions/README.md) applies all or any condition to collection items, preserving indexes. Successful run detail includes itemCounts with matched and excluded totals. |
+| splitOut    | [Split Out](../packages/items/README.md) resolves an array field or expression and emits one ordered collection on `out`. Empty arrays keep the branch active.                               |
+| math        | As above plus `operator` (add, subtract, multiply). Updates a numeric field and emits `out`.                                                                                                 |
+| condition   | Same keys with equals, gte or lt. Emits either `yes` or `no`.                                                                                                                                |
+| switch      | [Ordered rules](SWITCH.md) select the first match, all matches or fallback. Each selected ID emits the entire input. Run detail includes matched output IDs and labels.                      |
+| merge       | Empty config. Combines active object inputs in deterministic order, later keys win. Emits `out`.                                                                                             |
+| output      | Empty config. Terminal, no outgoing editor ports. Returns the input under `out`.                                                                                                             |
 
 Absent mode means fixed. Expression mode accepts `{{ $json.items[0].price }}`, `{{ $node['order'].json.total }}` and `{{ $execution.id }}`. A standalone reference preserves type. Surrounding text accepts scalars. References use IDs, never labels. Only completed ancestors with one emitted value are usable. A statically valid ancestor might be skipped. Missing runtime data fails the node. See [limits and examples](../packages/expressions/README.md). Do not reinterpret old templates or enable general-purpose code execution.
 

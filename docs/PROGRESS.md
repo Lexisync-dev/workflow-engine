@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-21 on top of `16c0e56`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Filter and shared comparisons · 2026-12-21
+
+[Filter](../packages/conditions/README.md) supports nested fields, item and source index references, AND/OR conditions, typed comparisons, preview samples and History counts. Condition and Switch share scalar comparison logic. The [integration test](../tests/integration/filter.test.ts) covers publication and leased execution.
+
 ## Split Out and collection processing · 2026-12-21
 
 [Items](../packages/items/README.md) defines ordered, bounded collections. Split Out supports field and expression inputs, a live preview, published execution and inspection in History. Downstream nodes receive a single collection. Per-item execution remains open.

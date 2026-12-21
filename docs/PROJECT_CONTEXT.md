@@ -31,6 +31,7 @@ Rootless Linux Podman uses the user systemd socket and Compose provider through 
 
 ## Local entry points
 
+- [Filter](../packages/conditions/README.md) keeps collection items using all or any condition. Item references are scoped to Filter.
 - [Split Out](../packages/items/README.md) creates a bounded collection from an array. Each downstream node receives the whole collection once.
 - [Switch](SWITCH.md) uses configuration-driven output IDs. Resolve ports from the actual node settings when validating wires or displaying branches.
 - [Schedule Trigger](SCHEDULE_TRIGGER.md) uses a separate scheduler process from the API image. Start it after migrations. The worker still executes scheduled graphs.

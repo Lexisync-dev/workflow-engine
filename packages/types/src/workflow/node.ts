@@ -5,6 +5,7 @@ export type PlaygroundKind =
   | "set"
   | "math"
   | "splitOut"
+  | "filter"
   | "condition"
   | "switch"
   | "merge"

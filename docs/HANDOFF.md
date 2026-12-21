@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-21.** Split Out implemented on `workflow-items` from `main` at `3739867`. The local Podman stack remains on the Switch release.
+**Snapshot taken 2026-12-21.** Filter implemented on `workflow-filter-node` from `main` at `a35ad30`. The local Podman stack remains on the Split Out release.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Filter](../packages/conditions/README.md) uses a [shared predicate](../packages/node-definitions/src/transformations/filter.ts), [item collections](../packages/items/src/index.ts), [inspector](../apps/web/app/builder/FilterRules.tsx) and [executor](../packages/nodes/src/transformations/filter/execute.ts). Successful run detail adds optional itemCounts. No migration.
 
 [Split Out](../packages/items/README.md) shares the collection constructor between the [preview](../apps/web/app/builder/SplitOutPreview.tsx) and [executor](../packages/nodes/src/transformations/split-out/execute.ts). The [integration test](../tests/integration/split-out.test.ts) checks preview, publication, leased execution and history. No migration or new service.
 
@@ -72,13 +74,13 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 35 Turbo test tasks passed without cache using isolated PostgreSQL fixtures and disposable Redis, including 143 web, 3 items and 44 integration tests. All 22 typecheck tasks passed (15 cached). All 23 build tasks passed (15 cached) after restarting a stalled sandboxed Next.js build. Boundaries, changed-file Biome and whitespace checks passed. Repository lint still flags import order in the ignored local webhook sender.
+All 37 Turbo test tasks passed without cache using isolated PostgreSQL fixtures and disposable Redis, including 144 web and 45 integration tests. Three additional executor regression tests passed separately. All 23 typecheck tasks passed (17 cached) and all 24 build tasks passed (21 cached). Boundaries passed. The ignored local webhook sender still fails repository-wide lint on import ordering.
 
-The Split Out integration test uses leased execution in the test process. No live worker or browser run of Split Out yet. The existing local Switch stack was left running.
+Headless Chrome against a temporary web build verified edge insertion, adding and removing rules, AND/OR selection and live counts on the Split Out demo without saving. The test server was stopped. Leased execution ran in integration tests. Filter has not run on the live Podman worker.
 
 ## First next action
 
-When requested, rebuild local Podman and [exercise Split Out](../packages/items/README.md#try-split-out) through a live worker. Next, implement Filter with stable source indexes.
+When requested, rebuild local Podman and [try Filter](../packages/conditions/README.md#try-filter) through a live worker. Before Sort, relax the ascending index constraint while retaining uniqueness and source identity.
 
 ## Refresh this file at the next stopping point
 
