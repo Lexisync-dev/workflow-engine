@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-21.** Webhook Trigger implementation on `workflow-webhook-trigger` from `main` at `57a2162`. The user's Podman application stack remains on main with its local HTTP Request demo. Only temporary services were used to test this branch.
+**Snapshot taken 2026-12-21.** Webhook Trigger merged on `main` at `cca0475`. Only documentation changes are pending. The local Podman stack was rebuilt for this revision and the orders demo was configured separately.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-The [webhook guide](../packages/triggers/README.md) covers sender setup and deployment. The [service](../packages/triggers/src/webhooks.ts), [API](../apps/api/src/modules/webhooks/webhooks.controller.ts), [migration](../packages/database/src/migrations/1797520000000-webhooks.ts), dedicated credential kind, [inspector](../apps/web/app/builder/WebhookPanel.tsx) and worker handler are implemented. A saved draft supports one-shot test capture. Only explicit activation connects a published version to the live endpoint.
+The [webhook guide](WEBHOOK_TRIGGER.md) covers setup, sample capture, live delivery and troubleshooting. The [package reference](../packages/triggers/README.md) describes the API, transaction boundaries and deployment. The [service](../packages/triggers/src/webhooks.ts), [API](../apps/api/src/modules/webhooks/webhooks.controller.ts), [migration](../packages/database/src/migrations/1797520000000-webhooks.ts), dedicated credential kind, [inspector](../apps/web/app/builder/WebhookPanel.tsx) and worker handler are implemented. A saved draft supports one-shot test capture. Only explicit activation connects a published version to the live endpoint.
 
 [HTTP Request](../packages/nodes/readme.md#http-request) is registered. [Builder settings](../apps/web/app/builder/HttpSettings.tsx) use the server's approved targets and metadata-only credential list. The [executor](../packages/nodes/src/integrations/http-request/execute.ts) receives access through the [leased handler](../packages/orchestrator/src/http-request.ts). No migration was required. An empty target list disables outbound requests.
 
@@ -66,13 +66,17 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 33 Turbo test tasks passed with isolated PostgreSQL and Redis, including 138 web, 7 API and 41 integration tests. All 21 typechecks (6 cached) and 22 build tasks (19 cached) passed. Frozen install, Compose validation, migration verification, lint and boundaries passed. OpenAPI listed 21 paths and 26 operations. Biome now excludes private local environment Compose overrides from formatting.
+For the documentation pass, the exact Bun sender in the guide passed GET and POST capture, live delivery and duplicate checks against a temporary API, separate worker and disposable PostgreSQL and Redis. Both workflows succeeded. The POST sample matched the documented JSON. The existing stack was left untouched. The trigger and web inspector tests passed. Repository lint flagged import ordering in the ignored local demo sender.
 
-A temporary API accepted a sample with no downstream call. After an API restart two identical live events produced a single run and a single authenticated downstream HTTP call through a separate BullMQ worker. The inspected history contained neither synthetic credential. Headless Chrome showed the webhook tile, active version, production URL and listener controls. Interactive clicks, container image rebuilds, third-party webhook senders and public ingress were not exercised.
+Earlier local Podman verification covered sample capture and a live order sent twice with the same event ID. Both deliveries returned the same run ID. The downstream service returned 201 and a total of 75.
+
+During implementation, all 33 Turbo test tasks passed with isolated PostgreSQL and Redis, including 138 web, 7 API and 41 integration tests. All 21 typechecks (6 cached) and 22 build tasks (19 cached) passed. Frozen install, Compose validation, migration verification, lint and boundaries passed. OpenAPI listed 21 paths and 26 operations. Biome now excludes private local environment Compose overrides from formatting.
+
+A temporary API accepted a sample with no downstream call. After an API restart two identical live events produced a single run and a single authenticated downstream HTTP call through a separate BullMQ worker. The inspected history contained neither synthetic credential. Headless Chrome showed the webhook tile, active version, production URL and listener controls. Interactive clicks, third-party webhook senders and public ingress were not exercised.
 
 ## First next action
 
-When requested, rebuild the Podman stack to apply the migration and exercise the [documented sample and live delivery](../packages/triggers/README.md#try-a-webhook) using a separate synthetic webhook secret. Before exposing public ingress, address provider authentication, rate limits and retention. The [roadmap](ROADMAP.md) identifies scheduled execution as the next trigger milestone.
+To reproduce the local check, follow [Run the local demo](WEBHOOK_TRIGGER.md#run-the-local-demo). On a fresh checkout, [create a minimal workflow](WEBHOOK_TRIGGER.md#set-up-a-workflow) because the demo sender is private and untracked. Before exposing public ingress, address provider authentication, rate limits and retention. The [roadmap](ROADMAP.md) identifies scheduled execution as the next trigger milestone.
 
 ## Refresh this file at the next stopping point
 

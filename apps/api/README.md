@@ -50,6 +50,6 @@ See [key setup and rotation](../../packages/credentials/README.md). Local access
 
 ## Webhook Trigger
 
-See [setup, request examples and delivery semantics](../../packages/triggers/README.md). Manage a saved workflow with GET and POST on `/playground/workflows/:id/webhook`. The [action contract](../../packages/contracts/src/webhooks.ts) requires the latest revision and observed active version. Use listen or stop for a test sample and activate or deactivate for production delivery. Publish before activating.
+See [setup and example requests](../../docs/WEBHOOK_TRIGGER.md) and the [delivery contract](../../packages/triggers/README.md#api-and-delivery-semantics). Manage a saved workflow with GET and POST on `/playground/workflows/:id/webhook`. The [action contract](../../packages/contracts/src/webhooks.ts) requires the latest revision and observed active version. Use listen or stop for a test sample and activate or deactivate for production delivery. Publish before activating.
 
 Only the two webhook ingress methods use `X-Webhook-Secret` instead of the platform bearer token. GET and POST on `/webhooks/:scope/:id` accept the configured method with `scope` equal to test or live. Live delivery also requires `X-Event-Id`. The API returns 202 and never waits for the worker output. In production set `WORKFLOW_WEBHOOK_BASE_URL` to the externally reachable HTTPS API base. Webhook workflows reject direct version runs and temporary execution previews. Explicit reruns remain available.
