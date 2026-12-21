@@ -2,9 +2,8 @@
 
 ## Current node sequence
 
-The first three priorities are covered by [error handling](../packages/errors/README.md). Continue in the order below.
+[Error handling](../packages/errors/README.md) and [Error Trigger](ERROR_TRIGGER.md) cover priorities 1–4. Continue in the order below.
 
-4. **Error Trigger** — dispatch a handler workflow for a terminal failure. Bind a published handler version in the same workspace, deduplicate by failed run ID, prevent recursive failures and pass sanitized metadata only. Test late delivery and restart.
 5. **Respond to Webhook** — define bounded response time, status and headers, timeouts, authentication and fallback behavior for suspended runs.
 6. **Execute Sub-workflow** — pin child versions, enforce depth and cycle limits, persist parent/child lineage and define cancellation and output mapping.
 7. **Wait for Webhook** — authenticate one-time callbacks and make expiry and cancellation races atomic.

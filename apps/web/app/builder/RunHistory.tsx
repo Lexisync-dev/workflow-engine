@@ -427,6 +427,12 @@ export function RunInspector({
         {run.wait && ` · Waiting until ${timestamp(run.wait.resumeAt)}`}
         {run.finishedAt && ` · ${duration(run.queuedAt, run.finishedAt)} total`}
       </p>
+      {run.errorOf && (
+        <p className={s.meta}>
+          Triggered by failed run{" "}
+          <code title={run.errorOf}>{run.errorOf.slice(0, 8)}</code>
+        </p>
+      )}
       {run.rerunOf && (
         <p className={s.meta}>
           Rerun of {run.rerunOf.slice(0, 8)} from the trigger

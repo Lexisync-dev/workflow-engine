@@ -4,6 +4,19 @@ import s from "./node.module.css";
 
 // A different silhouette for each operation, including at overview scale.
 const marks = {
+  errorTrigger: (
+    <>
+      <circle cx="24" cy="24" r="22" />
+      <path
+        d="M24 10 39 36H9ZM24 20v6m0 5v.5"
+        fill="none"
+        stroke="white"
+        strokeWidth="3"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </>
+  ),
   stopAndError: (
     <>
       <path d="M15 2h18l13 13v18L33 46H15L2 33V15Z" />

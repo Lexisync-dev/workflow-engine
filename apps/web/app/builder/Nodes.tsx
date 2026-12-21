@@ -21,6 +21,7 @@ import { AppendPreview } from "./AppendPreview";
 import s from "./builder.module.css";
 import { DuplicatePreview } from "./DuplicatePreview";
 import { ErrorSettings } from "./ErrorSettings";
+import { ErrorTriggerPanel, FailureSource } from "./ErrorTriggerPanel";
 import { ExpressionField } from "./ExpressionField";
 import { FilterRules } from "./FilterRules";
 import type { Draft, Tile } from "./graph";
@@ -63,6 +64,7 @@ const descriptions = {
   join: "Match rows by fields from two collections",
   append: "Stack collection rows from multiple branches",
   merge: "Combine object fields from branches",
+  errorTrigger: "React to another workflow failure",
   stopAndError: "Fail with a custom message",
   output: "Return data",
 };
@@ -214,11 +216,13 @@ export function Inspector({
                 value={data.kind}
                 onChange={(event) => {
                   const kind =
-                    event.target.value === "schedule"
-                      ? "schedule"
-                      : event.target.value === "webhook"
-                        ? "webhook"
-                        : "manual";
+                    event.target.value === "errorTrigger"
+                      ? "errorTrigger"
+                      : event.target.value === "schedule"
+                        ? "schedule"
+                        : event.target.value === "webhook"
+                          ? "webhook"
+                          : "manual";
                   update({
                     kind,
                     label:
@@ -232,6 +236,9 @@ export function Inspector({
                 <NativeSelectOption value="manual">
                   Manual trigger
                 </NativeSelectOption>
+                <NativeSelectOption value="errorTrigger">
+                  Error Trigger
+                </NativeSelectOption>
                 <NativeSelectOption value="schedule">
                   Schedule Trigger
                 </NativeSelectOption>
@@ -240,6 +247,15 @@ export function Inspector({
                 </NativeSelectOption>
               </NativeSelect>
             </div>
+          )}
+          {data.kind === "errorTrigger" && (
+            <FailureSource
+              workflowId={version?.id}
+              value={data.config.sourceWorkflowId}
+              change={(sourceWorkflowId) =>
+                update({ ...data, config: { sourceWorkflowId } })
+              }
+            />
           )}
           {data.kind === "schedule" && (
             <ScheduleSettings
@@ -279,7 +295,8 @@ export function Inspector({
                   change={(config) => update({ ...data, config })}
                 />
               ) : null;
-            if (data.kind === "schedule") return null;
+            if (data.kind === "schedule" || data.kind === "errorTrigger")
+              return null;
             if (data.kind === "loopOverItems" && key === "steps" && node)
               return (
                 <LoopSettings
@@ -428,6 +445,11 @@ export function Inspector({
           />
           {isTrigger(data.kind) && version && (
             <>
+              <ErrorTriggerPanel
+                version={version}
+                saved={!!savedCurrent}
+                failure={data.kind === "errorTrigger"}
+              />
               <SchedulePanel
                 version={version}
                 saved={!!savedCurrent}

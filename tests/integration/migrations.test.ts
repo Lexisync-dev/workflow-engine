@@ -6,6 +6,7 @@ import {
   Credentials1797510000000,
   DurableWait1797550000000,
   databaseOptions,
+  ErrorHandlers1797560000000,
   findWorkflow,
   InitialWorkflows1797434000000,
   LoopBatches1797540000000,
@@ -90,6 +91,10 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
     await waits.up(runner);
     await waits.down(runner);
     await waits.up(runner);
+    const handlers = new ErrorHandlers1797560000000();
+    await handlers.up(runner);
+    await handlers.down(runner);
+    await handlers.up(runner);
     const attempts = await runner.manager.find(NodeAttemptEntity, {
       relations: { run: { version: true }, node: true },
       order: { attempt: "ASC" },
@@ -170,6 +175,7 @@ test("documented schema inspection matches the fully migrated database", async (
       "pending_occurrences",
       "due_schedules",
       "due_waits",
+      "pending_error_runs",
       "expiring_worker_runs",
       "run_transition_history",
     ])

@@ -151,3 +151,7 @@ The existing sequential scheduler makes a whole-run pause safe between attempts.
 ## 2026-12-21 · Retry before routing errors
 
 A retry delay uses the durable waiting state so the worker can release its slot. Only explicitly eligible local operations opt into automatic retries. An external request may already have produced a side effect. Handled errors produce a sanitized, reusable output checkpoint. Only an intentional Stop and Error can expose a matching author-configured message. This keeps arbitrary handler exceptions out of execution history. See [the policy contract](../packages/errors/README.md).
+
+## 2026-12-21 · Pin one error handler per source
+
+Failure and handler admission share a transaction to remove the gap between recording failure and dispatch. The scheduler can recover queued handler runs using their unique source reference. The failure payload omits raw data and free-form messages. Error Trigger versions never recursively raise handler runs. See [Error Trigger](ERROR_TRIGGER.md).

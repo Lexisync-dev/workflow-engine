@@ -30,7 +30,7 @@ export class WorkflowRerunService {
       const versionId = source.versionId;
       const trigger = await manager.findOneBy(WorkflowNodeEntity, {
         versionId,
-        kind: In(["manual", "webhook", "schedule"]),
+        kind: In(["manual", "webhook", "schedule", "errorTrigger"]),
       });
       if (!trigger) throw new ConflictException("This version has no trigger.");
       const input =

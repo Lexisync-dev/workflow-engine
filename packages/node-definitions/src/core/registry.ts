@@ -29,6 +29,7 @@ import { setDefinition } from "../transformations/set";
 import { sortDefinition, sortRules } from "../transformations/sort";
 import { splitOutDefinition } from "../transformations/split-out";
 import { textDefinition } from "../transformations/text";
+import { errorTriggerDefinition } from "../triggers/error-trigger";
 import { manualDefinition } from "../triggers/manual";
 import { scheduleDefinition } from "../triggers/schedule";
 import { validateWebhook, webhookDefinition } from "../triggers/webhook";
@@ -37,6 +38,7 @@ import { checkJson, invalid, object } from "./validation";
 export const definitions = {
   manual: manualDefinition,
   schedule: scheduleDefinition,
+  errorTrigger: errorTriggerDefinition,
   webhook: webhookDefinition,
   httpRequest: httpRequestDefinition,
   set: setDefinition,
@@ -137,5 +139,10 @@ export function validateNode(
 }
 
 export function isTrigger(kind: string) {
-  return kind === "manual" || kind === "webhook" || kind === "schedule";
+  return (
+    kind === "errorTrigger" ||
+    kind === "manual" ||
+    kind === "webhook" ||
+    kind === "schedule"
+  );
 }

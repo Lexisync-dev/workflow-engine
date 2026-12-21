@@ -1,5 +1,7 @@
 # @workflow/triggers
 
+[Error Trigger](../../docs/ERROR_TRIGGER.md) binds a published handler to a source workflow and redispatches pending failure runs.
+
 Server-side webhook activation, sample capture and durable event admission for the single workspace. The [controller](../../apps/api/src/modules/webhooks/webhooks.controller.ts) handles HTTP and dispatch. The [service](src/webhooks.ts) stores the run and event together. A webhook execution uses the normal worker, execution history, cancellation and rerun paths.
 
 ## Try a webhook

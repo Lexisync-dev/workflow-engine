@@ -29,6 +29,7 @@ import { findRetryableNodeKey } from "./retryable-node.query";
 function mapRunSummary(run: WorkflowRunEntity): RunSummary {
   return {
     id: run.id,
+    ...(run.errorOf ? { errorOf: run.errorOf } : {}),
     rerunOf: run.rerunOf,
     retryOf: run.retryOf,
     retryNode: run.retryNode,
@@ -62,6 +63,7 @@ export async function listRunHistory(
     .innerJoin("r.version", "v")
     .select([
       "r.id",
+      "r.errorOf",
       "r.rerunOf",
       "r.retryOf",
       "r.retryNode",

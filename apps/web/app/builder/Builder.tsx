@@ -286,8 +286,10 @@ function Editor({
   const savedCurrent = !!version && !dirty;
   const canSave = !savedCurrent && !!name.trim() && validation.canSave;
   const webhook = nodes.find((n) => n.data.kind === "webhook");
+  const failure = nodes.find((n) => n.data.kind === "errorTrigger");
   const canRun =
     !webhook &&
+    !failure &&
     validation.valid &&
     savedCurrent &&
     version.published &&
@@ -727,7 +729,11 @@ function Editor({
             <CloudUpload />
             <span>{pending === "publish" ? "Publishing…" : "Publish"}</span>
           </Button>
-          {webhook && !run.activeRunId ? (
+          {failure && !run.activeRunId ? (
+            <Button onClick={() => choose(failure.id)}>
+              Error trigger settings
+            </Button>
+          ) : webhook && !run.activeRunId ? (
             <Button onClick={() => choose(webhook.id)}>Webhook settings</Button>
           ) : (
             <RunButton

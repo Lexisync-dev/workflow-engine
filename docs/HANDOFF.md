@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-21.** Branch `workflow-error-handling` starts at `b1b4111` on main. The error handling changes are uncommitted. Preserve the unrelated edit in `future.md`.
+**Snapshot taken 2026-12-21.** Branch `workflow-error-handling` starts at `b1b4111` on main. The first three priorities are committed as `60be4bf`. Error Trigger is uncommitted. Preserve the unrelated edit in `future.md`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-[Stop and Error, node error policies and retry backoff](../packages/errors/README.md) cover the first three priorities. Bun dependencies and the lockfile include the new errors package. The database reuses the durable Wait schema on main. The running Podman stack stays on main with Wait. No commits, push or deployment were performed for this branch.
+[Error Trigger](ERROR_TRIGGER.md) is implemented on top of [error handling](../packages/errors/README.md). The activation endpoint, migration, durable admission, scheduler, inspector, preview, history and tests are in the working tree. No push or stack replacement was performed. The local Podman stack still runs main with Wait.
 
 ## Earlier milestones
 
@@ -94,13 +94,13 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-On `b1b4111` plus the working tree, the production build passed 25 tasks (20 cached). An initial run failed the API access test. All 39 Turbo tasks passed uncached with concurrency 3 and disposable PostgreSQL and Redis, including 159 web, 7 API and 55 integration tests. Boundary checks passed. No manual browser walkthrough was performed.
+On `60be4bf` plus Error Trigger, all 39 Turbo tasks passed uncached at concurrency 3 with disposable PostgreSQL and Redis, including 160 web and 56 integration tests. The production build passed 25 tasks with 20 cached. Boundary and changed-file checks passed. Repository-wide lint reports an unrelated import ordering issue in `.env.webhook-demo/send.mjs`.
 
-A temporary API published a graph with a missing numeric field. An actual worker suspended Math on failure. After worker replacement, the scheduler dispatched the due retry and the run completed through its Error port with a sanitized output. Temporary services were removed.
+An isolated API and worker failed a published source with Stop and Error. A single queued handler survived worker replacement and completed once the scheduler started, returning the expected code and source run ID. No browser walkthrough was performed.
 
 ## First next action
 
-Continue with [Error Trigger](ROADMAP.md#current-node-sequence). Review terminal transitions, workspace ownership and trigger admission with a restart and deduplication test before adding the builder settings. For manual testing after a requested rebuild, follow [the builder walkthrough](../packages/errors/README.md#try-it-in-the-builder).
+Review the uncommitted Error Trigger changes. For manual testing after a requested rebuild, use the [walkthrough](ERROR_TRIGGER.md#try-it). The next development priority is [Respond to Webhook](ROADMAP.md#current-node-sequence). Preserve asynchronous webhook delivery as the default.
 
 ## Refresh this file at the next stopping point
 

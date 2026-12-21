@@ -7,6 +7,7 @@ import {
   findWorkflow,
   LOCAL_WORKSPACE_ID,
   latestVersion,
+  WorkflowErrorHandlerEntity,
   WorkflowNodeEntity,
   WorkflowRunEntity,
   WorkflowScheduleEntity,
@@ -138,6 +139,10 @@ export class Webhooks {
           node.config.credentialId,
         );
         if (request.action === "activate") {
+          if (
+            await manager.existsBy(WorkflowErrorHandlerEntity, { workflowId })
+          )
+            throw new WebhookError(409, "Deactivate the error trigger first.");
           if (!version.publishedAt)
             throw new WebhookError(409, "Publish before activating.");
           if (

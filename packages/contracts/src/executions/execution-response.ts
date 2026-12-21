@@ -24,6 +24,7 @@ export interface PlaygroundResult {
 }
 
 export interface RunSummary {
+  errorOf?: string;
   rerunOf: string | null;
   retryOf: string | null;
   retryNode: string | null;
