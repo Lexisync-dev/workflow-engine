@@ -31,6 +31,7 @@ Rootless Linux Podman uses the user systemd socket and Compose provider through 
 
 ## Local entry points
 
+- [Split Out](../packages/items/README.md) creates a bounded collection from an array. Each downstream node receives the whole collection once.
 - [Switch](SWITCH.md) uses configuration-driven output IDs. Resolve ports from the actual node settings when validating wires or displaying branches.
 - [Schedule Trigger](SCHEDULE_TRIGGER.md) uses a separate scheduler process from the API image. Start it after migrations. The worker still executes scheduled graphs.
 - [Webhook Trigger](WEBHOOK_TRIGGER.md) uses a dedicated webhook secret. Listen on a saved draft to capture one event. Activate a published version for worker delivery. The API generates local URLs using its loopback port unless `WORKFLOW_WEBHOOK_BASE_URL` is configured. Keep the open local environment private.

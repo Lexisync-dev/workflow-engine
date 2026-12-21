@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-21 on top of `16c0e56`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Split Out and collection processing · 2026-12-21
+
+[Items](../packages/items/README.md) defines ordered, bounded collections. Split Out supports field and expression inputs, a live preview, published execution and inspection in History. Downstream nodes receive a single collection. Per-item execution remains open.
+
 ## Switch and dynamic outputs · 2026-12-21
 
 [Switch](SWITCH.md) supports configurable outputs, typed comparisons, live previews, first or all matches and fallback. The [editor tests](../apps/web/tests/switch.test.mjs) cover connection identity, undo and layout. [Integration tests](../tests/integration/switch.test.ts) cover validation, preview, persistence, leased execution and history.

@@ -69,6 +69,24 @@ const marks = {
       />
     </>
   ),
+  splitOut: (
+    <>
+      <rect x="2" y="3" width="44" height="42" rx="10" />
+      <path
+        fill="none"
+        stroke="white"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M10 24h18M18 24V12h10M18 24v12h10"
+      />
+      <g fill="white">
+        <circle cx="34" cy="12" r="3" />
+        <circle cx="34" cy="24" r="3" />
+        <circle cx="34" cy="36" r="3" />
+      </g>
+    </>
+  ),
   math: (
     <>
       <path d="M20 2q4-2 8 0l13 8q4 2 4 7v14q0 5-4 7l-13 8q-4 2-8 0L7 38q-4-2-4-7V17q0-5 4-7Z" />

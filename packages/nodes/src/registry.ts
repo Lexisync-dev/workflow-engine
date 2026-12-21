@@ -7,6 +7,7 @@ import { execute as httpRequest } from "./integrations/http-request/execute";
 import { execute as output } from "./outputs/output/execute";
 import { execute as math } from "./transformations/math/execute";
 import { execute as set } from "./transformations/set/execute";
+import { execute as splitOut } from "./transformations/split-out/execute";
 import { execute as eventTrigger } from "./triggers/event/execute";
 import { execute as manual } from "./triggers/manual/execute";
 export const handlers: Record<PlaygroundKind, NodeExecutor> = {
@@ -16,6 +17,7 @@ export const handlers: Record<PlaygroundKind, NodeExecutor> = {
   httpRequest,
   set,
   math,
+  splitOut,
   condition,
   switch: routeSwitch,
   merge,
@@ -27,6 +29,7 @@ export const previewHandlers = {
   schedule: eventTrigger,
   set,
   math,
+  splitOut,
   condition,
   switch: routeSwitch,
   merge,
@@ -38,6 +41,7 @@ export const retryableKinds: ReadonlySet<string> = new Set([
   "schedule",
   "set",
   "math",
+  "splitOut",
   "condition",
   "switch",
   "merge",
@@ -49,6 +53,7 @@ export const replayableKinds: readonly PlaygroundKind[] = [
   "webhook",
   "schedule",
   "math",
+  "splitOut",
   "set",
   "condition",
   "switch",

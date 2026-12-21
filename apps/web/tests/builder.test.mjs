@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { validateNode } from "@workflow/node-definitions";
+import { definitions, validateNode } from "@workflow/node-definitions";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -17,7 +17,10 @@ import { renderResults } from "./render-results";
 test("palette, inspector and execution panel render with the example", () => {
   const { nodes } = example();
   const html = renderToStaticMarkup(createElement(Palette, { drag: {} }));
-  expect(html.match(/aria-label="Add /g)).toHaveLength(10);
+  expect(html.match(/aria-label="Add /g)).toHaveLength(
+    Object.keys(definitions).length,
+  );
+  expect(html).toContain("Add Split Out");
   expect(html).toContain("Add Switch");
   expect(html).toContain("Add Schedule Trigger");
   expect(html).toContain("Add Webhook Trigger");

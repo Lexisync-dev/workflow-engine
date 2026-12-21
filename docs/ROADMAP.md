@@ -25,7 +25,7 @@ Quoted delimiters, reference insertion, live previews, field autocomplete and ma
 
 - Introduce real user sessions and workspace membership enforcement before shared deployments. Coordinate potential `@workflow/auth` and audit functionality with access guards, web proxy, credential resolution, run history and telemetry. Add cross-workspace denial tests and user-scoped browser drafts.
 - Evaluate a transactional outbox or safe reconciliation for unconfirmed queued rows. Define run/attempt retention, backup restoration, archive policy and recovery guidance before adding destructive UI operations. Include retention effects on retry checkpoints.
-- Consider import/export and templates with version checks, safe credential references and graph validation. [Switch](SWITCH.md) is implemented. Define collection semantics before adding item filtering or loops. Durable waits need persisted resumption, and loops must not silently relax the DAG invariant.
+- Consider import/export and templates with version checks, safe credential references and graph validation. [Switch](SWITCH.md) is implemented. Build Filter on [Split Out collections](../packages/items/README.md). Preserve source indexes and recompute count. Define per-item expression scope and retry semantics before adding loops. Durable waits need persisted resumption, and loops must not silently relax the DAG invariant.
 
 ## 5. Longer-term extensions
 

@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-21.** Switch implemented on `workflow-switch-node` from `main` at `16c0e56`. The user's Podman stack remains on the Schedule Trigger release.
+**Snapshot taken 2026-12-21.** Split Out implemented on `workflow-items` from `main` at `3739867`. The local Podman stack remains on the Switch release.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Split Out](../packages/items/README.md) shares the collection constructor between the [preview](../apps/web/app/builder/SplitOutPreview.tsx) and [executor](../packages/nodes/src/transformations/split-out/execute.ts). The [integration test](../tests/integration/split-out.test.ts) checks preview, publication, leased execution and history. No migration or new service.
 
 [Switch](SWITCH.md) adds editable output ports through the [shared registry](../packages/node-definitions/src/core/registry.ts). Review the [rules UI](../apps/web/app/builder/SwitchRules.tsx), [executor](../packages/nodes/src/flow-control/switch/execute.ts) and [integration test](../tests/integration/switch.test.ts). There is no new migration or service.
 
@@ -70,13 +72,13 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 33 Turbo test tasks passed without cache using disposable PostgreSQL and Redis, including 142 web, 10 node and 43 integration tests. All 21 typechecks and 22 build tasks passed (19 build tasks cached). Workspace boundaries and changed-file Biome checks passed. Repository lint flags pre-existing import order in the ignored local webhook sender.
+All 35 Turbo test tasks passed without cache using isolated PostgreSQL fixtures and disposable Redis, including 143 web, 3 items and 44 integration tests. All 22 typecheck tasks passed (15 cached). All 23 build tasks passed (15 cached) after restarting a stalled sandboxed Next.js build. Boundaries, changed-file Biome and whitespace checks passed. Repository lint still flags import order in the ignored local webhook sender.
 
-Headless Chrome against temporary production builds in local queue mode verified rule editing, port order, removal and undo, publication, successful worker execution, two named matches in History and reloading the saved graph. Temporary services were stopped. No application stack rebuild was requested.
+The Split Out integration test uses leased execution in the test process. No live worker or browser run of Split Out yet. The existing local Switch stack was left running.
 
 ## First next action
 
-When requested, rebuild the Podman stack and exercise [the Switch example](SWITCH.md#try-it-in-the-builder). Future collection processing needs explicit item and empty-output semantics.
+When requested, rebuild local Podman and [exercise Split Out](../packages/items/README.md#try-split-out) through a live worker. Next, implement Filter with stable source indexes.
 
 ## Refresh this file at the next stopping point
 

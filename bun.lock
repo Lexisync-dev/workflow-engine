@@ -54,6 +54,7 @@
         "@workflow/contracts": "workspace:*",
         "@workflow/expressions": "workspace:*",
         "@workflow/graph": "workspace:*",
+        "@workflow/items": "workspace:*",
         "@workflow/node-definitions": "workspace:*",
         "@workflow/ui": "workspace:*",
         "@xyflow/react": "^13.1.0",
@@ -161,6 +162,12 @@
     "packages/graph": {
       "name": "@workflow/graph",
     },
+    "packages/items": {
+      "name": "@workflow/items",
+      "dependencies": {
+        "@workflow/types": "workspace:*",
+      },
+    },
     "packages/logger": {
       "name": "@workflow/logger",
       "dependencies": {
@@ -184,6 +191,7 @@
       "dependencies": {
         "@workflow/engine": "workspace:*",
         "@workflow/expressions": "workspace:*",
+        "@workflow/items": "workspace:*",
         "@workflow/node-definitions": "workspace:*",
         "@workflow/types": "workspace:*",
       },
@@ -789,6 +797,8 @@
     "@workflow/graph": ["@workflow/graph@workspace:packages/graph"],
 
     "@workflow/integration": ["@workflow/integration@workspace:tests/integration"],
+
+    "@workflow/items": ["@workflow/items@workspace:packages/items"],
 
     "@workflow/logger": ["@workflow/logger@workspace:packages/logger"],
 

@@ -66,6 +66,12 @@ export function NodeCaption({ data }: { data: Tile["data"] }) {
           {config.field || "Choose field"}
         </small>
       )}
+      {kind === "splitOut" && (
+        <small>
+          {config.valueMode === "expression" ? "ƒx " : ""}
+          {config.value || "Choose array"}
+        </small>
+      )}
       {kind === "merge" && <MergeCount />}
     </div>
   );

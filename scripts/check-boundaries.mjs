@@ -4,9 +4,15 @@ import ts from "typescript";
 import { dependencies, workspaces } from "./workspaces.mjs";
 
 const browserSafe = new Set(
-  ["types", "contracts", "graph", "node-definitions", "ui", "expressions"].map(
-    (name) => `@workflow/${name}`,
-  ),
+  [
+    "types",
+    "contracts",
+    "graph",
+    "node-definitions",
+    "ui",
+    "items",
+    "expressions",
+  ].map((name) => `@workflow/${name}`),
 );
 const serverOnly = /^(?:@nestjs|typeorm|bullmq|pg|ioredis)(?:\/|$)/;
 const ignored = new Set([
@@ -32,12 +38,13 @@ const allowed = {
   observability: ["logger"],
   config: ["types"],
   graph: [],
+  items: ["types"],
   fsm: ["types"],
   contracts: ["types", "node-definitions", "graph"],
   expressions: ["types"],
   "node-definitions": ["types", "expressions"],
   engine: ["types", "graph", "fsm"],
-  nodes: ["types", "engine", "node-definitions", "expressions"],
+  nodes: ["items", "types", "engine", "node-definitions", "expressions"],
   database: ["types", "engine", "fsm", "config"],
   credentials: ["contracts", "database"],
   triggers: [
@@ -49,7 +56,15 @@ const allowed = {
   ],
   queue: ["logger", "observability", "types", "config"],
   ui: ["types"],
-  web: ["types", "contracts", "graph", "node-definitions", "ui", "expressions"],
+  web: [
+    "types",
+    "contracts",
+    "graph",
+    "node-definitions",
+    "ui",
+    "items",
+    "expressions",
+  ],
   orchestrator: [
     "credentials",
     "logger",

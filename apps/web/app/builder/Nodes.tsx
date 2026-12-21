@@ -21,6 +21,7 @@ import type { Draft, Tile } from "./graph";
 import { HttpSettings } from "./HttpSettings";
 import { Glyph } from "./NodeGlyph";
 import { SchedulePanel, ScheduleSettings } from "./SchedulePanel";
+import { SplitOutPreview } from "./SplitOutPreview";
 import { SwitchRules } from "./SwitchRules";
 import { type PaletteDrag, usePaletteDrag } from "./usePaletteDrag";
 import v from "./validation.module.css";
@@ -33,6 +34,7 @@ const descriptions = {
   webhook: "Receive HTTP events",
   set: "Set a value",
   math: "Calculate a value",
+  splitOut: "Split an array into ordered items",
   condition: "Split by rule",
   switch: "Route by ordered rules",
   merge: "Combine branches",
@@ -301,6 +303,9 @@ export function Inspector({
               </div>
             );
           })}
+          {data.kind === "splitOut" && node && (
+            <SplitOutPreview node={node} graph={graph} />
+          )}
           <p className={s.hint}>{definition.hint}</p>
           {isTrigger(data.kind) && version && (
             <>
