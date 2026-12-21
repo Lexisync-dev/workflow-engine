@@ -33,6 +33,7 @@ import { Glyph } from "./NodeGlyph";
 import { workflowKeys } from "./query-keys";
 import { RerunForm } from "./RerunForm";
 import { type Diagnostic, RunDiagnostics } from "./RunDiagnostics";
+import { isActiveStatus } from "./run-state";
 import { useBuilderStore } from "./useBuilderStore";
 
 function timestamp(value: string) {
@@ -50,6 +51,7 @@ const statusIcons = {
   succeeded: CircleCheck,
   failed: CircleX,
   running: LoaderCircle,
+  waiting: Clock3,
   queued: Clock3,
   cancelled: Ban,
 };
@@ -189,12 +191,7 @@ export function RunHistory({
   const list = useRef<HTMLElement>(null);
 
   async function cancel(run: RunDetail) {
-    if (
-      pending ||
-      selected !== run.id ||
-      (run.status !== "queued" && run.status !== "running")
-    )
-      return;
+    if (pending || selected !== run.id || !isActiveStatus(run.status)) return;
     setPending("cancel");
     try {
       const response = await cancelRequest.mutateAsync([workflowId, run.id]);
@@ -367,10 +364,7 @@ function SelectedRun({
       enabled: active,
       gcTime: 0,
       refetchInterval: ({ state }) =>
-        !state.error &&
-        (state.data?.status === "queued" || state.data?.status === "running")
-          ? 2000
-          : false,
+        !state.error && isActiveStatus(state.data?.status) ? 2000 : false,
     },
   );
   useEffect(() => {
@@ -419,7 +413,7 @@ export function RunInspector({
       run.nodes.find((n) => n.attempts.length)?.id ??
       run.nodes[0]?.id,
   );
-  const active = run.status === "queued" || run.status === "running";
+  const active = isActiveStatus(run.status);
   return (
     <section hidden={hidden} className={s.detail} aria-label="Run details">
       <div className={s.line}>
@@ -430,6 +424,7 @@ export function RunInspector({
       </div>
       <p className={s.meta}>
         Queued {timestamp(run.queuedAt)}
+        {run.wait && ` · Waiting until ${timestamp(run.wait.resumeAt)}`}
         {run.finishedAt && ` · ${duration(run.queuedAt, run.finishedAt)} total`}
       </p>
       {run.rerunOf && (
@@ -556,7 +551,10 @@ export function RunInspector({
       {run.nodes.map((node) => {
         const open = expanded === node.id;
         const status =
-          node.attempts.at(-1)?.status ?? (active ? "pending" : "not executed");
+          run.wait?.nodeKey === node.id
+            ? "waiting"
+            : (node.attempts.at(-1)?.status ??
+              (active ? "pending" : "not executed"));
         return (
           <article className={s.node} key={node.id}>
             <button

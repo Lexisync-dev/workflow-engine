@@ -157,6 +157,10 @@
   outline: 2px solid var(--state);
   outline-offset: 2px;
 }
+.tile[data-status="waiting"] {
+  --state: var(--warning);
+  border-color: var(--state);
+}
 .tile[data-status="succeeded"] {
   --state: var(--success);
   border-color: color-mix(in srgb, var(--success) 68%, var(--border));

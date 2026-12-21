@@ -3,6 +3,7 @@ import n from "./node.module.css";
 import type { NodeStatus } from "./node-status";
 
 const icons = {
+  waiting: Clock3,
   pending: Clock3,
   running: LoaderCircle,
   succeeded: Check,

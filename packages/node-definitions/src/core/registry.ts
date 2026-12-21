@@ -9,6 +9,7 @@ import { joinDefinition } from "../flow-control/join";
 import { loopDefinition, loopSteps } from "../flow-control/loop-over-items";
 import { mergeDefinition } from "../flow-control/merge";
 import { switchDefinition } from "../flow-control/switch";
+import { waitDefinition } from "../flow-control/wait";
 import {
   httpRequestDefinition,
   validateHttpDraft,
@@ -49,6 +50,7 @@ export const definitions = {
   text: textDefinition,
   aggregate: aggregateDefinition,
   loopOverItems: loopDefinition,
+  wait: waitDefinition,
   condition: conditionDefinition,
   switch: switchDefinition,
   join: joinDefinition,

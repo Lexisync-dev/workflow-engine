@@ -143,3 +143,7 @@ The existing Merge handler overwrites matching object keys, including collection
 ## Deterministic field transformations · 2026-12-21
 
 Text and Date & Time explicitly select one object or a collection to avoid mistaking business objects containing `count` and `items` for collection envelopes. UTC and explicit source dates make results reproducible on workers and in browsers. Group By keeps original records in arrays so Flatten can expand them later. Wait requires independent persistence and scheduling work.
+
+## 2026-12-21 · Suspend the run at a durable Wait
+
+The existing sequential scheduler makes a whole-run pause safe between attempts. PostgreSQL owns the deadline so a lost queue message or restarted process cannot erase it. The worker rechecks eligibility under lock and restores committed outputs on the same version. A normal wake consumes no crash recovery budget. The [Wait guide](WAIT.md) explains lease loss, preview behavior and timing limits.

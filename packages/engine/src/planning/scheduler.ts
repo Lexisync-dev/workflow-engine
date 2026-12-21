@@ -64,6 +64,7 @@ export function createSchedule(
       };
       return {
         nodeKey,
+        node: step.node,
         invoke: (attempt: number) =>
           invokeNode(
             step.execute,

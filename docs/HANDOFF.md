@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-21.** Branch `workflow-transformation-nodes` starts at `393c09d` on main including Join. This commit adds the four transformation nodes. Leave the unrelated change in `future.md` untouched. Wait is reserved for a separate branch.
+**Snapshot taken 2026-12-21.** Branch `workflow-wait-node` starts at `c94bb8b` on main. This branch implements durable Wait. Preserve the unrelated local edit in `future.md`.
 
 ## Resume in five minutes
 
@@ -17,6 +17,10 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Durable Wait](WAIT.md) is implemented across the run FSM, migration, engine, leased execution, scheduler, local runner, API and builder. Preview skips delays. The existing Podman stack was left unchanged. No deployment was performed.
+
+## Earlier milestones
 
 [Group By, Flatten, Date & Time and Text](TRANSFORMATIONS.md) are implemented with a shared [inspector](../apps/web/app/builder/TransformSettings.tsx), [transformations](../packages/node-definitions/src/transformations/transform.ts) and [executor factory](../packages/nodes/src/transformations/transform.ts). The worker and browser use the same transformations. No migration or new service.
 
@@ -90,13 +94,13 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-On `393c09d` plus the working tree, all 37 Turbo test tasks passed uncached with disposable PostgreSQL and Redis, including 156 web, 30 node, 28 items and 53 integration tests. The [transformation test](../tests/integration/transformations.test.ts) verified temporary preview, publishing, leased execution and History on all four nodes. All 23 typecheck tasks (21 cached), 24 build tasks (16 cached) and workspace boundaries passed. Repository lint flags an existing import ordering issue in the ignored local webhook sender.
+On `c94bb8b` plus the Wait changes, 37/37 Turbo test tasks passed uncached with disposable PostgreSQL and Redis, including 54 integration and 157 web tests. Type checking passed for 23 workspaces. The build passed 24 tasks with 21 cached. Boundary checks and changed-file Biome checks passed. Repository lint flags import order in the unrelated local `.env.webhook-demo/send.mjs`.
 
-A temporary Next.js server and Chrome profile verified text case changes, UTC date conversion, adding and removing a second group field, switching Flatten modes and undo. No workflow was saved to the development database. Local PostgreSQL on port 5433 refused connections during the first test attempt. The development stack was not rebuilt or used for live worker verification.
+A temporary API published Manual → Wait → Output. An actual BullMQ worker suspended the run and stopped. The run remained waiting past its deadline. A replacement worker and scheduler completed the same run with three attempts. Temporary services were removed. No browser walkthrough or separate in-process smoke test was performed.
 
 ## First next action
 
-When requested, rebuild Podman and run the [transformation walkthrough](TRANSFORMATIONS.md#try-all-four) against the live worker. Keep durable Wait on a separate branch and design persisted resumption before changing the FSM.
+Review the Wait changes, then when requested rebuild the local stack and follow [Try it](WAIT.md#try-it). Confirm cancellation, the canvas badge and History deadline in the browser.
 
 ## Refresh this file at the next stopping point
 

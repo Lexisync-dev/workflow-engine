@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { setTimeout as delay } from "node:timers/promises";
 import { executionConfig } from "@workflow/config";
-import { databaseOptions } from "@workflow/database";
+import { databaseOptions, dispatchDueWaits } from "@workflow/database";
 import { createLogger } from "@workflow/logger";
 import { RunPublisher } from "@workflow/queue";
 import { Schedules } from "@workflow/triggers";
@@ -22,6 +22,10 @@ async function main() {
   try {
     log.info("scheduler.started");
     while (!stop.signal.aborted) {
+      if (!local)
+        await dispatchDueWaits(db, (id) => publisher.dispatch(id)).catch(() =>
+          log.error("wait.dispatch_failed"),
+        );
       await schedules
         .admitDue()
         .catch(() => log.error("schedule.admission_failed"));

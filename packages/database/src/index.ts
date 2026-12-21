@@ -27,6 +27,7 @@ export * from "./migrations/1797510000000-credentials";
 export * from "./migrations/1797520000000-webhooks";
 export * from "./migrations/1797530000000-schedules";
 export * from "./migrations/1797540000000-loop-batches";
+export * from "./migrations/1797550000000-durable-wait";
 export * from "./options";
 export * from "./repositories/execution.repository";
 export * from "./repositories/version.repository";

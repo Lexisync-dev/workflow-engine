@@ -4,9 +4,10 @@ import { apiMessage } from "../../lib/api/query";
 import { useApiQuery } from "../../lib/api/useApi";
 import { runResult } from "./actions";
 import { workflowKeys } from "./query-keys";
+import { isActiveStatus } from "./run-state";
 
 export function isActive(result?: PlaygroundResult) {
-  return !result || result.status === "queued" || result.status === "running";
+  return !result || isActiveStatus(result.status);
 }
 
 // A reopened run may already be terminal. A fresh dispatch is known to be
@@ -40,6 +41,11 @@ export function useRun(initial?: string | null) {
       refetchIntervalInBackground: true,
       refetchInterval: ({ state }) => {
         if (state.error || !isActive(state.data)) return false;
+        if (state.data?.wait)
+          return Math.min(
+            15000,
+            Math.max(1100, Date.parse(state.data.wait.resumeAt) - Date.now()),
+          );
         return typeof document !== "undefined" &&
           !document.hidden &&
           Date.now() - target.started < 5000

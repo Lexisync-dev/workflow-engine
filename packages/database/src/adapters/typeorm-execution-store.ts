@@ -44,31 +44,37 @@ export class TypeOrmExecutionStore
       });
       if (!run) throw new Error("Workflow run not found");
       let recovery: RunTransaction<WorkflowRunEntity>["recovery"];
+      let resuming = false;
+      let lockedAt: Date | undefined;
       const lease = this.lease;
       if (lease) {
         const [{ now }] = await manager.query(
           "SELECT clock_timestamp() AS now",
         );
+        lockedAt = now;
         if (purpose === "claim") {
+          resuming =
+            run.status === "waiting" && !!run.resumeAt && run.resumeAt <= now;
           if (
-            run.status === "running" &&
-            run.leaseUntil &&
-            run.leaseUntil <= now
+            resuming ||
+            (run.status === "running" &&
+              run.leaseUntil &&
+              run.leaseUntil <= now)
           ) {
             recovery = {
               attempts: await manager.find(NodeAttemptEntity, {
                 where: { runId },
               }),
-              exhausted: run.recoveryCount >= lease.maxRecoveries,
+              exhausted: !resuming && run.recoveryCount >= lease.maxRecoveries,
               replayableKinds: lease.replayableKinds,
             };
-            if (!recovery.exhausted) run.recoveryCount++;
+            if (!resuming && !recovery.exhausted) run.recoveryCount++;
           }
           if (run.status === "queued" || recovery) {
             run.workerToken = lease.token;
             run.leaseUntil = new Date(now.getTime() + lease.durationMs);
-            // Resuming preserves the running status and original start time.
-            if (recovery) await manager.save(run);
+            // Only an expired lease takeover stays running without an FSM transition.
+            if (recovery && !resuming) await manager.save(run);
           }
         } else if (
           run.status === "running" &&
@@ -82,6 +88,8 @@ export class TypeOrmExecutionStore
       return work({
         run,
         recovery,
+        resuming,
+        lockedAt,
         retry:
           purpose === "claim" && run.retryNode
             ? {
@@ -121,6 +129,8 @@ export class TypeOrmExecutionStore
           await manager.save(NodeAttemptEntity, attempt);
         },
         async saveRun(change) {
+          if (change.toStatus !== "waiting") run.resumeAt = null;
+          if (run.finishedAt) run.waitNode = null;
           if (change.toStatus !== "running") {
             run.workerToken = null;
             run.leaseUntil = null;

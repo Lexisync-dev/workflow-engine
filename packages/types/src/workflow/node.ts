@@ -15,6 +15,7 @@ export type PlaygroundKind =
   | "text"
   | "aggregate"
   | "loopOverItems"
+  | "wait"
   | "condition"
   | "switch"
   | "join"

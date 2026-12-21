@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-21 on top of `16c0e56`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-21 on top of `c94bb8b`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Durable Wait · 2026-12-21
+
+[Wait](WAIT.md) suspends published executions for a duration or until an absolute deadline. The scheduler or local runner resumes the same run from saved outputs. The builder shows the active Wait, deadline and cancellation controls. A live worker restart with disposable services verified recovery after the deadline.
 
 ## Transformation nodes · 2026-12-21
 
@@ -165,7 +169,7 @@ The builder shows pending, running, succeeded, failed, skipped and cancelled sta
 - Cancellation closes durable state and discards late outputs. It cannot forcibly stop a non-cooperative handler or reverse an external side effect. Preview rollback only affects database work in its transaction.
 - Older workflows without the playground flag are excluded from the library. Historical prompt nodes have no current built-in executor. There is no public workflow archive/delete endpoint or general import/export UI.
 - A workspace schema exists, but the application has no user sign-up, interactive account sessions, enforced member roles or per-tenant telemetry authorization. Production access still shares one workspace. Browser drafts can survive page reloads and sign-in changes.
-- No AI provider, durable wait/resume or cyclic graph execution is registered. Published versions do not pin executor implementation versions.
+- No AI provider or cyclic graph execution is registered. Published versions do not pin executor implementation versions.
 - Telemetry is asynchronous, filtered, bounded and expiring. Empty logs or traces can reflect retention or collection timing. Distinguish missing data from store errors. Durable history comes from PostgreSQL.
 
 ## Verification evidence

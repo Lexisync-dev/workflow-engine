@@ -21,13 +21,23 @@ test("run transitions cover every state and event", () => {
   const valid = new Map([
     ["queued:start", "running"],
     ["queued:cancel", "cancelled"],
+    ["running:suspend", "waiting"],
+    ["waiting:resume", "running"],
+    ["waiting:cancel", "cancelled"],
     ["running:cancel", "cancelled"],
     ["running:fail", "failed"],
     ["running:succeed", "succeeded"],
   ]);
   expect(runMachine.initial).toBe("queued");
   for (const state of runStatuses) {
-    for (const event of ["start", "cancel", "fail", "succeed"]) {
+    for (const event of [
+      "start",
+      "suspend",
+      "resume",
+      "cancel",
+      "fail",
+      "succeed",
+    ]) {
       const target = valid.get(`${state}:${event}`);
       expect(runMachine.can(state, event)).toBe(!!target);
       expect(runMachine.events(state).includes(event)).toBe(!!target);

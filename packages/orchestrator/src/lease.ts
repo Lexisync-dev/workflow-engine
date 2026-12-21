@@ -5,6 +5,7 @@ import {
   executeHttpRequest,
   executeLoop,
   replayableKinds,
+  waitUntil,
 } from "@workflow/nodes";
 import type { Repository } from "typeorm";
 import { heartbeat } from "./heartbeat";
@@ -49,7 +50,10 @@ export async function executeLeased(
     if (handlers.loopOverItems === executeLoop)
       leased.loopOverItems = (ctx) =>
         executeLoop(ctx, loopJournal(runs, lease.token, ctx));
-    return await runtime.execute(id, leased);
+    return await runtime.execute(id, leased, {
+      suspendUntil: (node, now) =>
+        node.kind === "wait" ? waitUntil(node.config, now) : undefined,
+    });
   } finally {
     clearInterval(timer);
     await renewing;

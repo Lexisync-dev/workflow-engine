@@ -22,6 +22,12 @@ import { WorkflowVersionEntity } from "./workflow-version.entity";
 @Index("expiring_worker_runs", ["leaseUntil", "id"], {
   where: "lease_until IS NOT NULL",
 })
+@Index("due_waits", ["resumeAt", "id"], { where: "resume_at IS NOT NULL" })
+@Check("wait_deadline", "(status::text='waiting')=(resume_at IS NOT NULL)")
+@Check(
+  "wait_checkpoint",
+  "(resume_at IS NULL OR wait_node IS NOT NULL) AND (wait_node IS NULL OR status::text IN ('waiting','running'))",
+)
 @Check("recovery_count >= 0")
 @Check("published")
 @Check("started_at >= queued_at")
@@ -53,6 +59,11 @@ export class WorkflowRunEntity {
     | null;
   @Column("timestamptz", { name: "lease_until", nullable: true })
   leaseUntil!: Date | null;
+  @Column("timestamptz", { name: "resume_at", nullable: true })
+  resumeAt!: Date | null;
+  @Column("text", { name: "wait_node", nullable: true }) waitNode!:
+    | string
+    | null;
   @Column("integer", { name: "recovery_count", default: 0 })
   recoveryCount!: number;
   @Column("uuid", { name: "requested_by", nullable: true }) requestedBy!:

@@ -12,6 +12,7 @@ import { MetricSummary } from "./RunMetrics";
 import { TraceList } from "./RunTraces";
 import type { LogPage } from "./run-logs";
 import type { MetricsPage } from "./run-metrics";
+import { isActiveStatus } from "./run-state";
 import type { TracePage } from "./run-traces";
 
 const readers = { logs: runLogs, traces: runTraces, metrics: runMetrics };
@@ -44,7 +45,7 @@ export function RunDiagnostics({
       refetchInterval: ({ state }) => {
         const run = state.data?.run;
         if (!run || state.error) return false;
-        if (run.status === "queued" || run.status === "running") return 2500;
+        if (isActiveStatus(run.status)) return 2500;
         // Allow for collector batching after a worker finishes.
         return kind !== "metrics" &&
           run.finishedAt &&
