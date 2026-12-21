@@ -1,6 +1,7 @@
 import { DirectedGraph, GraphError } from "@workflow/graph";
 import {
   isExpression,
+  isTrigger,
   ports,
   ValidationError,
   validateNode,
@@ -26,7 +27,7 @@ function invalidWire(
 ) {
   if (!from || !to) return "Connect two existing nodes.";
   if (from.id === to.id) return "A node cannot connect to itself.";
-  if (to.kind === "manual") return "A manual trigger cannot receive input.";
+  if (isTrigger(to.kind)) return "A trigger cannot receive input.";
   if (from.kind === "output") return "An output node cannot send data.";
   if (!ports(from.kind).includes(port))
     return "Choose an available output port.";
@@ -133,20 +134,17 @@ export function graphIssues(
     }
   }
   if (draft) return issues;
-  const triggers = graph.nodes.filter((n) => n.kind === "manual");
+  const triggers = graph.nodes.filter((n) => isTrigger(n.kind));
   if (triggers.length !== 1)
     issues.push({
-      message: "Add exactly one manual trigger.",
+      message: "Add exactly one manual or webhook trigger.",
       blocksSave: false,
     });
   for (const node of nodes.values()) {
-    if (
-      node.kind !== "manual" &&
-      !edges.some((edge) => edge.target === node.id)
-    )
+    if (!isTrigger(node.kind) && !edges.some((edge) => edge.target === node.id))
       issues.push({
         nodeId: node.id,
-        message: "Connect this node to the manual trigger or an upstream node.",
+        message: "Connect this node to the trigger or an upstream node.",
         blocksSave: false,
       });
     try {

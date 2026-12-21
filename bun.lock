@@ -32,6 +32,7 @@
         "@workflow/observability": "workspace:*",
         "@workflow/orchestrator": "workspace:*",
         "@workflow/queue": "workspace:*",
+        "@workflow/triggers": "workspace:*",
         "class-transformer": "^0.5.1",
         "class-validator": "^0.15.1",
         "pg": "^8.23.1",
@@ -237,6 +238,21 @@
         "@types/node": "^24",
       },
     },
+    "packages/triggers": {
+      "name": "@workflow/triggers",
+      "dependencies": {
+        "@workflow/contracts": "workspace:*",
+        "@workflow/credentials": "workspace:*",
+        "@workflow/database": "workspace:*",
+        "@workflow/node-definitions": "workspace:*",
+        "@workflow/types": "workspace:*",
+        "typeorm": "^1.1.4",
+      },
+      "devDependencies": {
+        "@types/bun": "^1",
+        "@types/node": "^24",
+      },
+    },
     "packages/types": {
       "name": "@workflow/types",
     },
@@ -290,6 +306,7 @@
         "@workflow/observability": "workspace:*",
         "@workflow/orchestrator": "workspace:*",
         "@workflow/queue": "workspace:*",
+        "@workflow/triggers": "workspace:*",
         "@workflow/worker": "workspace:*",
         "bullmq": "^5.58.5",
         "pg": "^8.23.1",
@@ -783,6 +800,8 @@
     "@workflow/orchestrator": ["@workflow/orchestrator@workspace:packages/orchestrator"],
 
     "@workflow/queue": ["@workflow/queue@workspace:packages/queue"],
+
+    "@workflow/triggers": ["@workflow/triggers@workspace:packages/triggers"],
 
     "@workflow/types": ["@workflow/types@workspace:packages/types"],
 

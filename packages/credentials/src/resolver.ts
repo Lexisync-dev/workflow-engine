@@ -9,7 +9,7 @@ interface LeasedNode {
   nodeKey: string;
   // Both kinds are constants provided by the trusted handler.
   nodeKind: string;
-  credentialKind: CredentialKind;
+  credentialKind: Exclude<CredentialKind, "webhook">;
   credentialId?: string;
 }
 

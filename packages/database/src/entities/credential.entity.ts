@@ -20,7 +20,7 @@ export class CredentialEntity {
   @JoinColumn({ name: "workspace_id" })
   workspace!: Relation<WorkspaceEntity>;
   @Column("text") name!: string;
-  @Column("text") kind!: "apiKey" | "bearer";
+  @Column("text") kind!: "apiKey" | "bearer" | "webhook";
   @Column("integer", { default: 1 }) revision!: number;
   @Column("text", { name: "key_id", select: false, nullable: true }) keyId!:
     | string

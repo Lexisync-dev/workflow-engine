@@ -1,5 +1,5 @@
 import { connectionIssue } from "@workflow/contracts";
-import { definitions } from "@workflow/node-definitions";
+import { definitions, isTrigger } from "@workflow/node-definitions";
 import { Button, toast } from "@workflow/ui";
 import {
   Background,
@@ -51,7 +51,7 @@ export function NodeCaption({ data }: { data: Tile["data"] }) {
   const title = label.trim() || name;
   return (
     <div className={n.caption}>
-      <span>{kind === "manual" ? "Trigger" : name}</span>
+      <span>{isTrigger(kind) ? "Trigger" : name}</span>
       <strong>{title}</strong>
       {hasField && (
         <small>
@@ -110,9 +110,9 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
       <NodeActions
         id={id}
         label={label.trim() || definition.name}
-        manual={kind === "manual"}
+        manual={isTrigger(kind)}
       />
-      {kind !== "manual" && (
+      {!isTrigger(kind) && (
         <Handle
           type="target"
           position={Position.Left}
@@ -340,7 +340,7 @@ export function Canvas({
             ))}
       </div>
       {!nodes.length && (
-        <p className={s.blank}>Add a manual trigger from Nodes to start.</p>
+        <p className={s.blank}>Add a trigger from Nodes to start.</p>
       )}
       <Zoom />
     </div>

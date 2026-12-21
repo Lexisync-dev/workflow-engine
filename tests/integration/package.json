@@ -12,6 +12,7 @@
     "@nestjs/common": "^11",
     "@nestjs/core": "^11",
     "@workflow/contracts": "workspace:*",
+    "@workflow/triggers": "workspace:*",
     "@workflow/credentials": "workspace:*",
     "@workflow/database": "workspace:*",
     "@workflow/engine": "workspace:*",

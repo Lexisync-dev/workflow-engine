@@ -12,6 +12,7 @@ import {
   RunReruns1797490000000,
   RunRetries1797480000000,
   RunTransitions1797456000000,
+  Webhooks1797520000000,
   WorkerLeases1797460000000,
   WorkflowEntity,
   WorkflowGraph1797438000000,
@@ -52,6 +53,10 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
     await credentials.up(runner);
     await credentials.down(runner);
     await credentials.up(runner);
+    const webhooks = new Webhooks1797520000000();
+    await webhooks.up(runner);
+    await webhooks.down(runner);
+    await webhooks.up(runner);
     await annotations.up(runner);
     await runner.query(await sql("check.sql"));
     const migration = new RunTransitions1797456000000();

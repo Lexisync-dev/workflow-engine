@@ -17,7 +17,7 @@ The API accepts JSON request bodies up to 256 KiB. Unknown DTO fields are reject
 Create and save accept optional [canvas annotations](../../packages/contracts/src/workflows/annotations.ts). Opening a workflow returns the array. Omitting it on save preserves annotations and prunes references to removed nodes. Send `[]` to clear them. A version can hold up to 40 notes and groups combined. Notes hold up to 2,000 characters of plain text. Groups have titles up to 80 characters and reference at least two existing nodes. Each node belongs to at most one group. Keep annotations out of preview and execution requests.
 
 - List, create, open and save with `/playground/workflows` and `/playground/workflows/:id`. Supply the latest revision when saving or publishing.
-- Publish with `POST /playground/workflows/:id/publish`. Start a durable run with `POST /playground/versions/:id/runs`.
+- Publish with `POST /playground/workflows/:id/publish`. Start a manual workflow run with `POST /playground/versions/:id/runs`.
 - Inspect history with `GET /playground/workflows/:id/runs`. Append `/:runId` for node details and `/cancel`, `/retry` or `/rerun` for POST commands.
 - Preview a graph with `POST /playground/execute`. Preview writes roll back.
 - Fetch node definitions from `GET /api/v1/nodes`.
@@ -42,8 +42,14 @@ See [key setup and rotation](../../packages/credentials/README.md). Local access
 | PUT /playground/credentials/:id         | `{revision, secret}`   | 200 with updated metadata         |
 | POST /playground/credentials/:id/revoke | `{revision}`           | 200 with revoked metadata         |
 
-[Metadata](../../packages/contracts/src/credentials.ts) contains ID, name, kind, revision, creation and update timestamps and nullable revocation time. Names are trimmed to 1–80 characters. Use `apiKey` or `bearer` and 1–4096 printable non-space ASCII characters for the raw secret. Unknown fields fail validation. Invalid input returns 400. Missing, stale and revoked targets return 409. Creation and replacement without a configured keyring return 503.
+[Metadata](../../packages/contracts/src/credentials.ts) contains ID, name, kind, revision, creation and update timestamps and nullable revocation time. Names are trimmed to 1–80 characters. Use 1–4096 printable non-space ASCII characters for `apiKey` and `bearer`. A dedicated `webhook` secret requires 32–4096 characters. Unknown fields fail validation. Invalid input returns 400. Missing, stale and revoked targets return 409. Creation and replacement without a configured keyring return 503.
 
 ## HTTP Request node
 
 `GET /playground/http-targets` returns `{targets}` with the operator-approved method, URL, credential ID, kind and response mode. Read access follows the existing guard. The [node configuration](../../packages/node-definitions/src/integrations/http-request.ts) uses strings for method, url, credentialId, valueMode and value. Drafts may lack a destination. Publishing requires a matching approval and a usable referenced credential. Preview returns 400 for workflows containing external actions. See [HTTP setup](../../packages/nodes/readme.md#http-request).
+
+## Webhook Trigger
+
+See [setup, request examples and delivery semantics](../../packages/triggers/README.md). Manage a saved workflow with GET and POST on `/playground/workflows/:id/webhook`. The [action contract](../../packages/contracts/src/webhooks.ts) requires the latest revision and observed active version. Use listen or stop for a test sample and activate or deactivate for production delivery. Publish before activating.
+
+Only the two webhook ingress methods use `X-Webhook-Secret` instead of the platform bearer token. GET and POST on `/webhooks/:scope/:id` accept the configured method with `scope` equal to test or live. Live delivery also requires `X-Event-Id`. The API returns 202 and never waits for the worker output. In production set `WORKFLOW_WEBHOOK_BASE_URL` to the externally reachable HTTPS API base. Webhook workflows reject direct version runs and temporary execution previews. Explicit reruns remain available.

@@ -9,10 +9,10 @@ export {
   parse,
   ValidationError,
   validateTriggerInput,
+  validCredentialId,
 } from "./core/validation";
 export {
   hasRequestBody,
   httpMethods,
-  validCredentialId,
   validHttpUrl,
 } from "./integrations/http-request";

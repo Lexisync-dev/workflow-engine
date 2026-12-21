@@ -14,6 +14,7 @@ import {
   WorkflowRunEntity,
 } from "@workflow/database";
 import { DirectedGraph } from "@workflow/graph";
+import { isTrigger } from "@workflow/node-definitions";
 import type { EntityManager } from "typeorm";
 
 import { resolveTriggerInput } from "../../workflows/workflow.validation";
@@ -96,7 +97,7 @@ export async function inspectRun(
   const graph = await readGraph(manager, run.versionId);
   const input = resolveTriggerInput(
     run,
-    graph.nodes.find((n) => n.kind === "manual")?.config.json,
+    graph.nodes.find((n) => isTrigger(n.kind))?.config.json,
   );
   const attempts = await manager.find(NodeAttemptEntity, {
     where: { runId },
@@ -118,7 +119,7 @@ export async function inspectRun(
     const inputs: NodeHistory["inputs"] = history.length
       ? (incoming.get(nodeId) ?? [])
       : [];
-    if (history.length && node.kind === "manual") {
+    if (history.length && isTrigger(node.kind)) {
       inputs.push({
         source: null,
         sourcePort: "trigger",

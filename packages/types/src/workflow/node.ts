@@ -1,5 +1,12 @@
 export type PlaygroundKind =
-  "manual" | "set" | "math" | "condition" | "merge" | "output" | "httpRequest";
+  | "manual"
+  | "webhook"
+  | "set"
+  | "math"
+  | "condition"
+  | "merge"
+  | "output"
+  | "httpRequest";
 
 export interface PlaygroundNode {
   id: string;

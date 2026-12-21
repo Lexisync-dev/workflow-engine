@@ -12,6 +12,8 @@ import type {
   RunDetail,
   RunPage,
   SavedPlayground,
+  WebhookAction,
+  WebhookStatus,
 } from "@workflow/contracts";
 import { request } from "../../lib/api/client";
 import { rerunRequest } from "./rerun-input";
@@ -125,4 +127,15 @@ export async function runMetrics(workflowId: string, runId: string) {
 
 export async function listHttpTargets() {
   return request<{ targets: HttpTarget[] }>("http-targets");
+}
+
+export async function webhookStatus(workflowId: string) {
+  return request<WebhookStatus>(`workflows/${id(workflowId)}/webhook`);
+}
+export async function changeWebhook(workflowId: string, body: WebhookAction) {
+  return request<WebhookStatus>(
+    `workflows/${id(workflowId)}/webhook`,
+    "POST",
+    body,
+  );
 }

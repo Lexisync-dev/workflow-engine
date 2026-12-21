@@ -9,9 +9,11 @@ import { outputDefinition } from "../outputs/output";
 import { mathDefinition } from "../transformations/math";
 import { setDefinition } from "../transformations/set";
 import { manualDefinition } from "../triggers/manual";
+import { validateWebhook, webhookDefinition } from "../triggers/webhook";
 import { checkJson, invalid, object } from "./validation";
 export const definitions = {
   manual: manualDefinition,
+  webhook: webhookDefinition,
   httpRequest: httpRequestDefinition,
   set: setDefinition,
   math: mathDefinition,
@@ -49,7 +51,12 @@ export function validateNode(
   )
     invalid(`Invalid settings for ${kind}.`);
   checkJson(config);
+  if (kind === "webhook" && draft) validateWebhook(config, true);
   if (kind === "httpRequest") validateHttpDraft(config);
   if (draft) return;
   definitions[kind].validate(config);
+}
+
+export function isTrigger(kind: string) {
+  return kind === "manual" || kind === "webhook";
 }

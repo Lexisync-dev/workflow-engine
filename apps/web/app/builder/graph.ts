@@ -5,7 +5,12 @@ import type {
   PlaygroundKind,
 } from "@workflow/contracts";
 import { CanvasAnnotationsSchema, pruneGroups } from "@workflow/contracts";
-import { definitions, ports, validateNode } from "@workflow/node-definitions";
+import {
+  definitions,
+  isTrigger,
+  ports,
+  validateNode,
+} from "@workflow/node-definitions";
 import type { Edge, Node } from "@xyflow/react";
 
 export type Tile = Node<
@@ -186,10 +191,10 @@ export function insertionIssue(draft: NodeGroup, group: NodeGroup) {
   if (draft.edges.length + group.edges.length > 80)
     return "This selection would exceed 80 connections.";
   if (
-    group.nodes.some((n) => n.data.kind === "manual") &&
-    draft.nodes.some((n) => n.data.kind === "manual")
+    group.nodes.some((n) => isTrigger(n.data.kind)) &&
+    draft.nodes.some((n) => isTrigger(n.data.kind))
   )
-    return "A workflow can only have one manual trigger. Deselect it before copying.";
+    return "A workflow can only have one trigger. Deselect it before copying.";
 }
 
 export function duplicateGroup(

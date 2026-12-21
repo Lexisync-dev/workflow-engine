@@ -89,3 +89,9 @@ The [vault](../packages/credentials/README.md) binds ciphertext to its workspace
 The operator approves exact method, endpoint and credential combinations. Workflow authors can map JSON data into the body. They cannot compute a destination, override authentication headers or follow a redirect. This limits where a stored credential can be sent. Approval is checked at publication and execution so that removal also affects existing versions. Only the worker or leased in-process runner resolves a secret.
 
 The default result stores only status. Operators explicitly opt into JSON persistence per endpoint. No temporary preview, failed HTTP node retry or interrupted attempt replay is allowed because the remote action may have succeeded before the worker lost its response. Full reruns are still deliberate new executions and can repeat effects.
+
+## Webhook activation and delivery · 2026-12-21
+
+One stable endpoint per workflow points to an explicitly activated published version. Editing or publishing cannot silently redirect senders to a newer graph. Temporary listeners capture one sample for a saved revision, expire after five minutes and never dispatch work. An inbound credential is a distinct vault kind so webhook senders cannot reuse a platform token or outgoing HTTP key.
+
+The workflow lock serializes activation, version edits and deliveries. A unique event ID and the queued run commit together before dispatch. Concurrent redelivery returns the original run. The first request's selected headers are preserved. Queue publication remains separate and can be retried on duplicate delivery. Manual reruns remain explicit new executions.

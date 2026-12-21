@@ -7,8 +7,10 @@ import { execute as output } from "./outputs/output/execute";
 import { execute as math } from "./transformations/math/execute";
 import { execute as set } from "./transformations/set/execute";
 import { execute as manual } from "./triggers/manual/execute";
+import { execute as webhook } from "./triggers/webhook/execute";
 export const handlers: Record<PlaygroundKind, NodeExecutor> = {
   manual,
+  webhook,
   httpRequest,
   set,
   math,
@@ -20,6 +22,7 @@ export const handlers: Record<PlaygroundKind, NodeExecutor> = {
 export const previewHandlers = { manual, set, math, condition, merge, output };
 export const retryableKinds: ReadonlySet<string> = new Set([
   "manual",
+  "webhook",
   "set",
   "math",
   "condition",
@@ -29,6 +32,7 @@ export const retryableKinds: ReadonlySet<string> = new Set([
 // Replay is opt-in, independently of executor registration.
 export const replayableKinds: readonly PlaygroundKind[] = [
   "manual",
+  "webhook",
   "math",
   "set",
   "condition",
