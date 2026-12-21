@@ -4,6 +4,7 @@ import { WorkflowRunEntity } from "@workflow/database";
 import { Webhooks } from "@workflow/triggers";
 import { InProcessRunnerService } from "../../infrastructure/queue/in-process-runner.service";
 import { RunQueueService } from "../../infrastructure/queue/run-queue.service";
+import { SchedulesController } from "../schedules/schedules.controller";
 import { WebhooksController } from "../webhooks/webhooks.controller";
 import { WebhookProvider } from "../webhooks/webhooks.provider";
 import { ExecutionsController } from "./executions.controller";
@@ -16,7 +17,12 @@ import { WorkflowPreviewService } from "./services/workflow-preview.service";
 import { WorkflowRerunService } from "./services/workflow-rerun.service";
 @Module({
   imports: [TypeOrmModule.forFeature([WorkflowRunEntity])],
-  controllers: [WebhooksController, ExecutionsController, PlaygroundController],
+  controllers: [
+    SchedulesController,
+    WebhooksController,
+    ExecutionsController,
+    PlaygroundController,
+  ],
   providers: [
     { provide: Webhooks, useClass: WebhookProvider },
     InProcessRunnerService,

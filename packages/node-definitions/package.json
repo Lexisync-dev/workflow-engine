@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@workflow/expressions": "workspace:*",
     "@workflow/types": "workspace:*",
-    "@workflow/expressions": "workspace:*"
+    "croner": "9.1.0"
   }
 }

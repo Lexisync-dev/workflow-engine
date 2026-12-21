@@ -20,6 +20,7 @@ import { ExpressionField } from "./ExpressionField";
 import type { Draft, Tile } from "./graph";
 import { HttpSettings } from "./HttpSettings";
 import { Glyph } from "./NodeGlyph";
+import { SchedulePanel, ScheduleSettings } from "./SchedulePanel";
 import { type PaletteDrag, usePaletteDrag } from "./usePaletteDrag";
 import v from "./validation.module.css";
 import { WebhookCredential, WebhookPanel } from "./WebhookPanel";
@@ -27,6 +28,7 @@ import { WebhookCredential, WebhookPanel } from "./WebhookPanel";
 const descriptions = {
   httpRequest: "Call an approved API",
   manual: "Start with JSON",
+  schedule: "Run on a schedule",
   webhook: "Receive HTTP events",
   set: "Set a value",
   math: "Calculate a value",
@@ -182,7 +184,11 @@ export function Inspector({
                 value={data.kind}
                 onChange={(event) => {
                   const kind =
-                    event.target.value === "webhook" ? "webhook" : "manual";
+                    event.target.value === "schedule"
+                      ? "schedule"
+                      : event.target.value === "webhook"
+                        ? "webhook"
+                        : "manual";
                   update({
                     kind,
                     label:
@@ -196,11 +202,20 @@ export function Inspector({
                 <NativeSelectOption value="manual">
                   Manual trigger
                 </NativeSelectOption>
+                <NativeSelectOption value="schedule">
+                  Schedule Trigger
+                </NativeSelectOption>
                 <NativeSelectOption value="webhook">
                   Webhook Trigger
                 </NativeSelectOption>
               </NativeSelect>
             </div>
+          )}
+          {data.kind === "schedule" && (
+            <ScheduleSettings
+              config={data.config}
+              change={(config) => update({ ...data, config })}
+            />
           )}
           {data.kind === "httpRequest" && (
             <HttpSettings
@@ -209,6 +224,7 @@ export function Inspector({
             />
           )}
           {definition.properties.map(({ key, label, options, multiline }) => {
+            if (data.kind === "schedule") return null;
             if (
               data.kind === "httpRequest" &&
               (!hasRequestBody(data.config.method) ||
@@ -274,13 +290,20 @@ export function Inspector({
           })}
           <p className={s.hint}>{definition.hint}</p>
           {isTrigger(data.kind) && version && (
-            <WebhookPanel
-              key={version.id}
-              version={version}
-              saved={!!savedCurrent}
-              webhook={data.kind === "webhook"}
-              onUseSample={onUseSample}
-            />
+            <>
+              <SchedulePanel
+                version={version}
+                saved={!!savedCurrent}
+                schedule={data.kind === "schedule"}
+              />
+              <WebhookPanel
+                key={version.id}
+                version={version}
+                saved={!!savedCurrent}
+                webhook={data.kind === "webhook"}
+                onUseSample={onUseSample}
+              />
+            </>
           )}
           {data.kind === "webhook" && !version && (
             <p className={s.hint}>

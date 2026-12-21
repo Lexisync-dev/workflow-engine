@@ -18,6 +18,7 @@ export * from "./executions/execute-workflow";
 export * from "./executions/execution-response";
 export * from "./executions/rerun-workflow";
 export * from "./executions/retry-workflow";
+export * from "./schedules";
 export * from "./webhooks";
 export * from "./workflows/annotations";
 export {

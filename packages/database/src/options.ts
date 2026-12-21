@@ -7,6 +7,10 @@ import { WorkflowEntity } from "./entities/workflow.entity";
 import { WorkflowEdgeEntity } from "./entities/workflow-edge.entity";
 import { WorkflowNodeEntity } from "./entities/workflow-node.entity";
 import { WorkflowRunEntity } from "./entities/workflow-run.entity";
+import {
+  ScheduleOccurrenceEntity,
+  WorkflowScheduleEntity,
+} from "./entities/workflow-schedule.entity";
 import { WorkflowTriggerEntity } from "./entities/workflow-trigger.entity";
 import { WorkflowTriggerEventEntity } from "./entities/workflow-trigger-event.entity";
 import { WorkflowVersionEntity } from "./entities/workflow-version.entity";
@@ -22,6 +26,7 @@ import { RunReruns1797490000000 } from "./migrations/1797490000000-run-reruns";
 import { CanvasAnnotations1797500000000 } from "./migrations/1797500000000-canvas-annotations";
 import { Credentials1797510000000 } from "./migrations/1797510000000-credentials";
 import { Webhooks1797520000000 } from "./migrations/1797520000000-webhooks";
+import { Schedules1797530000000 } from "./migrations/1797530000000-schedules";
 export function databaseOptions() {
   return {
     ...postgresConfig(),
@@ -34,6 +39,8 @@ export function databaseOptions() {
       WorkspaceEntity,
       CredentialEntity,
       WorkflowTriggerEntity,
+      WorkflowScheduleEntity,
+      ScheduleOccurrenceEntity,
       WorkflowTriggerEventEntity,
       WorkspaceMemberEntity,
       WorkflowEntity,
@@ -56,6 +63,7 @@ export function databaseOptions() {
       CanvasAnnotations1797500000000,
       Credentials1797510000000,
       Webhooks1797520000000,
+      Schedules1797530000000,
     ],
     migrationsRun: true,
   };

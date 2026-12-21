@@ -17,7 +17,8 @@ import { renderResults } from "./render-results";
 test("palette, inspector and execution panel render with the example", () => {
   const { nodes } = example();
   const html = renderToStaticMarkup(createElement(Palette, { drag: {} }));
-  expect(html.match(/aria-label="Add /g)).toHaveLength(8);
+  expect(html.match(/aria-label="Add /g)).toHaveLength(9);
+  expect(html).toContain("Add Schedule Trigger");
   expect(html).toContain("Add Webhook Trigger");
   expect(html).toContain("Add HTTP Request");
   expect(

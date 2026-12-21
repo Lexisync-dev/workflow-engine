@@ -12,6 +12,8 @@ import type {
   RunDetail,
   RunPage,
   SavedPlayground,
+  ScheduleAction,
+  ScheduleStatus,
   WebhookAction,
   WebhookStatus,
 } from "@workflow/contracts";
@@ -135,6 +137,17 @@ export async function webhookStatus(workflowId: string) {
 export async function changeWebhook(workflowId: string, body: WebhookAction) {
   return request<WebhookStatus>(
     `workflows/${id(workflowId)}/webhook`,
+    "POST",
+    body,
+  );
+}
+
+export async function scheduleStatus(workflowId: string) {
+  return request<ScheduleStatus>(`workflows/${id(workflowId)}/schedule`);
+}
+export async function changeSchedule(workflowId: string, body: ScheduleAction) {
+  return request<ScheduleStatus>(
+    `workflows/${id(workflowId)}/schedule`,
     "POST",
     body,
   );

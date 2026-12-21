@@ -6,11 +6,12 @@ import { execute as httpRequest } from "./integrations/http-request/execute";
 import { execute as output } from "./outputs/output/execute";
 import { execute as math } from "./transformations/math/execute";
 import { execute as set } from "./transformations/set/execute";
+import { execute as eventTrigger } from "./triggers/event/execute";
 import { execute as manual } from "./triggers/manual/execute";
-import { execute as webhook } from "./triggers/webhook/execute";
 export const handlers: Record<PlaygroundKind, NodeExecutor> = {
   manual,
-  webhook,
+  webhook: eventTrigger,
+  schedule: eventTrigger,
   httpRequest,
   set,
   math,
@@ -19,10 +20,19 @@ export const handlers: Record<PlaygroundKind, NodeExecutor> = {
   output,
 };
 // Each capability requires explicit opt-in, even for newly registered handlers.
-export const previewHandlers = { manual, set, math, condition, merge, output };
+export const previewHandlers = {
+  manual,
+  schedule: eventTrigger,
+  set,
+  math,
+  condition,
+  merge,
+  output,
+};
 export const retryableKinds: ReadonlySet<string> = new Set([
   "manual",
   "webhook",
+  "schedule",
   "set",
   "math",
   "condition",
@@ -33,6 +43,7 @@ export const retryableKinds: ReadonlySet<string> = new Set([
 export const replayableKinds: readonly PlaygroundKind[] = [
   "manual",
   "webhook",
+  "schedule",
   "math",
   "set",
   "condition",

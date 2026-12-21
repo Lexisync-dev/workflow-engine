@@ -11,6 +11,7 @@ import {
   WorkflowRunEntity,
   WorkflowVersionEntity,
 } from "@workflow/database";
+import { scheduleInput } from "@workflow/node-definitions";
 import { DataSource, type EntityManager, IsNull, Not } from "typeorm";
 import {
   DispatchError,
@@ -62,7 +63,14 @@ export class ExecutionsService {
         "Send an event to the active webhook to start this workflow.",
       );
     try {
-      const run = await this.queue.enqueue(version.id);
+      const timer = await this.dataSource.manager.findOneBy(
+        WorkflowNodeEntity,
+        { versionId, kind: "schedule" },
+      );
+      const run = await this.queue.enqueue(
+        version.id,
+        timer ? scheduleInput(timer.config, new Date(), "manual") : null,
+      );
       return { runId: run.id, dispatched: true };
     } catch (error) {
       if (error instanceof DispatchError)

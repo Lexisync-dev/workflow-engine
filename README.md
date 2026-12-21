@@ -12,7 +12,7 @@ A TypeScript monorepo for an AI workflow platform. Bun manages the workspaces an
 | `packages/database`                                          | TypeORM entities, migrations and persistence         |
 | `packages/node-definitions`                                  | Browser-safe node configuration and ports            |
 | [`packages/credentials`](packages/credentials/README.md)     | Encrypted credential storage and rotation            |
-| [`packages/triggers`](packages/triggers/README.md)           | Webhook activation, capture and event deduplication  |
+| [`packages/triggers`](packages/triggers/README.md)           | Webhook delivery and scheduled runs                  |
 | `packages/nodes`                                             | Server handlers and replay policy                    |
 | `packages/orchestrator`                                      | Shared execution, handler deadlines and leases       |
 | [`packages/logger`](packages/logger/README.md)               | Structured application logs                          |
@@ -35,7 +35,9 @@ Read the [API guide](apps/api/README.md) for production credentials, Swagger and
 
 ## Build and run a workflow
 
-Open the [workflow builder](http://localhost:3000/builder) to edit the sample or start a [new workflow](http://localhost:3000/builder?workflow=new). **Save** persists the draft in PostgreSQL. **Publish** validates and freezes the saved version. For manual triggers, **Run** queues that version and shows its status, output and steps. **Test** previews manual workflows when all handlers support preview.
+Open the [workflow builder](http://localhost:3000/builder) to edit the sample or start a [new workflow](http://localhost:3000/builder?workflow=new). **Save** persists the draft in PostgreSQL. **Publish** validates and freezes the saved version. For manual and schedule triggers, **Run** queues that version and shows its status, output and steps. **Test** previews manual and schedule workflows when all handlers support preview.
+
+For a [Schedule Trigger](docs/SCHEDULE_TRIGGER.md), select a time zone and frequency, publish and activate. The scheduler runs independently of the browser and worker.
 
 For a **Webhook Trigger**, open **Webhook settings**. Listen for one sample to map fields without running the workflow. Publish and activate the version to accept live events. Follow the [Webhook Trigger guide](docs/WEBHOOK_TRIGGER.md) for GET and POST examples, HTTP Request mapping and troubleshooting.
 
@@ -51,13 +53,13 @@ To exercise a different path, replace the trigger input or rerun with this JSON.
 
 The [history inspector](apps/api/src/modules/executions/queries/run-history.query.ts) reconstructs inputs from the stored run input, immutable trigger settings and successful upstream outputs for the recorded version. Each incoming value shows its source node and port. Only active branches contribute to merges. Viewing history never re-executes handlers.
 
-**Set field** adds or replaces a top-level property. **Condition** routes an object through one of two ports. **Merge** combines objects from active branches, with later inputs overwriting earlier fields. All nodes must be reachable from exactly one trigger, either Manual or Webhook.
+**Set field** adds or replaces a top-level property. **Condition** routes an object through one of two ports. **Merge** combines objects from active branches, with later inputs overwriting earlier fields. Choose one trigger (Manual, Webhook or Schedule). All nodes must be reachable from it.
 
 The [preview endpoint](apps/api/src/modules/executions/playground.controller.ts) accepts up to 40 nodes and 80 edges at `POST /playground/execute`. It validates the graph and runs only the built-in local handlers. Preview records are rolled back in PostgreSQL after execution.
 
 ## Execute a published workflow
 
-The direct run API below requires a manual trigger. For a webhook workflow, [send an event to its active URL](docs/WEBHOOK_TRIGGER.md#send-a-request).
+The direct run API below supports manual and schedule triggers. For a webhook workflow, [send an event to its active URL](docs/WEBHOOK_TRIGGER.md#send-a-request).
 
 Send `POST /playground/versions/:id/runs` with a published version ID. Inspect `GET /playground/runs/:id` with the returned run ID. The [orchestrator](packages/orchestrator/src) coordinates execution for previews, local runs and workers.
 
@@ -94,7 +96,7 @@ const run = await queue.enqueue(versionId, { order: 123 });
 // For an existing, committed queued run, use await queue.dispatch(runId).
 ```
 
-The [worker](apps/worker/src/main.ts) supports Manual Trigger, Webhook Trigger, Set field, Math, Condition, Merge, HTTP Request and Output. A manual trigger without configured JSON emits the stored run input. Unsupported kinds, including prompt nodes without a provider, fail plan validation. Register additional trusted handlers in the [handler registry](packages/nodes/src/registry.ts) before dispatching such graphs. Saving, publication and the rollback-only preview work independently of Redis. Existing queued rows are never automatically submitted.
+The [worker](apps/worker/src/main.ts) supports Manual Trigger, Webhook Trigger, Schedule Trigger, Set field, Math, Condition, Merge, HTTP Request and Output. A manual trigger without configured JSON emits the stored run input. Unsupported kinds, including prompt nodes without a provider, fail plan validation. Register additional trusted handlers in the [handler registry](packages/nodes/src/registry.ts) before dispatching such graphs. Saving, publication and the rollback-only preview work independently of Redis. The scheduler retries unconfirmed delivery for scheduled occurrences.
 
 - Set `WORKER_CONCURRENCY` to 1–1024 simultaneous runs per process (default 4). Each run retains sequential execution by default. Host processes use `REDIS_HOST` and `REDIS_PORT` (defaults 127.0.0.1 and 6379), with optional `REDIS_PASSWORD` for an external server. Use a dedicated Redis instance per environment.
 - PostgreSQL commits the run before BullMQ receives its UUID as both job ID and sole payload field. A publish failure raises `DispatchError` with the committed run ID. The producer discards the failed connection so the next dispatch can reconnect. Retry dispatch with that ID. A crash between writes can also leave a queued row without a job.
@@ -112,7 +114,7 @@ A replacement locks the run, changes the ownership token and resumes the same ru
 
 Only interrupted handlers on the [replay allowlist](packages/nodes/src/registry.ts) may be automatically repeated. Other interrupted handlers fail the run for manual review. External side effects have no exactly-once guarantee. Review idempotency before adding a handler to the list.
 
-Queue mode requires manual redispatch for queued rows that never reached Redis. Neither mode reclaims running rows without a lease. Inspect the [lease fields and attempt history](docs/database/README.md#worker-leases) before intervening.
+Outside scheduled occurrences, queue mode can require manual redispatch for queued rows that never reached Redis. Neither mode reclaims running rows without a lease. Inspect the [lease fields and attempt history](docs/database/README.md#worker-leases) before intervening.
 
 ## Visualize executions
 

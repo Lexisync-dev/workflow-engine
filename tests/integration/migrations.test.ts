@@ -12,6 +12,7 @@ import {
   RunReruns1797490000000,
   RunRetries1797480000000,
   RunTransitions1797456000000,
+  Schedules1797530000000,
   Webhooks1797520000000,
   WorkerLeases1797460000000,
   WorkflowEntity,
@@ -57,6 +58,10 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
     await webhooks.up(runner);
     await webhooks.down(runner);
     await webhooks.up(runner);
+    const schedules = new Schedules1797530000000();
+    await schedules.up(runner);
+    await schedules.down(runner);
+    await schedules.up(runner);
     await annotations.up(runner);
     await runner.query(await sql("check.sql"));
     const migration = new RunTransitions1797456000000();
@@ -152,6 +157,8 @@ test("documented schema inspection matches the fully migrated database", async (
       "one_draft",
       "one_active_retry",
       "pending_runs",
+      "pending_occurrences",
+      "due_schedules",
       "expiring_worker_runs",
       "run_transition_history",
     ])
