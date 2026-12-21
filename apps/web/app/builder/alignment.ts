@@ -1,4 +1,4 @@
-import { ports } from "@workflow/node-definitions";
+import { inputPorts, ports } from "@workflow/node-definitions";
 import type { Tile } from "./graph";
 
 type Axis = "x" | "y";
@@ -14,7 +14,12 @@ export function portHeight(count: number) {
 export function tileHeight(node: Tile) {
   if (node.measured?.height !== undefined) return node.measured.height;
   return node.data
-    ? portHeight(ports(node.data.kind, node.data.config).length)
+    ? portHeight(
+        Math.max(
+          inputPorts(node.data.kind).length,
+          ports(node.data.kind, node.data.config).length,
+        ),
+      )
     : tileSize.y;
 }
 export function overlapsTile(

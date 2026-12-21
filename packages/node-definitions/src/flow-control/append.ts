@@ -14,6 +14,7 @@ export const appendDefinition = {
   version: 1,
   color: "#287f84",
   defaults: { order: "asc" },
+  inputs: [{ id: "in", label: "Input", multiple: true }],
   ports: ["out"],
   properties: [
     {

@@ -572,6 +572,9 @@ export function RunInspector({
                   {node.loopProgress
                     ? ` · ${node.loopProgress.completed}/${node.loopProgress.total} batches · ${node.loopProgress.processed}/${node.loopProgress.items} items`
                     : null}
+                  {node.joinCounts
+                    ? ` · ${node.joinCounts.pairs} pairs · ${node.joinCounts.unmatchedLeft} left unmatched · ${node.joinCounts.unmatchedRight} right unmatched`
+                    : null}
                   {node.appendCounts
                     ? ` · ${node.appendCounts.collections} active · ${node.appendCounts.items} items`
                     : null}
@@ -605,24 +608,33 @@ export function RunInspector({
                     <div>
                       <h4>Input</h4>
                       {node.inputs.length === 0 && <p>No recorded input</p>}
-                      {node.inputs.map(({ source, sourcePort, value }) => {
-                        const parent = run.nodes.find((n) => n.id === source);
-                        const label = parent?.label;
-                        const branch =
-                          parent?.matchedPorts?.find(
-                            (port) => port.id === sourcePort,
-                          )?.label ?? sourcePort;
-                        return (
-                          <div key={JSON.stringify([source, sourcePort])}>
-                            <p className={s.meta}>
-                              {source
-                                ? `${label || source} · ${branch}`
-                                : "Trigger"}
-                            </p>
-                            <pre>{JSON.stringify(value, null, 2)}</pre>
-                          </div>
-                        );
-                      })}
+                      {node.inputs.map(
+                        ({ source, sourcePort, targetPort, value }) => {
+                          const parent = run.nodes.find((n) => n.id === source);
+                          const label = parent?.label;
+                          const branch =
+                            parent?.matchedPorts?.find(
+                              (port) => port.id === sourcePort,
+                            )?.label ?? sourcePort;
+                          return (
+                            <div
+                              key={JSON.stringify([
+                                source,
+                                sourcePort,
+                                targetPort,
+                              ])}
+                            >
+                              <p className={s.meta}>
+                                {targetPort && `${targetPort} ← `}
+                                {source
+                                  ? `${label || source} · ${branch}`
+                                  : "Trigger"}
+                              </p>
+                              <pre>{JSON.stringify(value, null, 2)}</pre>
+                            </div>
+                          );
+                        },
+                      )}
                     </div>
                     <div>
                       <h4>Output</h4>

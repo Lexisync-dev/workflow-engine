@@ -20,6 +20,7 @@ type Outputs = NonNullable<PlaygroundResult["attempts"][number]["output"]>;
 export type PreviewSnapshot = {
   label: string;
   executionId?: string;
+  namedInputs?: Map<string, { port: string; value: Json }[]>;
   inputs: Map<string, Json>;
   outputs: Map<string, Json>;
 };
@@ -31,6 +32,18 @@ export type PreviewState = {
   history?: PreviewSnapshot;
 };
 
+function recordPort(
+  snapshot: PreviewSnapshot,
+  id: string,
+  port: string,
+  value: Json,
+) {
+  snapshot.namedInputs ??= new Map();
+  const named = snapshot.namedInputs;
+  const values = named.get(id) ?? [];
+  values.push({ port, value });
+  named.set(id, values);
+}
 function singleOutput(snapshot: PreviewSnapshot, id: string, ports: Outputs) {
   const values = Object.values(ports);
   if (values.length === 1) snapshot.outputs.set(id, values[0]);
@@ -44,7 +57,10 @@ export function historySnapshot(run: RunDetail): PreviewSnapshot {
     outputs: new Map(),
   };
   for (const node of run.nodes) {
-    if (node.inputs.length === 1)
+    for (const input of node.inputs)
+      if (input.targetPort)
+        recordPort(snapshot, node.id, input.targetPort, input.value);
+    if (node.inputs.length === 1 && !node.inputs[0].targetPort)
       snapshot.inputs.set(node.id, node.inputs[0].value);
     const ports = node.attempts.find((a) => a.status === "succeeded")?.output;
     if (ports) singleOutput(snapshot, node.id, ports);
@@ -68,13 +84,16 @@ export function testSnapshot(
   for (const { nodeKey, status, output } of result.attempts) {
     if (status !== "succeeded" || !output) continue;
     singleOutput(snapshot, nodeKey, output);
-    for (const { source, sourcePort, target } of graph.edges) {
+    for (const { source, sourcePort, target, targetPort } of graph.edges) {
       if (
         source === nodeKey &&
         attempted.has(target) &&
         Object.hasOwn(output, sourcePort)
-      )
-        snapshot.inputs.set(target, output[sourcePort]);
+      ) {
+        if (targetPort && targetPort !== "in")
+          recordPort(snapshot, target, targetPort, output[sourcePort]);
+        else snapshot.inputs.set(target, output[sourcePort]);
+      }
     }
   }
   return snapshot;

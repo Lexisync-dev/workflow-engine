@@ -217,6 +217,16 @@ const marks = {
       <circle cx="31" cy="34" r="3" fill="white" />
     </>
   ),
+  join: (
+    <>
+      <rect x="2" y="3" width="44" height="42" rx="13" />
+      <g fill="none" stroke="white" strokeWidth="2.5">
+        <circle cx="18" cy="24" r="10" />
+        <circle cx="30" cy="24" r="10" />
+      </g>
+      <path d="M24 16Q32 24 24 32Q16 24 24 16" fill="white" />
+    </>
+  ),
   append: (
     <>
       <rect x="4" y="3" width="40" height="42" rx="11" />

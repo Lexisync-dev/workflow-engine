@@ -1,6 +1,7 @@
 import { graphIssues, type PlaygroundKind } from "@workflow/contracts";
 import {
   definitions,
+  inputPorts,
   isTrigger,
   outputPorts,
   ports,
@@ -52,8 +53,8 @@ export function splitEdge(
   edges.splice(
     index,
     1,
-    wire(edge.source, id, edge.sourceHandle ?? "out"),
-    wire(id, edge.target, port),
+    wire(edge.source, id, edge.sourceHandle ?? "out", inputPorts(kind)[0].id),
+    wire(id, edge.target, port, edge.targetHandle ?? "in"),
   );
   if (graphIssues(serialize({ name: draft.name, nodes, edges }), true).length)
     return;

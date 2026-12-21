@@ -135,3 +135,7 @@ A summary can represent many rows, so [Aggregate](../packages/items/README.md#ag
 ## Append Collections preserves all active rows · 2026-12-21
 
 The existing Merge handler overwrites matching object keys, including collection envelopes. A separate [Append Collections](../packages/items/README.md#append-contract) node preserves published Merge behavior. Persistence can reorder wires, so Append orders branches by stable source ID and exposes both directions. Different branches can reuse the same index. Consecutive output indexes keep downstream collection references unambiguous. No migration is required.
+
+## Named inputs and Join · 2026-12-21
+
+[Named inputs](../packages/node-definitions/readme.md#input-ports) give the two sides of a Join stable identities across edits, publication and recovery. Existing edges default to `in`. PostgreSQL already keys edges by both port IDs and the engine already routes target ports. No schema or published graph rewrite is needed. Keep both Join inputs required for publication and treat skipped branches as empty at execution. The [hash join](JOIN.md) counts matches by group size and limits emitted rows to bound duplicate expansion.

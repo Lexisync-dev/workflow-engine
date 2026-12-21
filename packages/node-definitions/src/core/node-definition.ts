@@ -1,7 +1,13 @@
 import type { OutputPort, PlaygroundKind } from "@workflow/types";
 import type { NodePort } from "./node-port";
 import type { NodeProperty } from "./node-property";
+export interface InputPort {
+  id: string;
+  label: string;
+  multiple?: boolean;
+}
 export interface NodeDefinition {
+  inputs?: InputPort[];
   type: PlaygroundKind;
   category: string;
   properties: NodeProperty[];

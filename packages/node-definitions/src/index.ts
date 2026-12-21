@@ -1,4 +1,4 @@
-export type { NodeDefinition } from "./core/node-definition";
+export type { InputPort, NodeDefinition } from "./core/node-definition";
 export type { NodePort } from "./core/node-port";
 export type { NodeProperty } from "./core/node-property";
 export * from "./core/registry";
@@ -12,6 +12,7 @@ export {
   validCredentialId,
 } from "./core/validation";
 export { appendOrder } from "./flow-control/append";
+export { joinOptions, joinPlan } from "./flow-control/join";
 export {
   defaultLoopStep,
   type LoopStep,

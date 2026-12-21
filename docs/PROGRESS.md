@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-21 on top of `16c0e56`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Join and named input ports · 2026-12-21
+
+[Join](JOIN.md) supports inner, left, right, full outer and left anti joins. Named ports survive draft, copy, insertion, save, preview and leased execution. The inspector supports per-side fields, conflict handling, row limits and sample or recorded previews. History reports pair and unmatched counts. No migration.
+
 ## Append Collections · 2026-12-21
 
 [Append Collections](../packages/items/README.md#try-append-collections) accepts multiple incoming wires, keeps duplicates and shows branch order, sample or recorded output and execution counts. The builder previews shared upstream collection nodes once per evaluation. No schema change.

@@ -20,7 +20,15 @@ test("catalog endpoints expose serializable node properties without handlers", a
       );
       expect(node.execute).toBeUndefined();
     }
-    expect(catalog.length).toBeGreaterThan(0);
+    const inputs = (kind) => catalog.find((node) => node.type === kind).inputs;
+    expect(inputs("manual")).toEqual([]);
+    expect(inputs("filter")).toEqual([{ id: "in", label: "Input" }]);
+    expect(inputs("merge")[0].multiple).toBe(true);
+    expect(inputs("append")[0].multiple).toBe(true);
+    expect(inputs("join")).toEqual([
+      { id: "left", label: "Left" },
+      { id: "right", label: "Right" },
+    ]);
   } finally {
     await app.close();
   }

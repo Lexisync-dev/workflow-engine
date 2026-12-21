@@ -66,7 +66,12 @@ export type BuilderState = Draft & {
     addNode: (node: Tile) => void;
     updateSelected: (data: Tile["data"]) => void;
     removeSelected: () => void;
-    connect: (source: string, target: string, port: string) => boolean;
+    connect: (
+      source: string,
+      target: string,
+      port: string,
+      targetPort?: string,
+    ) => boolean;
     onNodesChange: (
       changes: Parameters<OnNodesChange<Tile>>[0],
       zoom?: number,
@@ -402,17 +407,18 @@ export function createBuilderStore(
             sheet: null,
           });
         },
-        connect: (source, target, port) => {
+        connect: (source, target, port, targetPort = "in") => {
           const { edges } = get();
           if (
             connectionIssue(serialize(get()), {
               source,
               target,
               sourcePort: port,
+              targetPort,
             })
           )
             return false;
-          edit({ edges: [...edges, wire(source, target, port)] });
+          edit({ edges: [...edges, wire(source, target, port, targetPort)] });
           return true;
         },
         toggleSnapping: () => set({ snapping: !get().snapping, guides: [] }),

@@ -5,6 +5,7 @@ import type {
 } from "@workflow/types";
 import { appendDefinition } from "../flow-control/append";
 import { conditionDefinition } from "../flow-control/condition";
+import { joinDefinition } from "../flow-control/join";
 import { loopDefinition, loopSteps } from "../flow-control/loop-over-items";
 import { mergeDefinition } from "../flow-control/merge";
 import { switchDefinition } from "../flow-control/switch";
@@ -24,7 +25,7 @@ import { splitOutDefinition } from "../transformations/split-out";
 import { manualDefinition } from "../triggers/manual";
 import { scheduleDefinition } from "../triggers/schedule";
 import { validateWebhook, webhookDefinition } from "../triggers/webhook";
-import type { NodeDefinition } from "./node-definition";
+import type { InputPort, NodeDefinition } from "./node-definition";
 import { checkJson, invalid, object } from "./validation";
 export const definitions = {
   manual: manualDefinition,
@@ -42,10 +43,16 @@ export const definitions = {
   loopOverItems: loopDefinition,
   condition: conditionDefinition,
   switch: switchDefinition,
+  join: joinDefinition,
   append: appendDefinition,
   merge: mergeDefinition,
   output: outputDefinition,
 } satisfies Record<PlaygroundKind, NodeDefinition>;
+export function inputPorts(kind: PlaygroundKind): readonly InputPort[] {
+  if (isTrigger(kind)) return [];
+  const definition: NodeDefinition = definitions[kind];
+  return definition.inputs ?? [{ id: "in", label: "Input" }];
+}
 export function outputPorts(
   kind: PlaygroundKind,
   config: Record<string, string> = definitions[kind].defaults,

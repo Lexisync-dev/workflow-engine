@@ -541,8 +541,15 @@ function Editor({
             onEdgeClick={(event) => {
               if (!event.metaKey && !event.ctrlKey) select("");
             }}
-            onConnect={({ source, target, sourceHandle }) => {
-              if (connect(source, target, sourceHandle ?? "out"))
+            onConnect={({ source, target, sourceHandle, targetHandle }) => {
+              if (
+                connect(
+                  source,
+                  target,
+                  sourceHandle ?? "out",
+                  targetHandle ?? "in",
+                )
+              )
                 clearInactiveRun();
             }}
           />
