@@ -22,6 +22,7 @@ import type { Draft, Tile } from "./graph";
 import { HttpSettings } from "./HttpSettings";
 import { Glyph } from "./NodeGlyph";
 import { SchedulePanel, ScheduleSettings } from "./SchedulePanel";
+import { SortRules } from "./SortRules";
 import { SplitOutPreview } from "./SplitOutPreview";
 import { SwitchRules } from "./SwitchRules";
 import { type PaletteDrag, usePaletteDrag } from "./usePaletteDrag";
@@ -37,6 +38,7 @@ const descriptions = {
   math: "Calculate a value",
   splitOut: "Split an array into ordered items",
   filter: "Keep matching collection items",
+  sort: "Order items by one or more fields",
   condition: "Split by rule",
   switch: "Route by ordered rules",
   merge: "Combine branches",
@@ -231,6 +233,17 @@ export function Inspector({
           )}
           {definition.properties.map(({ key, label, options, multiline }) => {
             if (data.kind === "schedule") return null;
+            if (data.kind === "sort" && key === "rules" && node)
+              return (
+                <SortRules
+                  key={node.id}
+                  node={node}
+                  graph={graph}
+                  change={(rules) =>
+                    update({ ...data, config: { ...data.config, rules } })
+                  }
+                />
+              );
             if (data.kind === "filter" && key === "rules" && node)
               return (
                 <FilterRules

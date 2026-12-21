@@ -4,8 +4,8 @@ import {
   filterOperators,
   type Operator,
 } from "@workflow/conditions";
-import { compileItemReference, ExpressionError } from "@workflow/expressions";
 import type { Json } from "@workflow/types";
+import { itemField, reference } from "../core/item-field";
 import type { NodeDefinition } from "../core/node-definition";
 import { checkJson, invalid, object, parse } from "../core/validation";
 
@@ -57,28 +57,12 @@ export function filterRules(raw: unknown): FilterRule[] {
   });
 }
 
-function reference(source: string) {
-  try {
-    return compileItemReference(source);
-  } catch (error) {
-    if (error instanceof ExpressionError)
-      invalid("Enter an item field, {{ $item }} path or {{ $index }}.");
-    throw error;
-  }
-}
-
 type Item = { json: Json; index: number };
 export function compileFilter(config: Record<string, unknown>) {
   const { mode } = config;
   if (mode !== "all" && mode !== "any") invalid("Choose All or Any.");
   const tests = filterRules(config.rules).map(({ field, operator, value }) => {
-    const path = field.trim();
-    if (!path) invalid("Enter a field to filter.");
-    const left = reference(
-      path.startsWith("{{")
-        ? path
-        : `{{ $item${path.startsWith("[") ? "" : "."}${path} }}`,
-    );
+    const left = itemField(field);
     const right = value.trim().startsWith("{{") ? reference(value) : undefined;
     const fixed = parse(value);
     if (!right) {

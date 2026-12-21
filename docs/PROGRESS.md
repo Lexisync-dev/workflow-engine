@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-21 on top of `16c0e56`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Sort and collection ordering · 2026-12-21
+
+[Sort](../packages/items/README.md#try-sort) supports stable multi-field ordering, item references, four data types, null placement, field priority controls and a before-and-after preview. The [integration test](../tests/integration/sort.test.ts) verifies publication, leased execution, downstream filtering and History.
+
 ## Filter and shared comparisons · 2026-12-21
 
 [Filter](../packages/conditions/README.md) supports nested fields, item and source index references, AND/OR conditions, typed comparisons, preview samples and History counts. Condition and Switch share scalar comparison logic. The [integration test](../tests/integration/filter.test.ts) covers publication and leased execution.

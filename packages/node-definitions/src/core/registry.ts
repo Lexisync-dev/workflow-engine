@@ -14,6 +14,7 @@ import { outputDefinition } from "../outputs/output";
 import { filterDefinition, filterRules } from "../transformations/filter";
 import { mathDefinition } from "../transformations/math";
 import { setDefinition } from "../transformations/set";
+import { sortDefinition, sortRules } from "../transformations/sort";
 import { splitOutDefinition } from "../transformations/split-out";
 import { manualDefinition } from "../triggers/manual";
 import { scheduleDefinition } from "../triggers/schedule";
@@ -29,6 +30,7 @@ export const definitions = {
   math: mathDefinition,
   splitOut: splitOutDefinition,
   filter: filterDefinition,
+  sort: sortDefinition,
   condition: conditionDefinition,
   switch: switchDefinition,
   merge: mergeDefinition,
@@ -81,6 +83,7 @@ export function validateNode(
   if (kind === "httpRequest") validateHttpDraft(config);
   if (draft) {
     if (kind === "filter") filterRules(config.rules);
+    if (kind === "sort") sortRules(config.rules);
     outputPorts(kind, config);
     return;
   }

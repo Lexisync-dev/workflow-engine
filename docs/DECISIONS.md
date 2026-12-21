@@ -111,3 +111,7 @@ A standalone Bun process uses the API image and [trigger service](../packages/tr
 ## Share comparisons and scope item references to Filter · 2026-12-21
 
 [Filter](../packages/conditions/README.md) compiles one predicate per execution. It reuses the restricted expression path parser for item references and keeps existing expression roots unchanged elsewhere. Condition retains its numeric input errors and Switch retains fallback behavior. Filter emits one collection, including when empty, so no additional external calls occur. History derives counts from existing attempts. Drain runs using Filter before reverting to earlier workers.
+
+## Separate source identity from collection order · 2026-12-21
+
+[Sort](../packages/items/README.md#sort-contract) changes array positions while keeping original item indexes. Collection validation now enforces unique, bounded indexes in any order so a downstream Filter can consume sorted output. Stable ties preserve earlier ordering decisions. Text uses locale-independent comparison and dates use the shared parser for browser and worker consistency. Reverting requires draining runs using Sort and preventing submissions of affected versions because older workers require increasing indexes.

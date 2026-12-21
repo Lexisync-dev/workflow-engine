@@ -8,6 +8,7 @@ import { execute as output } from "./outputs/output/execute";
 import { execute as filter } from "./transformations/filter/execute";
 import { execute as math } from "./transformations/math/execute";
 import { execute as set } from "./transformations/set/execute";
+import { execute as sort } from "./transformations/sort/execute";
 import { execute as splitOut } from "./transformations/split-out/execute";
 import { execute as eventTrigger } from "./triggers/event/execute";
 import { execute as manual } from "./triggers/manual/execute";
@@ -20,6 +21,7 @@ export const handlers: Record<PlaygroundKind, NodeExecutor> = {
   math,
   splitOut,
   filter,
+  sort,
   condition,
   switch: routeSwitch,
   merge,
@@ -33,6 +35,7 @@ export const previewHandlers = {
   math,
   splitOut,
   filter,
+  sort,
   condition,
   switch: routeSwitch,
   merge,
@@ -46,6 +49,7 @@ export const retryableKinds: ReadonlySet<string> = new Set([
   "math",
   "splitOut",
   "filter",
+  "sort",
   "condition",
   "switch",
   "merge",
@@ -59,6 +63,7 @@ export const replayableKinds: readonly PlaygroundKind[] = [
   "math",
   "splitOut",
   "filter",
+  "sort",
   "set",
   "condition",
   "switch",

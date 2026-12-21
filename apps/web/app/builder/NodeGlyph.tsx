@@ -69,6 +69,19 @@ const marks = {
       />
     </>
   ),
+  sort: (
+    <>
+      <path d="M3 13Q3 3 13 3H35Q45 3 45 13V35Q45 45 35 45H13Q3 45 3 35Z" />
+      <path
+        d="M15 35V13m-5 5 5-5 5 5M26 14h11M26 21h8M26 28h5M26 35h2"
+        fill="none"
+        stroke="white"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
   filter: (
     <>
       <path d="M3 8Q3 3 8 3H40Q45 3 45 8V34L34 45H8Q3 45 3 40Z" />

@@ -1,0 +1,85 @@
+import { evaluateExpression } from "@workflow/expressions";
+import {
+  filterItems,
+  type ItemCollection,
+  readCollection,
+  sortItems,
+  splitOut,
+} from "@workflow/items";
+import {
+  checkJson,
+  compileFilter,
+  compileSort,
+  object,
+} from "@workflow/node-definitions";
+import { previewContext, type previewSource } from "./expression-preview";
+import type { Draft, Tile } from "./graph";
+
+export type CollectionProps = {
+  node: Tile;
+  graph: Pick<Draft, "nodes" | "edges">;
+  change: (rules: string) => void;
+};
+
+// Only simulate a linear, local chain. Recorded data always refers to the
+// selected node's original input, independent of later graph edits.
+export function collectionInput(
+  { node, graph }: CollectionProps,
+  data: ReturnType<typeof previewSource>,
+) {
+  const context = previewContext(node.id, data.source, data.override);
+  const input = context.json;
+  if (data.snapshot || !object(input)) return readCollection(input);
+  const chain: Tile[] = [];
+  let current = node;
+  for (let step = 0; step < graph.nodes.length; step++) {
+    const incoming = graph.edges.filter((e) => e.target === current.id);
+    if (incoming.length !== 1) break;
+    const parent = graph.nodes.find((n) => n.id === incoming[0].source);
+    if (!parent) break;
+    if (parent.data.kind === "manual" && current.data.kind === "splitOut") {
+      const { value, valueMode } = current.data.config;
+      let result = splitOut(
+        valueMode === "expression"
+          ? evaluateExpression(value, context)
+          : Object.hasOwn(input, value)
+            ? input[value]
+            : undefined,
+      );
+      checkJson(result);
+      for (const { data } of chain.reverse()) {
+        result =
+          data.kind === "sort"
+            ? sortItems(result, compileSort(data.config))
+            : filterItems(result, compileFilter(data.config));
+      }
+      return result;
+    }
+    if (current.data.kind === "splitOut") break;
+    if (parent.data.kind === "filter" || parent.data.kind === "sort")
+      chain.push(parent);
+    else if (parent.data.kind !== "splitOut") break;
+    current = parent;
+  }
+  return readCollection(input);
+}
+
+export function collectionFields(input: ItemCollection) {
+  const keys = new Set(["{{ $item }}", "{{ $index }}"]);
+  function visit(value: unknown, prefix = "") {
+    if (!object(value) || keys.size >= 50) return;
+    for (const [key, child] of Object.entries(value)) {
+      if (keys.size >= 50) break;
+      if (
+        !/^[a-zA-Z_$][\w$]*$/.test(key) ||
+        ["constructor", "__proto__", "prototype"].includes(key)
+      )
+        continue;
+      const path = prefix + key;
+      if (object(child)) visit(child, `${path}.`);
+      else if (!Array.isArray(child)) keys.add(path);
+    }
+  }
+  for (const item of input.items.slice(0, 10)) visit(item.json);
+  return [...keys];
+}

@@ -5,6 +5,7 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "dependencies": {
+    "@workflow/conditions": "workspace:*",
     "@workflow/types": "workspace:*"
   },
   "scripts": {

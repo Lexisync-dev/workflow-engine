@@ -10,6 +10,7 @@
   "dependencies": {
     "@workflow/conditions": "workspace:*",
     "@workflow/expressions": "workspace:*",
+    "@workflow/items": "workspace:*",
     "@workflow/types": "workspace:*",
     "croner": "9.1.0"
   }

@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-21.** Filter implemented on `workflow-filter-node` from `main` at `a35ad30`. The local Podman stack remains on the Split Out release.
+**Snapshot taken 2026-12-21.** Sort implemented on `workflow-sort-node` from `main` at `f82c8e1`. The local Podman stack remains on the Filter release.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Sort](../packages/items/README.md#try-sort) uses the restructured [items package](../packages/items/src), [rules](../packages/node-definitions/src/transformations/sort.ts), [inspector](../apps/web/app/builder/SortRules.tsx) and [executor](../packages/nodes/src/transformations/sort/execute.ts). Filter and Sort use the same item field grammar and sample preview chain. No migration or new service.
 
 [Filter](../packages/conditions/README.md) uses a [shared predicate](../packages/node-definitions/src/transformations/filter.ts), [item collections](../packages/items/src/index.ts), [inspector](../apps/web/app/builder/FilterRules.tsx) and [executor](../packages/nodes/src/transformations/filter/execute.ts). Successful run detail adds optional itemCounts. No migration.
 
@@ -74,13 +76,13 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 37 Turbo test tasks passed without cache using isolated PostgreSQL fixtures and disposable Redis, including 144 web and 45 integration tests. Three additional executor regression tests passed separately. All 23 typecheck tasks passed (17 cached) and all 24 build tasks passed (21 cached). Boundaries passed. The ignored local webhook sender still fails repository-wide lint on import ordering.
+All 37 Turbo test tasks passed without cache using isolated PostgreSQL fixtures and disposable Redis, including 145 web, 15 node, 8 items and 46 integration tests. All 23 typecheck tasks passed (21 cached on the final run) and 24 build tasks passed (21 cached). Boundary checks passed. The ignored webhook demo sender still has a pre-existing lint issue.
 
-Headless Chrome against a temporary web build verified edge insertion, adding and removing rules, AND/OR selection and live counts on the Split Out demo without saving. The test server was stopped. Leased execution ran in integration tests. Filter has not run on the live Podman worker.
+Chrome on a temporary local web build verified inserting Sort after Filter, changing direction, adding and reprioritizing a second field, undoing and removing it. The saved demo was unchanged and the temporary server was stopped. The integration test executed a leased run. The live Podman worker still needs rebuilding for Sort.
 
 ## First next action
 
-When requested, rebuild local Podman and [try Filter](../packages/conditions/README.md#try-filter) through a live worker. Before Sort, relax the ascending index constraint while retaining uniqueness and source identity.
+When requested, rebuild Podman and [exercise Sort](../packages/items/README.md#try-sort) on the local worker. Limit is the proposed next collection node.
 
 ## Refresh this file at the next stopping point
 

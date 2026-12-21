@@ -17,7 +17,7 @@ export const filterOperators = {
 export type Operator = keyof typeof filterOperators;
 
 // Calendar dates are UTC. Require a zone for times so browser and worker agree.
-function instant(value: unknown) {
+export function instant(value: unknown) {
   if (
     typeof value !== "string" ||
     !/^\d{4}-\d\d-\d\d(?:T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d))?$/.test(

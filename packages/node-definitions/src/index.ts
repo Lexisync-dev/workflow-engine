@@ -31,4 +31,11 @@ export {
   filterRules,
   maxFilterRules,
 } from "./transformations/filter";
+export {
+  compileSort,
+  defaultSortRule,
+  maxSortRules,
+  type SortRule,
+  sortRules,
+} from "./transformations/sort";
 export { scheduleInput, scheduleTimes } from "./triggers/schedule";
