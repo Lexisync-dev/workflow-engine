@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-21 on top of `16c0e56`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Transformation nodes · 2026-12-21
+
+[Group By, Flatten, Date & Time and Text](TRANSFORMATIONS.md) share validation and local transformations between the inspector and executor. Collection transformations report input and output counts. No new services or migrations.
+
 ## Join and named input ports · 2026-12-21
 
 [Join](JOIN.md) supports inner, left, right, full outer and left anti joins. Named ports survive draft, copy, insertion, save, preview and leased execution. The inspector supports per-side fields, conflict handling, row limits and sample or recorded previews. History reports pair and unmatched counts. No migration.

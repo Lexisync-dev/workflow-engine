@@ -21,10 +21,12 @@ import {
   compileSort,
   duplicateOptions,
   inputPorts,
+  isTransform,
   joinPlan,
   limitOptions,
   loopOptions,
   object,
+  transform,
 } from "@workflow/node-definitions";
 import { previewContext, type previewSource } from "./expression-preview";
 import type { Draft, Tile } from "./graph";
@@ -36,6 +38,7 @@ export type CollectionProps = {
 };
 
 type PreviewProps = Pick<CollectionProps, "node" | "graph">;
+type PreviewValue = ReturnType<typeof previewContext>["json"];
 type Source = ReturnType<typeof previewSource>;
 
 export function appendBranches({ node, graph }: PreviewProps) {
@@ -48,7 +51,7 @@ export function appendBranches({ node, graph }: PreviewProps) {
 // Evaluate only local collection nodes. Memoize shared parents when branches converge.
 function namedCollections(
   { node, graph }: PreviewProps,
-  evaluate: (node: Tile) => ItemCollection,
+  evaluate: (node: Tile) => PreviewValue,
 ) {
   return inputPorts(node.data.kind).map(({ id: port, label }) => {
     const edge = graph.edges.find(
@@ -56,7 +59,7 @@ function namedCollections(
     );
     const parent = graph.nodes.find((n) => n.id === edge?.source);
     if (!parent) throw new ItemError(`Connect the ${label} input.`);
-    return { port, value: evaluate(parent) };
+    return { port, value: readCollection(evaluate(parent)) };
   });
 }
 export function joinPreviewInputs(props: PreviewProps, data: Source) {
@@ -77,8 +80,8 @@ function sampleEvaluator({ node, graph }: PreviewProps, data: Source) {
   const context = previewContext(node.id, data.source, data.override);
   const input = context.json;
   const seen = new Set<string>();
-  const cache = new Map<string, ItemCollection>();
-  function evaluate(current: Tile): ItemCollection {
+  const cache = new Map<string, PreviewValue>();
+  function evaluate(current: Tile): PreviewValue {
     const cached = cache.get(current.id);
     if (cached) return cached;
     if (seen.has(current.id))
@@ -89,7 +92,7 @@ function sampleEvaluator({ node, graph }: PreviewProps, data: Source) {
     cache.set(current.id, result);
     return result;
   }
-  function compute(current: Tile): ItemCollection {
+  function compute(current: Tile): PreviewValue {
     const { data } = current;
     if (data.kind === "join")
       return joinPlan(
@@ -103,26 +106,30 @@ function sampleEvaluator({ node, graph }: PreviewProps, data: Source) {
           const parent = graph.nodes.find((n) => n.id === source);
           if (!parent)
             throw new ItemError("Connect a collection to each branch.");
-          return evaluate(parent);
+          return readCollection(evaluate(parent));
         }),
       );
     }
     const incoming = graph.edges.filter((edge) => edge.target === current.id);
     const parent = graph.nodes.find((n) => n.id === incoming[0]?.source);
-    if (data.kind === "splitOut" && parent?.data.kind === "manual") {
+    const source = () => (parent ? evaluate(parent) : input);
+    if (isTransform(data.kind))
+      return transform(data.kind, data.config, source());
+    if (data.kind === "splitOut") {
+      const raw = source();
       const { value, valueMode } = data.config;
       return splitOut(
         valueMode === "expression"
-          ? evaluateExpression(value, context)
-          : object(input) && Object.hasOwn(input, value)
-            ? input[value]
+          ? evaluateExpression(value, { ...context, json: raw })
+          : object(raw) && Object.hasOwn(raw, value)
+            ? raw[value]
             : undefined,
       );
     }
-    const upstream = () => (parent ? evaluate(parent) : readCollection(input));
+    const upstream = () => readCollection(source());
     switch (data.kind) {
       case "manual":
-        return readCollection(input);
+        return input;
       case "sort":
         return sortItems(upstream(), compileSort(data.config));
       case "filter":
@@ -145,19 +152,22 @@ function sampleEvaluator({ node, graph }: PreviewProps, data: Source) {
 export function appendPreview(props: PreviewProps, data: Source) {
   if (data.snapshot)
     return readCollection(data.snapshot.outputs.get(props.node.id) ?? null);
-  return sampleOutput(props, data);
+  return readCollection(sampleOutput(props, data));
 }
 
-export function collectionInput({ node, graph }: PreviewProps, data: Source) {
+export function collectionInput(props: PreviewProps, data: Source) {
+  return readCollection(transformInput(props, data));
+}
+export function transformInput({ node, graph }: PreviewProps, data: Source) {
   const input = previewContext(node.id, data.source, data.override).json;
-  if (data.snapshot || !object(input)) return readCollection(input);
+  if (data.snapshot || !object(input)) return input;
   const edge = graph.edges.find((e) => e.target === node.id);
   const parent = graph.nodes.find((n) => n.id === edge?.source);
-  if (!parent) return readCollection(input);
+  if (!parent) return input;
   return sampleOutput({ node: parent, graph }, data);
 }
 
-export function collectionFields(input: ItemCollection) {
+export function collectionFields(input: ItemCollection, arrays = false) {
   const keys = new Set(["{{ $item }}", "{{ $index }}"]);
   function visit(value: unknown, prefix = "") {
     if (!object(value) || keys.size >= 50) return;
@@ -170,7 +180,7 @@ export function collectionFields(input: ItemCollection) {
         continue;
       const path = prefix + key;
       if (object(child)) visit(child, `${path}.`);
-      else if (!Array.isArray(child)) keys.add(path);
+      else if (arrays === Array.isArray(child)) keys.add(path);
     }
   }
   for (const item of input.items.slice(0, 10)) visit(item.json);

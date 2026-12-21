@@ -16,8 +16,14 @@ import { execute as removeDuplicates } from "./transformations/remove-duplicates
 import { execute as set } from "./transformations/set/execute";
 import { execute as sort } from "./transformations/sort/execute";
 import { execute as splitOut } from "./transformations/split-out/execute";
+import { transformation } from "./transformations/transform";
 import { execute as eventTrigger } from "./triggers/event/execute";
 import { execute as manual } from "./triggers/manual/execute";
+
+const groupBy = transformation("groupBy");
+const flatten = transformation("flatten");
+const dateTime = transformation("dateTime");
+const text = transformation("text");
 export const handlers: Record<PlaygroundKind, NodeExecutor> = {
   manual,
   webhook: eventTrigger,
@@ -30,6 +36,10 @@ export const handlers: Record<PlaygroundKind, NodeExecutor> = {
   sort,
   limit,
   removeDuplicates,
+  groupBy,
+  flatten,
+  dateTime,
+  text,
   aggregate,
   loopOverItems,
   condition,
@@ -50,6 +60,10 @@ export const previewHandlers = {
   sort,
   limit,
   removeDuplicates,
+  groupBy,
+  flatten,
+  dateTime,
+  text,
   aggregate,
   loopOverItems,
   condition,
@@ -70,6 +84,10 @@ export const retryableKinds: ReadonlySet<string> = new Set([
   "sort",
   "limit",
   "removeDuplicates",
+  "groupBy",
+  "flatten",
+  "dateTime",
+  "text",
   "aggregate",
   "loopOverItems",
   "condition",
@@ -90,6 +108,10 @@ export const replayableKinds: readonly PlaygroundKind[] = [
   "sort",
   "limit",
   "removeDuplicates",
+  "groupBy",
+  "flatten",
+  "dateTime",
+  "text",
   "aggregate",
   "loopOverItems",
   "set",

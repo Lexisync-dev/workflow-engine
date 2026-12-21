@@ -2,6 +2,7 @@ import type { PlaygroundKind, PlaygroundVersion } from "@workflow/contracts";
 import {
   definitions,
   hasRequestBody,
+  isTransform,
   isTrigger,
   type NodeDefinition,
 } from "@workflow/node-definitions";
@@ -31,6 +32,7 @@ import { SchedulePanel, ScheduleSettings } from "./SchedulePanel";
 import { SortRules } from "./SortRules";
 import { SplitOutPreview } from "./SplitOutPreview";
 import { SwitchRules } from "./SwitchRules";
+import { TransformSettings } from "./TransformSettings";
 import { type PaletteDrag, usePaletteDrag } from "./usePaletteDrag";
 import v from "./validation.module.css";
 import { WebhookCredential, WebhookPanel } from "./WebhookPanel";
@@ -48,6 +50,10 @@ const descriptions = {
   limit: "Keep the first or last collection items",
   removeDuplicates: "Deduplicate by item or matching fields",
   loopOverItems: "Process collection items in batches",
+  groupBy: "Group rows by one or more fields",
+  flatten: "Expand arrays or flatten nested fields",
+  dateTime: "Format and shift dates in UTC",
+  text: "Clean, split or extract text",
   aggregate:
     "Group items and calculate count, sum, average, minimum and maximum",
   condition: "Split by rule",
@@ -244,7 +250,17 @@ export function Inspector({
               change={(config) => update({ ...data, config })}
             />
           )}
+          {node && isTransform(data.kind) && (
+            <TransformSettings
+              key={node.id}
+              kind={data.kind}
+              graph={graph}
+              node={node}
+              change={(config) => update({ ...data, config })}
+            />
+          )}
           {definition.properties.map(({ key, label, options, multiline }) => {
+            if (isTransform(data.kind)) return null;
             if (data.kind === "join" && node)
               return key === "mode" ? (
                 <JoinSettings

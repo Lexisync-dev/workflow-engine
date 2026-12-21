@@ -26,6 +26,8 @@ test("palette, inspector and execution panel render with the example", () => {
   expect(html).toContain("Add Limit");
   expect(html).toContain("Add Remove Duplicates");
   expect(html).toContain("Add Aggregate");
+  for (const name of ["Group By", "Flatten", "Date &amp; Time", "Text"])
+    expect(html).toContain(`Add ${name}`);
   expect(html).toContain("Add Loop Over Items");
   expect(html).toContain("Add Append Collections");
   expect(html).toContain("Add Join");

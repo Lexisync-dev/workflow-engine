@@ -82,6 +82,61 @@ const marks = {
       />
     </>
   ),
+  groupBy: (
+    <>
+      <rect x="3" y="4" width="42" height="40" rx="12" />
+      <path
+        d="M12 14h10m-10 6h10m-10 8h10m-10 6h10m6-21h6v8h-6m0 6h6v8h-6"
+        stroke="white"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </>
+  ),
+  flatten: (
+    <>
+      <path d="M24 2 46 14 24 26 2 14ZM2 23l22 12 22-12v6L24 41 2 29Z" />
+      <path
+        d="M16 14h16"
+        stroke="white"
+        strokeLinecap="round"
+        strokeWidth="3"
+      />
+    </>
+  ),
+  dateTime: (
+    <>
+      <rect x="4" y="6" height="37" width="40" rx="8" />
+      <path
+        d="M5 17h38M15 4v7m18-7v7M24 23v7l5 3"
+        stroke="white"
+        strokeWidth="3"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <circle
+        cx="24"
+        cy="30"
+        r="10"
+        stroke="white"
+        strokeWidth="2"
+        fill="none"
+      />
+    </>
+  ),
+  text: (
+    <>
+      <path d="M4 4h40v31q0 6-7 6H18L7 47v-6H4Z" />
+      <path
+        d="M13 17v-4h22v4m-11-4v20m-5 0h10"
+        fill="none"
+        stroke="white"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+    </>
+  ),
   aggregate: (
     <>
       <path d="M12 3h24l9 9v24l-9 9H12l-9-9V12Z" />
