@@ -25,7 +25,7 @@ The preview can derive the collection directly from Manual trigger → Split Out
 ## Rule syntax
 
 - Use a field like `order.total`, `lines[0].price` or `["unit cost"]`. The left operand may also be a single reference such as `{{ $item }}` for a primitive or `{{ $index }}` for the zero-based source index.
-- The comparison value is a JSON scalar or plain text. Enter `"123"` for numeric text, `123` for a number and `true` for a boolean. Use a single reference such as `{{ $item.minimum }}` to compare fields on the same item. Item references are available in Filter and [Sort](../items/README.md#try-sort). No interpolation, JavaScript, upstream references or prototype traversal.
+- The comparison value is a JSON scalar or plain text. Enter `"123"` for numeric text, `123` for a number and `true` for a boolean. Use a single reference such as `{{ $item.minimum }}` to compare fields on the same item. Item references are available in Filter, [Sort](../items/README.md#try-sort) and [Remove Duplicates](../items/README.md#try-remove-duplicates). No interpolation, JavaScript, upstream references or prototype traversal.
 - Equals and Does not equal use strict scalar equality. Missing paths, arrays and objects never match, even with Does not equal. Contains and Starts with are case-sensitive. Ranges require numbers. Date before and Date after accept valid UTC calendar dates like `2026-12-21` and timestamps with seconds and a zone like `2026-12-21T12:00:00+05:00`. Invalid fixed operands block execution. Incompatible item values fail the individual comparison.
 - Existing Condition keeps its numeric range type errors. Existing Switch keeps its eight operators, routing and fallback.
 

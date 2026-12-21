@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-21.** Sort committed locally as `3a6f6b9` on `workflow-sort-node`, based on `main` at `f82c8e1`. Limit follows Sort on the same branch. The running Podman stack remains on Filter.
+**Snapshot taken 2026-12-21.** Sort (`3a6f6b9`) and Limit (`2878e4f`) are local commits on `workflow-sort-node`. Remove Duplicates follows on the same branch. The running Podman stack remains on Filter.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Remove Duplicates](../packages/items/README.md#try-remove-duplicates) compares [item values](../packages/items/src/remove-duplicates.ts) or selected fields. See the [inspector](../apps/web/app/builder/DuplicatePreview.tsx) and [leased execution test](../tests/integration/remove-duplicates.test.ts). No migration or new service.
 
 [Limit](../packages/items/README.md#try-limit) adds first and last slicing, a [live preview](../apps/web/app/builder/LimitPreview.tsx), a [worker handler](../packages/nodes/src/transformations/limit/execute.ts) and kept and excluded counts in History. No migrations or new services.
 
@@ -78,13 +80,13 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 37 Turbo test tasks passed without cache with isolated PostgreSQL fixtures and disposable Redis, including 146 web, 17 node, 10 items and 47 integration tests. All 23 typecheck tasks and 24 build tasks passed with 21 cached in each run. Boundaries passed. The ignored webhook demo sender still has a pre-existing import order lint issue.
+All 37 Turbo test tasks passed without cache with isolated PostgreSQL fixtures and disposable Redis, including 147 web, 19 node, 13 items and 48 integration tests. All 23 typecheck tasks (19 cached) and 24 build tasks (21 cached) passed. Boundaries passed. Repository lint flags an existing import order issue in the ignored local webhook sender.
 
-Headless Chrome verified Limit insertion after Filter, first and last selection, zero, invalid and full counts in a temporary local web build. The saved demo and Podman services were unchanged. The temporary server was stopped. The [integration test](../tests/integration/limit.test.ts) verified a leased execution and History. Neither Sort nor Limit has run on the live Podman worker.
+Temporary Chrome and web sessions verified insertion after Filter, field selection, first and last occurrences, multiple fields and missing-field feedback without saving. The local Podman stack was unchanged. Sort, Limit and Remove Duplicates have not yet run on its live worker.
 
 ## First next action
 
-When requested, rebuild Podman to [exercise Sort and Limit](../packages/items/README.md#try-limit) on a live worker. Remove Duplicates is the proposed next collection node.
+When requested, rebuild Podman to [test the collection nodes](../packages/items/README.md#try-remove-duplicates) with the live worker. Aggregate is the proposed next node.
 
 ## Refresh this file at the next stopping point
 

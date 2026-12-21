@@ -8,6 +8,7 @@ import { execute as output } from "./outputs/output/execute";
 import { execute as filter } from "./transformations/filter/execute";
 import { execute as limit } from "./transformations/limit/execute";
 import { execute as math } from "./transformations/math/execute";
+import { execute as removeDuplicates } from "./transformations/remove-duplicates/execute";
 import { execute as set } from "./transformations/set/execute";
 import { execute as sort } from "./transformations/sort/execute";
 import { execute as splitOut } from "./transformations/split-out/execute";
@@ -24,6 +25,7 @@ export const handlers: Record<PlaygroundKind, NodeExecutor> = {
   filter,
   sort,
   limit,
+  removeDuplicates,
   condition,
   switch: routeSwitch,
   merge,
@@ -39,6 +41,7 @@ export const previewHandlers = {
   filter,
   sort,
   limit,
+  removeDuplicates,
   condition,
   switch: routeSwitch,
   merge,
@@ -54,6 +57,7 @@ export const retryableKinds: ReadonlySet<string> = new Set([
   "filter",
   "sort",
   "limit",
+  "removeDuplicates",
   "condition",
   "switch",
   "merge",
@@ -69,6 +73,7 @@ export const replayableKinds: readonly PlaygroundKind[] = [
   "filter",
   "sort",
   "limit",
+  "removeDuplicates",
   "set",
   "condition",
   "switch",

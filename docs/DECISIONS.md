@@ -119,3 +119,7 @@ A standalone Bun process uses the API image and [trigger service](../packages/tr
 ## Limit follows the current collection order · 2026-12-21
 
 [Limit](../packages/items/README.md#try-limit) slices the current sequence, preserving source identity and relative order even when taking the last items. Zero emits an active empty collection so downstream behavior stays consistent with Filter. History derives counts from persisted attempts. No migration is needed. Drain runs using Limit before reverting to an earlier worker.
+
+## Compare duplicates within one collection · 2026-12-21
+
+[Remove Duplicates](../packages/items/README.md#try-remove-duplicates) compares JSON values with recursive object key ordering so PostgreSQL JSONB round trips cannot alter equality. Missing comparison fields retain incomplete records individually. Explicit null values participate in equality. First and last use incoming order so an upstream Sort can control priority. No cross-run state, migration or external effect is required. Drain affected versions before rolling back workers.

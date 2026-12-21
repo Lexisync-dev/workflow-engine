@@ -8,6 +8,7 @@ export type PlaygroundKind =
   | "filter"
   | "sort"
   | "limit"
+  | "removeDuplicates"
   | "condition"
   | "switch"
   | "merge"

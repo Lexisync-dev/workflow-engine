@@ -69,6 +69,25 @@ const marks = {
       />
     </>
   ),
+  removeDuplicates: (
+    <>
+      <rect x="2" y="2" width="44" height="44" rx="13" />
+      <g
+        fill="none"
+        stroke="white"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path
+          d="M15 30H12Q9 30 9 27V12Q9 9 12 9H27Q30 9 30 12V15"
+          opacity=".6"
+        />
+        <rect x="17" y="17" width="22" height="22" rx="5" />
+        <path d="m22 28 4 4 8-8" />
+      </g>
+    </>
+  ),
   limit: (
     <>
       <rect x="3" y="3" width="42" height="42" rx="12" />

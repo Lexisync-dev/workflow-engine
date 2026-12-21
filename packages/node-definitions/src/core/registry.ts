@@ -14,6 +14,7 @@ import { outputDefinition } from "../outputs/output";
 import { filterDefinition, filterRules } from "../transformations/filter";
 import { limitDefinition } from "../transformations/limit";
 import { mathDefinition } from "../transformations/math";
+import { removeDuplicatesDefinition } from "../transformations/remove-duplicates";
 import { setDefinition } from "../transformations/set";
 import { sortDefinition, sortRules } from "../transformations/sort";
 import { splitOutDefinition } from "../transformations/split-out";
@@ -33,6 +34,7 @@ export const definitions = {
   filter: filterDefinition,
   sort: sortDefinition,
   limit: limitDefinition,
+  removeDuplicates: removeDuplicatesDefinition,
   condition: conditionDefinition,
   switch: switchDefinition,
   merge: mergeDefinition,

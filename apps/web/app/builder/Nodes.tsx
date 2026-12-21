@@ -16,6 +16,7 @@ import {
 import { Plus, Search, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import s from "./builder.module.css";
+import { DuplicatePreview } from "./DuplicatePreview";
 import { ExpressionField } from "./ExpressionField";
 import { FilterRules } from "./FilterRules";
 import type { Draft, Tile } from "./graph";
@@ -41,6 +42,7 @@ const descriptions = {
   filter: "Keep matching collection items",
   sort: "Order items by one or more fields",
   limit: "Keep the first or last collection items",
+  removeDuplicates: "Deduplicate by item or matching fields",
   condition: "Split by rule",
   switch: "Route by ordered rules",
   merge: "Combine branches",
@@ -235,6 +237,17 @@ export function Inspector({
           )}
           {definition.properties.map(({ key, label, options, multiline }) => {
             if (data.kind === "schedule") return null;
+            if (data.kind === "removeDuplicates" && key === "fields" && node)
+              return (
+                <DuplicatePreview
+                  key={node.id}
+                  node={node}
+                  graph={graph}
+                  change={(fields) =>
+                    update({ ...data, config: { ...data.config, fields } })
+                  }
+                />
+              );
             if (data.kind === "sort" && key === "rules" && node)
               return (
                 <SortRules

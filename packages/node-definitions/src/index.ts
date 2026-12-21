@@ -33,6 +33,10 @@ export {
 } from "./transformations/filter";
 export { limitOptions } from "./transformations/limit";
 export {
+  duplicateOptions,
+  maxDuplicateFields,
+} from "./transformations/remove-duplicates";
+export {
   compileSort,
   defaultSortRule,
   maxSortRules,

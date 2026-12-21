@@ -1,4 +1,4 @@
-import { filterItems, type ItemCollection, ItemError } from "@workflow/items";
+import { filterItems, ItemError } from "@workflow/items";
 import {
   checkJson,
   compileFilter,
@@ -11,6 +11,7 @@ import {
 import { Button, Input, NativeSelect, NativeSelectOption } from "@workflow/ui";
 import { Plus, Trash2 } from "lucide-react";
 import { useId } from "react";
+import { CollectionSample } from "./CollectionSample";
 import {
   collectionFields,
   collectionInput,
@@ -22,18 +23,6 @@ import panel from "./expression-preview.module.css";
 
 import s from "./switch.module.css";
 import { useBuilderStore } from "./useBuilderStore";
-
-function sample(items: ItemCollection["items"], label: string) {
-  if (!items.length) return null;
-  const text = JSON.stringify(items.slice(0, 3), null, 2);
-  return (
-    <details>
-      <summary>{label} sample</summary>
-      <pre>{text.length > 2048 ? `${text.slice(0, 2048)}…` : text}</pre>
-      {items.length > 3 && <small>Showing the first 3 items.</small>}
-    </details>
-  );
-}
 
 function preview(props: Props, data: ReturnType<typeof previewSource>) {
   let options: string[] = [];
@@ -51,8 +40,8 @@ function preview(props: Props, data: ReturnType<typeof previewSource>) {
           <strong aria-live="polite">
             {out.count} kept · {excluded.length} excluded
           </strong>
-          {sample(out.items, "Kept")}
-          {sample(excluded, "Excluded")}
+          <CollectionSample items={out.items} label="Kept" />
+          <CollectionSample items={excluded} label="Excluded" />
         </>
       ),
     };

@@ -4,6 +4,7 @@ import {
   type ItemCollection,
   limitItems,
   readCollection,
+  removeDuplicates,
   sortItems,
   splitOut,
 } from "@workflow/items";
@@ -11,6 +12,7 @@ import {
   checkJson,
   compileFilter,
   compileSort,
+  duplicateOptions,
   limitOptions,
   object,
 } from "@workflow/node-definitions";
@@ -57,6 +59,12 @@ export function collectionInput(
           case "filter":
             result = filterItems(result, compileFilter(data.config));
             break;
+          case "removeDuplicates":
+            result = removeDuplicates(
+              result,
+              duplicateOptions(data.config),
+            ).out;
+            break;
           case "limit":
             result = limitItems(result, limitOptions(data.config));
             break;
@@ -65,7 +73,9 @@ export function collectionInput(
       return result;
     }
     if (current.data.kind === "splitOut") break;
-    if (["filter", "sort", "limit"].includes(parent.data.kind))
+    if (
+      ["filter", "sort", "limit", "removeDuplicates"].includes(parent.data.kind)
+    )
       chain.push(parent);
     else if (parent.data.kind !== "splitOut") break;
     current = parent;

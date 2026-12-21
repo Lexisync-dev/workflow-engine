@@ -25,7 +25,7 @@ export function readCollection(input: Json): ItemCollection {
     input.items.length > maxItems
   )
     throw new ItemError(
-      "Connect a collection from Split Out, Filter, Sort or Limit.",
+      "Connect a collection from Split Out or another collection node.",
     );
   const seen = new Set<number>();
   const items = input.items.map((item) => {

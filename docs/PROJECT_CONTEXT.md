@@ -31,6 +31,7 @@ Rootless Linux Podman uses the user systemd socket and Compose provider through 
 
 ## Local entry points
 
+- [Remove Duplicates](../packages/items/README.md#try-remove-duplicates) compares JSON values or selected fields within one collection.
 - [Limit](../packages/items/README.md#try-limit) retains the first or last items in the current collection order.
 - [Sort](../packages/items/README.md#try-sort) accepts reordered collections. Source indexes identify original items even after filtering and sorting.
 - [Filter](../packages/conditions/README.md) keeps collection items using all or any condition. Item references are scoped to Filter.

@@ -1,6 +1,6 @@
 # @workflow/items
 
-Browser-safe collection operations shared by the builder and node executors. The package uses shared JSON types and the date parser from `@workflow/conditions`. Import the public entry point. [Collection validation](src/collection.ts), [Split Out](src/split-out.ts), [Filter](src/filter.ts), [Sort](src/sort.ts) and [Limit](src/limit.ts) share [item types](src/types.ts).
+Browser-safe collection operations shared by the builder and node executors. The package uses shared JSON types and the date parser from `@workflow/conditions`. Import the public entry point. [Collection validation](src/collection.ts), [Split Out](src/split-out.ts), [Filter](src/filter.ts), [Sort](src/sort.ts) [Limit](src/limit.ts) and [Remove Duplicates](src/remove-duplicates.ts) share [item types](src/types.ts).
 
 ## Try Split Out
 
@@ -49,7 +49,7 @@ Connect Manual trigger → Split Out → Sort → Output. Use the default Split 
 2. Add a sort field. Set `customer.name` to Text, Ascending. The tie now resolves to Ada before Zoe, yielding 1, 2, 0.
 3. Move the text field up to make it primary. The result becomes 2, 1, 0. Undo restores the previous priority. Use Test or publish and run to inspect the complete output.
 
-The preview shows up to six rows with source indexes and field values. For sample data the inspector follows a linear chain from Manual trigger through Split Out and any Filter, Sort or Limit steps. Otherwise supply a collection or use a Test or History snapshot. Recorded inputs reflect the selected execution.
+The preview shows up to six rows with source indexes and field values. For sample data the inspector follows a linear chain from Manual trigger through Split Out and any Filter, Sort, Limit or Remove Duplicates steps. Otherwise supply a collection or use a Test or History snapshot. Recorded inputs reflect the selected execution.
 
 ### Sort contract
 
@@ -88,3 +88,28 @@ Connect Manual trigger → Split Out → Sort → Limit → Output. Use `{"items
 3. Set Maximum items to 0 to preview an active empty collection. The inspector shows kept and excluded counts and up to three retained items. Save, publish and run to inspect the result in History.
 
 Kind `limit` v1 uses string settings `{"position":"first","count":"1"}`. Position accepts `first` or `last`. Count accepts whole decimal numbers from 0 to 1,000. Larger counts than the available items keep the entire input. The single `out` port preserves the current order, original indexes and JSON values and updates the count. Limit applies after its input has been collected. It does not reduce an earlier HTTP response or bypass Split Out size limits.
+
+## Try Remove Duplicates
+
+Connect Manual trigger → Split Out → Remove Duplicates → Output. Keep Split Out on the default field `items`. Use this input.
+
+```json
+{
+  "items": [
+    { "customer": { "id": 7 }, "total": 20 },
+    { "customer": { "id": 4 }, "total": 30 },
+    { "customer": { "id": 7 }, "total": 80 },
+    { "total": 10 }
+  ]
+}
+```
+
+1. Entire item keeps all four items because their JSON values differ.
+2. Choose Selected fields and add `customer.id` from the input. First occurrence keeps source indexes 0, 1 and 3. The preview flags index 3 because it lacks that field.
+3. Choose Last occurrence to keep indexes 1, 2 and 3. Add `total` as a second comparison field to keep all four again. Test, publish and run to see retained and excluded counts in History.
+
+Kind `removeDuplicates` v1 takes string settings. Defaults are `{"compare":"whole","fields":"","keep":"first"}`. Set `compare` to `fields` for one to eight distinct field paths, one per line. Nested paths, array indexes and item references such as `{{ $item.customer.id }}` follow [Filter syntax](../conditions/README.md#rule-syntax). Set `keep` to `last` to retain the final occurrence of each group.
+
+Comparison is scoped to a single input collection. Whole-item matching considers each item's JSON value and ignores its source index. Object property order is irrelevant, array order matters and strings are case-sensitive. Numbers and numeric strings are distinct. All selected values must match. An absent field or incompatible path keeps the item individually. Explicit nulls match other nulls.
+
+The single active `out` port preserves the surviving records' current order and source indexes. Put Sort before Remove Duplicates to control priority. Empty input produces an empty collection. Nothing is remembered between runs.
