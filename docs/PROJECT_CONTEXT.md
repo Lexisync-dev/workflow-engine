@@ -31,6 +31,7 @@ Rootless Linux Podman uses the user systemd socket and Compose provider through 
 
 ## Local entry points
 
+- [Append Collections](../packages/items/README.md#try-append-collections) stacks active collections with fresh indexes. Merge continues to combine object fields.
 - [Loop Over Items](LOOP_OVER_ITEMS.md) batches local transformations. Run the API migration before testing with workers.
 - [Aggregate](../packages/items/README.md#try-aggregate) creates a fresh collection of summaries. Summary indexes start at zero.
 - [Remove Duplicates](../packages/items/README.md#try-remove-duplicates) compares JSON values or selected fields within one collection.

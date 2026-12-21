@@ -3,6 +3,7 @@ import type {
   PlaygroundKind,
   PlaygroundNode,
 } from "@workflow/types";
+import { appendDefinition } from "../flow-control/append";
 import { conditionDefinition } from "../flow-control/condition";
 import { loopDefinition, loopSteps } from "../flow-control/loop-over-items";
 import { mergeDefinition } from "../flow-control/merge";
@@ -41,6 +42,7 @@ export const definitions = {
   loopOverItems: loopDefinition,
   condition: conditionDefinition,
   switch: switchDefinition,
+  append: appendDefinition,
   merge: mergeDefinition,
   output: outputDefinition,
 } satisfies Record<PlaygroundKind, NodeDefinition>;
@@ -90,6 +92,7 @@ export function validateNode(
   if (kind === "webhook" && draft) validateWebhook(config, true);
   if (kind === "httpRequest") validateHttpDraft(config);
   if (draft) {
+    if (kind === "append") appendDefinition.validate(config);
     if (kind === "filter") filterRules(config.rules);
     if (kind === "sort") sortRules(config.rules);
     if (kind === "aggregate") metricRules(config.metrics);

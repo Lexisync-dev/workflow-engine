@@ -16,6 +16,7 @@ import {
 import { Plus, Search, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { AggregateSettings } from "./AggregateSettings";
+import { AppendPreview } from "./AppendPreview";
 import s from "./builder.module.css";
 import { DuplicatePreview } from "./DuplicatePreview";
 import { ExpressionField } from "./ExpressionField";
@@ -50,7 +51,8 @@ const descriptions = {
     "Group items and calculate count, sum, average, minimum and maximum",
   condition: "Split by rule",
   switch: "Route by ordered rules",
-  merge: "Combine branches",
+  append: "Stack collection rows from multiple branches",
+  merge: "Combine object fields from branches",
   output: "Return data",
 };
 const groups = {
@@ -372,6 +374,9 @@ export function Inspector({
               </div>
             );
           })}
+          {data.kind === "append" && node && (
+            <AppendPreview node={node} graph={graph} />
+          )}
           {data.kind === "limit" && node && (
             <LimitPreview node={node} graph={graph} />
           )}

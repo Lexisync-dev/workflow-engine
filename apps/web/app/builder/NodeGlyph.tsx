@@ -217,6 +217,18 @@ const marks = {
       <circle cx="31" cy="34" r="3" fill="white" />
     </>
   ),
+  append: (
+    <>
+      <rect x="4" y="3" width="40" height="42" rx="11" />
+      <path
+        d="M13 14h22M13 21h22M13 30h10m7 0h8m-4-4v8M13 37h10"
+        fill="none"
+        stroke="white"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+    </>
+  ),
   merge: (
     <>
       <rect x="2" y="5" width="29" height="38" rx="14.5" opacity=".6" />

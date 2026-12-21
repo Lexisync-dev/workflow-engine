@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-21 on top of `16c0e56`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Append Collections · 2026-12-21
+
+[Append Collections](../packages/items/README.md#try-append-collections) accepts multiple incoming wires, keeps duplicates and shows branch order, sample or recorded output and execution counts. The builder previews shared upstream collection nodes once per evaluation. No schema change.
+
 ## Loop Over Items · 2026-12-21
 
 [Loop Over Items](LOOP_OVER_ITEMS.md) supports ordered local steps, live preview, sequential batches, durable worker recovery and History progress. A single combined result flows downstream. Per-item subgraphs remain open.

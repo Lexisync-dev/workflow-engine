@@ -41,6 +41,7 @@ export interface NodeHistory {
   label: string;
   kind: PlaygroundKind;
   itemCounts?: { matched: number; excluded: number };
+  appendCounts?: { collections: number; items: number };
   summaryCounts?: { input: number; output: number };
   loopProgress?: {
     completed: number;

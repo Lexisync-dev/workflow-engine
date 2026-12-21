@@ -1,6 +1,6 @@
 # @workflow/items
 
-Browser-safe collection operations shared by the builder and node executors. The package uses shared JSON types and the date parser from `@workflow/conditions`. Import the public entry point. [Collection validation](src/collection.ts), [Split Out](src/split-out.ts), [Filter](src/filter.ts), [Sort](src/sort.ts) [Limit](src/limit.ts), [Remove Duplicates](src/remove-duplicates.ts) and [Aggregate](src/aggregate.ts) share [item types](src/types.ts).
+Browser-safe collection operations shared by the builder and node executors. The package uses shared JSON types and the date parser from `@workflow/conditions`. Import the public entry point. [Collection validation](src/collection.ts), [Split Out](src/split-out.ts), [Filter](src/filter.ts), [Sort](src/sort.ts), [Limit](src/limit.ts), [Remove Duplicates](src/remove-duplicates.ts), [Aggregate](src/aggregate.ts), [Loop Over Items](src/loop.ts) and [Append Collections](src/append.ts) share [item types](src/types.ts).
 
 ## Try Split Out
 
@@ -147,3 +147,17 @@ Kind `aggregate` v1 stores two strings. `groupBy` is an optional item field path
 - Group keys are scalar JSON values. Null forms its own group. Missing fields, objects and arrays fail grouping. Groups follow first appearance and retain key types. Each summary has a new zero-based index and includes the grouping value under `group` when grouping is enabled.
 - `count` counts every input row. Numeric metrics skip missing and null values and reject other non-numbers. With no numeric values, `sum` returns 0 and `average`, `min` and `max` return null. Calculations use JavaScript numbers and reject overflow.
 - Empty input produces one summary without grouping and zero summaries with grouping. The active `out` collection's count is the number of summaries. Each summary contains its named metrics. Existing collection size limits apply.
+
+## Try Append Collections
+
+1. Set a Manual trigger to `{"new":[{"id":1},{"id":2}],"backlog":[{"id":2},{"id":3}]}`.
+2. Connect it to two Split Out nodes. Set their fields to `new` and `backlog`.
+3. Connect both to **Flow control → Append Collections**, then connect Output. The inspector lists the source labels and IDs in processing order. Select the direction that places the new orders first.
+4. Check that the preview reports four items. Test or publish and run. Expect IDs 1, 2, 2, 3 with indexes 0 through 3. Add Remove Duplicates after Append if each ID should appear once.
+
+### Append contract
+
+- The node kind is `append`. The only setting is `order`, either `asc` (default) or `desc`. Source IDs use case-sensitive string comparison. Renaming a label, moving nodes and saving the graph leave IDs unchanged.
+- The scheduler waits for all connected branches to resolve. Only active inputs contribute. Empty collections count as active. With no active inputs the scheduler skips the node. Each active input must be a valid collection.
+- Rows keep their order within each branch. The single `out` collection keeps duplicates and assigns new consecutive indexes. The combined result must fit 1,000 items and 256 KiB. Invalid inputs or oversized output fail the entire node.
+- Sample preview computes supported local collection branches. For routing or external data select a test or run to see its original output. Run detail includes `appendCounts.collections` and `appendCounts.items` for successful attempts.

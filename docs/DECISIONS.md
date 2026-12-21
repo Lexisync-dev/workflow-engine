@@ -131,3 +131,7 @@ A summary can represent many rows, so [Aggregate](../packages/items/README.md#ag
 ## Loop checkpoints belong to the run · 2026-12-21
 
 [Loop Over Items](LOOP_OVER_ITEMS.md) keeps ordered, deterministic steps inside one node to preserve DAG scheduling and safe replay. A run can change worker and attempt while keeping completed batches. Keying checkpoints by run, node and batch prevents duplicate pages across attempts. Storing the producing attempt separately preserves provenance. New runs have independent checkpoints. External operations need a separate recovery and idempotency design.
+
+## Append Collections preserves all active rows · 2026-12-21
+
+The existing Merge handler overwrites matching object keys, including collection envelopes. A separate [Append Collections](../packages/items/README.md#append-contract) node preserves published Merge behavior. Persistence can reorder wires, so Append orders branches by stable source ID and exposes both directions. Different branches can reuse the same index. Consecutive output indexes keep downstream collection references unambiguous. No migration is required.

@@ -11,6 +11,7 @@ export {
   validateTriggerInput,
   validCredentialId,
 } from "./core/validation";
+export { appendOrder } from "./flow-control/append";
 export {
   defaultLoopStep,
   type LoopStep,

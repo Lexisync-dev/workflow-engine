@@ -1,10 +1,13 @@
 import { evaluateExpression } from "@workflow/expressions";
 import {
   aggregateItems,
+  appendItems,
   filterItems,
   type ItemCollection,
+  ItemError,
   limitItems,
   loopItems,
+  orderedSources,
   readCollection,
   removeDuplicates,
   sortItems,
@@ -12,6 +15,7 @@ import {
 } from "@workflow/items";
 import {
   aggregateOptions,
+  appendOrder,
   checkJson,
   compileFilter,
   compileSort,
@@ -29,75 +33,94 @@ export type CollectionProps = {
   change: (rules: string) => void;
 };
 
-// Only simulate a linear, local chain. Recorded data always refers to the
-// selected node's original input, independent of later graph edits.
-export function collectionInput(
-  { node, graph }: Pick<CollectionProps, "node" | "graph">,
-  data: ReturnType<typeof previewSource>,
-) {
+type PreviewProps = Pick<CollectionProps, "node" | "graph">;
+type Source = ReturnType<typeof previewSource>;
+
+export function appendBranches({ node, graph }: PreviewProps) {
+  return orderedSources(
+    graph.edges.filter((edge) => edge.target === node.id),
+    appendOrder(node.data.config),
+  );
+}
+
+// Evaluate only local collection nodes. Memoize shared parents when branches converge.
+function sampleOutput({ node, graph }: PreviewProps, data: Source) {
   const context = previewContext(node.id, data.source, data.override);
   const input = context.json;
-  if (data.snapshot || !object(input)) return readCollection(input);
-  const chain: Tile[] = [];
-  let current = node;
-  for (let step = 0; step < graph.nodes.length; step++) {
-    const incoming = graph.edges.filter((e) => e.target === current.id);
-    if (incoming.length !== 1) break;
-    const parent = graph.nodes.find((n) => n.id === incoming[0].source);
-    if (!parent) break;
-    if (parent.data.kind === "manual" && current.data.kind === "splitOut") {
-      const { value, valueMode } = current.data.config;
-      let result = splitOut(
+  const seen = new Set<string>();
+  const cache = new Map<string, ItemCollection>();
+  function evaluate(current: Tile): ItemCollection {
+    const cached = cache.get(current.id);
+    if (cached) return cached;
+    if (seen.has(current.id))
+      throw new ItemError("Remove the cycle to preview these branches.");
+    seen.add(current.id);
+    const result = compute(current);
+    checkJson(result);
+    cache.set(current.id, result);
+    return result;
+  }
+  function compute(current: Tile): ItemCollection {
+    const { data } = current;
+    if (data.kind === "append") {
+      const branches = appendBranches({ node: current, graph });
+      return appendItems(
+        branches.map(({ source }) => {
+          const parent = graph.nodes.find((n) => n.id === source);
+          if (!parent)
+            throw new ItemError("Connect a collection to each branch.");
+          return evaluate(parent);
+        }),
+      );
+    }
+    const incoming = graph.edges.filter((edge) => edge.target === current.id);
+    const parent = graph.nodes.find((n) => n.id === incoming[0]?.source);
+    if (data.kind === "splitOut" && parent?.data.kind === "manual") {
+      const { value, valueMode } = data.config;
+      return splitOut(
         valueMode === "expression"
           ? evaluateExpression(value, context)
-          : Object.hasOwn(input, value)
+          : object(input) && Object.hasOwn(input, value)
             ? input[value]
             : undefined,
       );
-      checkJson(result);
-      for (const { data } of chain.reverse()) {
-        switch (data.kind) {
-          case "sort":
-            result = sortItems(result, compileSort(data.config));
-            break;
-          case "filter":
-            result = filterItems(result, compileFilter(data.config));
-            break;
-          case "removeDuplicates":
-            result = removeDuplicates(
-              result,
-              duplicateOptions(data.config),
-            ).out;
-            break;
-          case "aggregate":
-            result = aggregateItems(result, aggregateOptions(data.config));
-            break;
-          case "loopOverItems":
-            result = loopItems(result, loopOptions(data.config));
-            break;
-          case "limit":
-            result = limitItems(result, limitOptions(data.config));
-            break;
-        }
-      }
-      return result;
     }
-    if (current.data.kind === "splitOut") break;
-    if (
-      [
-        "filter",
-        "sort",
-        "limit",
-        "removeDuplicates",
-        "aggregate",
-        "loopOverItems",
-      ].includes(parent.data.kind)
-    )
-      chain.push(parent);
-    else if (parent.data.kind !== "splitOut") break;
-    current = parent;
+    const upstream = () => (parent ? evaluate(parent) : readCollection(input));
+    switch (data.kind) {
+      case "manual":
+        return readCollection(input);
+      case "sort":
+        return sortItems(upstream(), compileSort(data.config));
+      case "filter":
+        return filterItems(upstream(), compileFilter(data.config));
+      case "removeDuplicates":
+        return removeDuplicates(upstream(), duplicateOptions(data.config)).out;
+      case "aggregate":
+        return aggregateItems(upstream(), aggregateOptions(data.config));
+      case "loopOverItems":
+        return loopItems(upstream(), loopOptions(data.config));
+      case "limit":
+        return limitItems(upstream(), limitOptions(data.config));
+      default:
+        throw new ItemError("Use Test or History to preview this branch.");
+    }
   }
-  return readCollection(input);
+  return evaluate(node);
+}
+
+export function appendPreview(props: PreviewProps, data: Source) {
+  if (data.snapshot)
+    return readCollection(data.snapshot.outputs.get(props.node.id) ?? null);
+  return sampleOutput(props, data);
+}
+
+export function collectionInput({ node, graph }: PreviewProps, data: Source) {
+  const input = previewContext(node.id, data.source, data.override).json;
+  if (data.snapshot || !object(input)) return readCollection(input);
+  const edge = graph.edges.find((e) => e.target === node.id);
+  const parent = graph.nodes.find((n) => n.id === edge?.source);
+  if (!parent) return readCollection(input);
+  return sampleOutput({ node: parent, graph }, data);
 }
 
 export function collectionFields(input: ItemCollection) {

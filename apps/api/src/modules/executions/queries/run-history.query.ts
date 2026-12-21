@@ -187,6 +187,9 @@ export async function inspectRun(
             },
           }
         : {}),
+      ...(counts && node.kind === "append"
+        ? { appendCounts: { collections: inputs.length, items: counts.output } }
+        : {}),
       ...(counts && node.kind === "aggregate" ? { summaryCounts: counts } : {}),
       ...(counts && ["filter", "limit", "removeDuplicates"].includes(node.kind)
         ? {

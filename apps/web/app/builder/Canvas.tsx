@@ -42,7 +42,7 @@ import n from "./node.module.css";
 import type { NodeStatus } from "./node-status";
 import { type CanvasValidation, handleIssue } from "./validation";
 
-function MergeCount() {
+function InputCount() {
   const inputs = useNodeConnections({ handleType: "target" });
   return (
     <small>
@@ -72,7 +72,7 @@ export function NodeCaption({ data }: { data: Tile["data"] }) {
           {config.value || "Choose array"}
         </small>
       )}
-      {kind === "merge" && <MergeCount />}
+      {(kind === "merge" || kind === "append") && <InputCount />}
     </div>
   );
 }

@@ -5,6 +5,7 @@ export {
   aggregateOperations,
   type Metric,
 } from "./aggregate";
+export { type AppendOrder, appendItems, orderedSources } from "./append";
 export {
   ItemError,
   maxCollectionBytes,

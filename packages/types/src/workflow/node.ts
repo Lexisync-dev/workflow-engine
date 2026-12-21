@@ -13,6 +13,7 @@ export type PlaygroundKind =
   | "loopOverItems"
   | "condition"
   | "switch"
+  | "append"
   | "merge"
   | "output"
   | "httpRequest";
