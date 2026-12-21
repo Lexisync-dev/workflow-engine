@@ -23,4 +23,12 @@ export {
   httpMethods,
   validHttpUrl,
 } from "./integrations/http-request";
+export {
+  compileFilter,
+  defaultFilterRule,
+  type FilterRule,
+  filterOperators,
+  filterRules,
+  maxFilterRules,
+} from "./transformations/filter";
 export { scheduleInput, scheduleTimes } from "./triggers/schedule";

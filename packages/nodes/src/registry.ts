@@ -5,6 +5,7 @@ import { execute as merge } from "./flow-control/merge/execute";
 import { execute as routeSwitch } from "./flow-control/switch/execute";
 import { execute as httpRequest } from "./integrations/http-request/execute";
 import { execute as output } from "./outputs/output/execute";
+import { execute as filter } from "./transformations/filter/execute";
 import { execute as math } from "./transformations/math/execute";
 import { execute as set } from "./transformations/set/execute";
 import { execute as splitOut } from "./transformations/split-out/execute";
@@ -18,6 +19,7 @@ export const handlers: Record<PlaygroundKind, NodeExecutor> = {
   set,
   math,
   splitOut,
+  filter,
   condition,
   switch: routeSwitch,
   merge,
@@ -30,6 +32,7 @@ export const previewHandlers = {
   set,
   math,
   splitOut,
+  filter,
   condition,
   switch: routeSwitch,
   merge,
@@ -42,6 +45,7 @@ export const retryableKinds: ReadonlySet<string> = new Set([
   "set",
   "math",
   "splitOut",
+  "filter",
   "condition",
   "switch",
   "merge",
@@ -54,6 +58,7 @@ export const replayableKinds: readonly PlaygroundKind[] = [
   "schedule",
   "math",
   "splitOut",
+  "filter",
   "set",
   "condition",
   "switch",

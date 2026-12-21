@@ -14,7 +14,7 @@ import {
   WorkflowRunEntity,
 } from "@workflow/database";
 import { DirectedGraph } from "@workflow/graph";
-import { isTrigger, outputPorts } from "@workflow/node-definitions";
+import { isTrigger, object, outputPorts } from "@workflow/node-definitions";
 import type { EntityManager } from "typeorm";
 
 import { resolveTriggerInput } from "../../workflows/workflow.validation";
@@ -144,6 +144,18 @@ export async function inspectRun(
       reusedFrom: history.find((a) => a.runId !== runId)?.runId ?? null,
       label: node.label,
       kind: node.kind,
+      ...(node.kind === "filter" &&
+      object(output?.out) &&
+      typeof output.out.count === "number" &&
+      object(inputs[0]?.value) &&
+      typeof inputs[0].value.count === "number"
+        ? {
+            itemCounts: {
+              matched: output.out.count,
+              excluded: inputs[0].value.count - output.out.count,
+            },
+          }
+        : {}),
       ...(node.kind === "switch" && output
         ? {
             matchedPorts: outputPorts(node.kind, node.config)

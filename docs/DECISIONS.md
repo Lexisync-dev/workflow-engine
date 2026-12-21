@@ -107,3 +107,7 @@ A standalone Bun process uses the API image and [trigger service](../packages/tr
 ## Keep collections explicit on existing ports · 2026-12-21
 
 [Split Out](../packages/items/README.md) emits a single collection with original indexes and a count. An active empty collection differs from a skipped port. This preserves the engine's node-level checkpoints and avoids multiplying external calls or changing existing array-valued fields. Per-item execution needs a separate retry and side-effect design. Before rollback, stop submissions and drain versions containing Split Out.
+
+## Share comparisons and scope item references to Filter · 2026-12-21
+
+[Filter](../packages/conditions/README.md) compiles one predicate per execution. It reuses the restricted expression path parser for item references and keeps existing expression roots unchanged elsewhere. Condition retains its numeric input errors and Switch retains fallback behavior. Filter emits one collection, including when empty, so no additional external calls occur. History derives counts from existing attempts. Drain runs using Filter before reverting to earlier workers.

@@ -1,3 +1,4 @@
+import { compare } from "@workflow/conditions";
 import type { NodeExecutor } from "@workflow/engine";
 import { data, resolveValue } from "../../input";
 export const execute: NodeExecutor = (ctx) => {
@@ -11,11 +12,10 @@ export const execute: NodeExecutor = (ctx) => {
     (typeof actual !== "number" || typeof expected !== "number")
   )
     throw new TypeError();
-  const pass =
-    op === "equals"
-      ? actual === expected
-      : op === "gte"
-        ? Number(actual) >= Number(expected)
-        : Number(actual) < Number(expected);
+  const pass = compare(
+    actual,
+    op === "equals" || op === "gte" ? op : "lt",
+    expected,
+  );
   return { [pass ? "yes" : "no"]: item };
 };

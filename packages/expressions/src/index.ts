@@ -24,12 +24,16 @@ function resolve(
   context: ExpressionContext,
 ): Json {
   if (reference.root === "execution") return context.execution.id;
-  let value = reference.nodeId
+  const value = reference.nodeId
     ? context.node?.(reference.nodeId)
     : context.json;
   if (value === undefined)
     throw new ExpressionError("Upstream output is unavailable.");
-  for (const key of reference.path) {
+  return readPath(value, reference.path);
+}
+
+function readPath(value: Json, path: (string | number)[]): Json {
+  for (const key of path) {
     if (
       value === null ||
       typeof value !== "object" ||
@@ -186,4 +190,30 @@ export function* expressionFields(
     if (error instanceof ExpressionError) return;
     throw error;
   }
+}
+
+// Only collection predicates may use these roots. Reuse the existing path
+// grammar without enabling item references in ordinary node expressions.
+export function compileItemReference(
+  source: string,
+): (json: Json, index: number) => Json | undefined {
+  const text = source.trim();
+  if (text.length > 512 || !text.startsWith("{{") || !text.endsWith("}}"))
+    throw new ExpressionError("Use one item reference.");
+  const body = text.slice(2, -2).trim();
+  if (body === "$index") return (_, index) => index;
+  if (!body.startsWith("$item"))
+    throw new ExpressionError("Use $item or $index.");
+  const segments = parseExpression(`{{ $json${body.slice(5)} }}`);
+  const ref = segments[0];
+  if (segments.length !== 1 || typeof ref === "string" || ref.root !== "json")
+    throw new ExpressionError("Use one item reference.");
+  return (json) => {
+    try {
+      return readPath(json, ref.path);
+    } catch (error) {
+      if (error instanceof ExpressionError) return undefined;
+      throw error;
+    }
+  };
 }

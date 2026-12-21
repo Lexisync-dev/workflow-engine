@@ -17,6 +17,7 @@ import { Plus, Search, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import s from "./builder.module.css";
 import { ExpressionField } from "./ExpressionField";
+import { FilterRules } from "./FilterRules";
 import type { Draft, Tile } from "./graph";
 import { HttpSettings } from "./HttpSettings";
 import { Glyph } from "./NodeGlyph";
@@ -35,6 +36,7 @@ const descriptions = {
   set: "Set a value",
   math: "Calculate a value",
   splitOut: "Split an array into ordered items",
+  filter: "Keep matching collection items",
   condition: "Split by rule",
   switch: "Route by ordered rules",
   merge: "Combine branches",
@@ -229,6 +231,17 @@ export function Inspector({
           )}
           {definition.properties.map(({ key, label, options, multiline }) => {
             if (data.kind === "schedule") return null;
+            if (data.kind === "filter" && key === "rules" && node)
+              return (
+                <FilterRules
+                  key={node.id}
+                  node={node}
+                  graph={graph}
+                  change={(rules) =>
+                    update({ ...data, config: { ...data.config, rules } })
+                  }
+                />
+              );
             if (data.kind === "switch" && key === "rules" && node)
               return (
                 <SwitchRules

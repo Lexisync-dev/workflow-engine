@@ -21,6 +21,7 @@ test("palette, inspector and execution panel render with the example", () => {
     Object.keys(definitions).length,
   );
   expect(html).toContain("Add Split Out");
+  expect(html).toContain("Add Filter");
   expect(html).toContain("Add Switch");
   expect(html).toContain("Add Schedule Trigger");
   expect(html).toContain("Add Webhook Trigger");

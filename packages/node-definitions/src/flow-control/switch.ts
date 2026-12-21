@@ -1,3 +1,4 @@
+import { compare, comparisons } from "@workflow/conditions";
 import type { OutputPort } from "@workflow/types";
 import type { NodeDefinition } from "../core/node-definition";
 import {
@@ -8,16 +9,7 @@ import {
   parse,
 } from "../core/validation";
 
-export const comparisons = {
-  equals: "Equals",
-  notEquals: "Does not equal",
-  contains: "Contains",
-  startsWith: "Starts with",
-  gt: "Greater than",
-  gte: "At least",
-  lt: "Less than",
-  lte: "At most",
-};
+export { comparisons };
 export type SwitchRule = Required<OutputPort> & {
   operator: keyof typeof comparisons;
   value: string;
@@ -94,39 +86,11 @@ function expected(rule: SwitchRule) {
     invalid("Use text for a string comparison.");
   return value;
 }
-function matches(actual: unknown, rule: SwitchRule) {
-  const value = expected(rule);
-  if (actual === undefined || (actual !== null && typeof actual === "object"))
-    return false;
-  switch (rule.operator) {
-    case "equals":
-      return actual === value;
-    case "notEquals":
-      return actual !== value;
-    case "contains":
-      return typeof actual === "string" && actual.includes(String(value));
-    case "startsWith":
-      return typeof actual === "string" && actual.startsWith(String(value));
-    default:
-      if (typeof actual !== "number" || typeof value !== "number") return false;
-      switch (rule.operator) {
-        case "gt":
-          return actual > value;
-        case "gte":
-          return actual >= value;
-        case "lt":
-          return actual < value;
-        case "lte":
-          return actual <= value;
-      }
-  }
-}
-
 // Shared by the browser preview and the server executor. Every match forwards the same item.
 export function matchSwitch(config: Record<string, unknown>, actual: unknown) {
   const selected: string[] = [];
   for (const rule of switchRules(config.rules)) {
-    if (!matches(actual, rule)) continue;
+    if (!compare(actual, rule.operator, expected(rule))) continue;
     selected.push(rule.id);
     if (config.mode === "first") break;
   }
