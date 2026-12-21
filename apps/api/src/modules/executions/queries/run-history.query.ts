@@ -144,7 +144,7 @@ export async function inspectRun(
       reusedFrom: history.find((a) => a.runId !== runId)?.runId ?? null,
       label: node.label,
       kind: node.kind,
-      ...(node.kind === "filter" &&
+      ...((node.kind === "filter" || node.kind === "limit") &&
       object(output?.out) &&
       typeof output.out.count === "number" &&
       object(inputs[0]?.value) &&

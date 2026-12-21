@@ -2,6 +2,10 @@
 
 Last reviewed 2026-12-21 on top of `16c0e56`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
 
+## Limit · 2026-12-21
+
+[Limit](../packages/items/README.md#try-limit) keeps first or last items with live previews, validation, worker execution and counts in History. The [integration test](../tests/integration/limit.test.ts) checks sorted input, empty output and a published run.
+
 ## Sort and collection ordering · 2026-12-21
 
 [Sort](../packages/items/README.md#try-sort) supports stable multi-field ordering, item references, four data types, null placement, field priority controls and a before-and-after preview. The [integration test](../tests/integration/sort.test.ts) verifies publication, leased execution, downstream filtering and History.

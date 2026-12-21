@@ -2,6 +2,7 @@ import { evaluateExpression } from "@workflow/expressions";
 import {
   filterItems,
   type ItemCollection,
+  limitItems,
   readCollection,
   sortItems,
   splitOut,
@@ -10,6 +11,7 @@ import {
   checkJson,
   compileFilter,
   compileSort,
+  limitOptions,
   object,
 } from "@workflow/node-definitions";
 import { previewContext, type previewSource } from "./expression-preview";
@@ -24,7 +26,7 @@ export type CollectionProps = {
 // Only simulate a linear, local chain. Recorded data always refers to the
 // selected node's original input, independent of later graph edits.
 export function collectionInput(
-  { node, graph }: CollectionProps,
+  { node, graph }: Pick<CollectionProps, "node" | "graph">,
   data: ReturnType<typeof previewSource>,
 ) {
   const context = previewContext(node.id, data.source, data.override);
@@ -48,15 +50,22 @@ export function collectionInput(
       );
       checkJson(result);
       for (const { data } of chain.reverse()) {
-        result =
-          data.kind === "sort"
-            ? sortItems(result, compileSort(data.config))
-            : filterItems(result, compileFilter(data.config));
+        switch (data.kind) {
+          case "sort":
+            result = sortItems(result, compileSort(data.config));
+            break;
+          case "filter":
+            result = filterItems(result, compileFilter(data.config));
+            break;
+          case "limit":
+            result = limitItems(result, limitOptions(data.config));
+            break;
+        }
       }
       return result;
     }
     if (current.data.kind === "splitOut") break;
-    if (parent.data.kind === "filter" || parent.data.kind === "sort")
+    if (["filter", "sort", "limit"].includes(parent.data.kind))
       chain.push(parent);
     else if (parent.data.kind !== "splitOut") break;
     current = parent;

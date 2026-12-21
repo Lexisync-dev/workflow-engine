@@ -1,6 +1,6 @@
 # @workflow/items
 
-Browser-safe collection operations shared by the builder and node executors. The package uses shared JSON types and the date parser from `@workflow/conditions`. Import the public entry point. [Collection validation](src/collection.ts), [Split Out](src/split-out.ts), [Filter](src/filter.ts) and [Sort](src/sort.ts) share [item types](src/types.ts).
+Browser-safe collection operations shared by the builder and node executors. The package uses shared JSON types and the date parser from `@workflow/conditions`. Import the public entry point. [Collection validation](src/collection.ts), [Split Out](src/split-out.ts), [Filter](src/filter.ts), [Sort](src/sort.ts) and [Limit](src/limit.ts) share [item types](src/types.ts).
 
 ## Try Split Out
 
@@ -49,7 +49,7 @@ Connect Manual trigger → Split Out → Sort → Output. Use the default Split 
 2. Add a sort field. Set `customer.name` to Text, Ascending. The tie now resolves to Ada before Zoe, yielding 1, 2, 0.
 3. Move the text field up to make it primary. The result becomes 2, 1, 0. Undo restores the previous priority. Use Test or publish and run to inspect the complete output.
 
-The preview shows up to six rows with source indexes and field values. For sample data the inspector follows a linear chain from Manual trigger through Split Out and any Filter or Sort steps. Otherwise supply a collection or use a Test or History snapshot. Recorded inputs reflect the selected execution.
+The preview shows up to six rows with source indexes and field values. For sample data the inspector follows a linear chain from Manual trigger through Split Out and any Filter, Sort or Limit steps. Otherwise supply a collection or use a Test or History snapshot. Recorded inputs reflect the selected execution.
 
 ### Sort contract
 
@@ -78,3 +78,13 @@ Kind `sort` v1 has one string setting, `rules`, encoding an ordered array of one
 - Text uses case-sensitive UTF-16 ordering, independent of locale. Numbers must be finite. Boolean ascending puts false first. Dates use [Filter's UTC and explicit zone rules](../conditions/README.md#rule-syntax). A non-null value of the wrong type fails the node. No automatic conversions are applied.
 - Null and missing values share a group. Each field places that group first or last independently of direction. The next field breaks ties. Complete ties keep their incoming order.
 - The output port `out` carries a new collection with unchanged count, original indexes and JSON values. An empty collection remains active. Source indexes must be unique integers from 0 to 999 and may appear in any order. The current array position is separate from the source index. Filter preserves this order.
+
+## Try Limit
+
+Connect Manual trigger → Split Out → Sort → Limit → Output. Use `{"items":[{"total":150},{"total":40},{"total":250}]}` as input. Leave Sort on its default descending numeric `total` field.
+
+1. Open Limit under Transformations. The default keeps the first item, total 250, source index 2.
+2. Set Maximum items to 2. First items returns totals 250 and 150. Last items returns 150 and 40 in that order.
+3. Set Maximum items to 0 to preview an active empty collection. The inspector shows kept and excluded counts and up to three retained items. Save, publish and run to inspect the result in History.
+
+Kind `limit` v1 uses string settings `{"position":"first","count":"1"}`. Position accepts `first` or `last`. Count accepts whole decimal numbers from 0 to 1,000. Larger counts than the available items keep the entire input. The single `out` port preserves the current order, original indexes and JSON values and updates the count. Limit applies after its input has been collected. It does not reduce an earlier HTTP response or bypass Split Out size limits.

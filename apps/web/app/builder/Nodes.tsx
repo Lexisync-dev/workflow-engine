@@ -20,6 +20,7 @@ import { ExpressionField } from "./ExpressionField";
 import { FilterRules } from "./FilterRules";
 import type { Draft, Tile } from "./graph";
 import { HttpSettings } from "./HttpSettings";
+import { LimitPreview } from "./LimitPreview";
 import { Glyph } from "./NodeGlyph";
 import { SchedulePanel, ScheduleSettings } from "./SchedulePanel";
 import { SortRules } from "./SortRules";
@@ -39,6 +40,7 @@ const descriptions = {
   splitOut: "Split an array into ordered items",
   filter: "Keep matching collection items",
   sort: "Order items by one or more fields",
+  limit: "Keep the first or last collection items",
   condition: "Split by rule",
   switch: "Route by ordered rules",
   merge: "Combine branches",
@@ -321,6 +323,8 @@ export function Inspector({
                       update({ ...data, config: { ...data.config, value } })
                     }
                   />
+                ) : data.kind === "limit" && key === "count" ? (
+                  <Input {...props} inputMode="numeric" pattern="[0-9]*" />
                 ) : multiline ? (
                   <Textarea className="min-h-36 font-mono" {...props} />
                 ) : (
@@ -329,6 +333,9 @@ export function Inspector({
               </div>
             );
           })}
+          {data.kind === "limit" && node && (
+            <LimitPreview node={node} graph={graph} />
+          )}
           {data.kind === "splitOut" && node && (
             <SplitOutPreview node={node} graph={graph} />
           )}

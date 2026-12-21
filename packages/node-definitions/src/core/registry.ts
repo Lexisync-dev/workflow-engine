@@ -12,6 +12,7 @@ import {
 } from "../integrations/http-request";
 import { outputDefinition } from "../outputs/output";
 import { filterDefinition, filterRules } from "../transformations/filter";
+import { limitDefinition } from "../transformations/limit";
 import { mathDefinition } from "../transformations/math";
 import { setDefinition } from "../transformations/set";
 import { sortDefinition, sortRules } from "../transformations/sort";
@@ -31,6 +32,7 @@ export const definitions = {
   splitOut: splitOutDefinition,
   filter: filterDefinition,
   sort: sortDefinition,
+  limit: limitDefinition,
   condition: conditionDefinition,
   switch: switchDefinition,
   merge: mergeDefinition,

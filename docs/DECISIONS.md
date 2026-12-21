@@ -115,3 +115,7 @@ A standalone Bun process uses the API image and [trigger service](../packages/tr
 ## Separate source identity from collection order · 2026-12-21
 
 [Sort](../packages/items/README.md#sort-contract) changes array positions while keeping original item indexes. Collection validation now enforces unique, bounded indexes in any order so a downstream Filter can consume sorted output. Stable ties preserve earlier ordering decisions. Text uses locale-independent comparison and dates use the shared parser for browser and worker consistency. Reverting requires draining runs using Sort and preventing submissions of affected versions because older workers require increasing indexes.
+
+## Limit follows the current collection order · 2026-12-21
+
+[Limit](../packages/items/README.md#try-limit) slices the current sequence, preserving source identity and relative order even when taking the last items. Zero emits an active empty collection so downstream behavior stays consistent with Filter. History derives counts from persisted attempts. No migration is needed. Drain runs using Limit before reverting to an earlier worker.

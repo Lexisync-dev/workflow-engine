@@ -7,6 +7,7 @@ export type PlaygroundKind =
   | "splitOut"
   | "filter"
   | "sort"
+  | "limit"
   | "condition"
   | "switch"
   | "merge"

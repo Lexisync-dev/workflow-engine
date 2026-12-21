@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-21.** Sort implemented on `workflow-sort-node` from `main` at `f82c8e1`. The local Podman stack remains on the Filter release.
+**Snapshot taken 2026-12-21.** Sort committed locally as `3a6f6b9` on `workflow-sort-node`, based on `main` at `f82c8e1`. Limit follows Sort on the same branch. The running Podman stack remains on Filter.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Limit](../packages/items/README.md#try-limit) adds first and last slicing, a [live preview](../apps/web/app/builder/LimitPreview.tsx), a [worker handler](../packages/nodes/src/transformations/limit/execute.ts) and kept and excluded counts in History. No migrations or new services.
 
 [Sort](../packages/items/README.md#try-sort) uses the restructured [items package](../packages/items/src), [rules](../packages/node-definitions/src/transformations/sort.ts), [inspector](../apps/web/app/builder/SortRules.tsx) and [executor](../packages/nodes/src/transformations/sort/execute.ts). Filter and Sort use the same item field grammar and sample preview chain. No migration or new service.
 
@@ -76,13 +78,13 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 37 Turbo test tasks passed without cache using isolated PostgreSQL fixtures and disposable Redis, including 145 web, 15 node, 8 items and 46 integration tests. All 23 typecheck tasks passed (21 cached on the final run) and 24 build tasks passed (21 cached). Boundary checks passed. The ignored webhook demo sender still has a pre-existing lint issue.
+All 37 Turbo test tasks passed without cache with isolated PostgreSQL fixtures and disposable Redis, including 146 web, 17 node, 10 items and 47 integration tests. All 23 typecheck tasks and 24 build tasks passed with 21 cached in each run. Boundaries passed. The ignored webhook demo sender still has a pre-existing import order lint issue.
 
-Chrome on a temporary local web build verified inserting Sort after Filter, changing direction, adding and reprioritizing a second field, undoing and removing it. The saved demo was unchanged and the temporary server was stopped. The integration test executed a leased run. The live Podman worker still needs rebuilding for Sort.
+Headless Chrome verified Limit insertion after Filter, first and last selection, zero, invalid and full counts in a temporary local web build. The saved demo and Podman services were unchanged. The temporary server was stopped. The [integration test](../tests/integration/limit.test.ts) verified a leased execution and History. Neither Sort nor Limit has run on the live Podman worker.
 
 ## First next action
 
-When requested, rebuild Podman and [exercise Sort](../packages/items/README.md#try-sort) on the local worker. Limit is the proposed next collection node.
+When requested, rebuild Podman to [exercise Sort and Limit](../packages/items/README.md#try-limit) on a live worker. Remove Duplicates is the proposed next collection node.
 
 ## Refresh this file at the next stopping point
 

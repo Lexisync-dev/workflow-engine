@@ -71,6 +71,7 @@ Each builder workspace creates its own [Zustand store](../apps/web/app/builder/b
 | webhook     | GET or POST method and a webhook credentialId. The worker emits the saved event object on out.                                                                                               |
 | manual      | `json` object encoded as a string. Emits `out`.                                                                                                                                              |
 | set         | `field`, `value`, optional `valueMode`. Shallow add or replace, emits `out`.                                                                                                                 |
+| limit       | [Limit](../packages/items/README.md#try-limit) keeps the first or last items in current order. History exposes kept and excluded counts as itemCounts.matched and itemCounts.excluded.       |
 | sort        | [Sort](../packages/items/README.md#sort-contract) orders a collection by typed fields, preserving source indexes, count and input order on ties.                                             |
 | filter      | [Filter](../packages/conditions/README.md) applies all or any condition to collection items, preserving indexes. Successful run detail includes itemCounts with matched and excluded totals. |
 | splitOut    | [Split Out](../packages/items/README.md) resolves an array field or expression and emits one ordered collection on `out`. Empty arrays keep the branch active.                               |

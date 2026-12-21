@@ -31,6 +31,7 @@ export {
   filterRules,
   maxFilterRules,
 } from "./transformations/filter";
+export { limitOptions } from "./transformations/limit";
 export {
   compileSort,
   defaultSortRule,
