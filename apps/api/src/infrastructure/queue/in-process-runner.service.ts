@@ -52,7 +52,7 @@ export class InProcessRunnerService
     JOIN workflow_versions v ON r.version_id=v.id
     JOIN workflows w ON v.workflow_id=w.id
     WHERE w.is_playground AND NOT (r.id=ANY($1::uuid[]))
-     AND (r.status='queued' OR (r.status='running' AND r.lease_until<=statement_timestamp()))
+     AND (r.status='queued' OR (r.status='waiting' AND r.resume_at<=statement_timestamp()) OR (r.status='running' AND r.lease_until<=statement_timestamp()))
     ORDER BY r.queued_at,r.id LIMIT $2`,
       [[...this.active.keys()], available],
     );

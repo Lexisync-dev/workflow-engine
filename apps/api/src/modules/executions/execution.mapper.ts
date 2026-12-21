@@ -23,6 +23,11 @@ export async function mapExecutionResult(
   return {
     executionId: run.id,
     status: run.status,
+    ...(run.resumeAt && run.waitNode
+      ? {
+          wait: { nodeKey: run.waitNode, resumeAt: run.resumeAt.toISOString() },
+        }
+      : {}),
     errorMessage: run.errorMessage,
     output: run.output,
     durationMs:

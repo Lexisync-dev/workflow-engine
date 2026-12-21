@@ -15,7 +15,7 @@ export async function createRetryRun(
     throw new ConflictException("This run has no failed node to retry.");
   const active = await manager.findOneBy(WorkflowRunEntity, {
     retryOf: runId,
-    status: In(["queued", "running"]),
+    status: In(["queued", "running", "waiting"]),
   });
   if (active) return active;
   const versionId = parent.versionId;

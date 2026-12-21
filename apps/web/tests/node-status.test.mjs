@@ -89,3 +89,28 @@ test("every node state has a text label and icon", () => {
     expect(html).toContain("<svg");
   }
 });
+
+test("a suspended run highlights only its Wait and keeps downstream nodes pending", () => {
+  const nodes = [
+    tile("manual", "start", 0, 0),
+    tile("wait", "pause", 0, 0),
+    tile("output", "end", 0, 0),
+  ];
+  const states = nodeStatuses(
+    nodes,
+    [wire("start", "pause"), wire("pause", "end")],
+    {
+      status: "waiting",
+      wait: { nodeKey: "pause" },
+      attempts: [attempt("start", "succeeded", { out: {} })],
+    },
+  );
+  expect(Object.fromEntries(states)).toEqual({
+    start: "succeeded",
+    pause: "waiting",
+    end: "pending",
+  });
+  expect(
+    renderToStaticMarkup(createElement(NodeStatusBadge, { status: "waiting" })),
+  ).toContain("waiting");
+});

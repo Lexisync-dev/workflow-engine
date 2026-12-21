@@ -6,6 +6,7 @@ import { execute as join } from "./flow-control/join/execute";
 import { execute as loopOverItems } from "./flow-control/loop-over-items/execute";
 import { execute as merge } from "./flow-control/merge/execute";
 import { execute as routeSwitch } from "./flow-control/switch/execute";
+import { execute as wait } from "./flow-control/wait/execute";
 import { execute as httpRequest } from "./integrations/http-request/execute";
 import { execute as output } from "./outputs/output/execute";
 import { execute as aggregate } from "./transformations/aggregate/execute";
@@ -42,6 +43,7 @@ export const handlers: Record<PlaygroundKind, NodeExecutor> = {
   text,
   aggregate,
   loopOverItems,
+  wait,
   condition,
   switch: routeSwitch,
   join,
@@ -66,6 +68,7 @@ export const previewHandlers = {
   text,
   aggregate,
   loopOverItems,
+  wait,
   condition,
   switch: routeSwitch,
   join,
@@ -90,6 +93,7 @@ export const retryableKinds: ReadonlySet<string> = new Set([
   "text",
   "aggregate",
   "loopOverItems",
+  "wait",
   "condition",
   "switch",
   "join",
@@ -115,6 +119,7 @@ export const replayableKinds: readonly PlaygroundKind[] = [
   "aggregate",
   "loopOverItems",
   "set",
+  "wait",
   "condition",
   "switch",
   "join",

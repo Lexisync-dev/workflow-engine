@@ -38,6 +38,8 @@ const attemptRules = {
 export const runMachine = createMachine<RunStatus, RunEvent>("queued", {
   queued: { start: "running", cancel: "cancelled" },
   ...attemptRules,
+  running: { ...attemptRules.running, suspend: "waiting" },
+  waiting: { resume: "running", cancel: "cancelled" },
 });
 
 export const attemptMachine = createMachine<AttemptStatus, AttemptEvent>(

@@ -1,8 +1,12 @@
 import type { PlaygroundResult } from "@workflow/contracts";
 import type { Draft } from "./graph";
+import { isActiveStatus } from "./run-state";
 
 export type NodeStatus =
-  PlaygroundResult["attempts"][number]["status"] | "pending" | "skipped";
+  | PlaygroundResult["attempts"][number]["status"]
+  | "waiting"
+  | "pending"
+  | "skipped";
 
 export function nodeStatuses(
   nodes: Draft["nodes"],
@@ -11,11 +15,16 @@ export function nodeStatuses(
 ) {
   const states = new Map<string, NodeStatus>();
   if (!result) return states;
-  const active = result.status === "running" || result.status === "queued";
+  const active = isActiveStatus(result.status);
   const attempts = new Map(result.attempts.map((a) => [a.nodeKey, a]));
   for (const { id } of nodes) {
     const attempt = attempts.get(id);
-    states.set(id, attempt?.status ?? (active ? "pending" : "skipped"));
+    states.set(
+      id,
+      result.wait?.nodeKey === id
+        ? "waiting"
+        : (attempt?.status ?? (active ? "pending" : "skipped")),
+    );
   }
   if (!active) return states;
 

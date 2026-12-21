@@ -17,13 +17,17 @@ export class RunCancellationService {
     const waiting = await this.dataSource.transaction(async (manager) => {
       const run = await lockPlaygroundRun(manager, workflowId, runId);
       if (run.status === "cancelled") return false;
-      if (run.status !== "queued" && run.status !== "running")
+      if (
+        run.status !== "queued" &&
+        run.status !== "running" &&
+        run.status !== "waiting"
+      )
         throw new ConflictException("This run has already finished.");
       const engine = new ExecutionEngineService(
         manager.getRepository(WorkflowRunEntity),
       );
       await engine.cancel(run.id, { source: "playground" });
-      return run.status === "queued";
+      return run.status === "queued" || run.status === "waiting";
     });
     // A job claimed during cleanup will see the terminal state under the same run lock.
     if (waiting) await this.queue.removeWaiting(runId).catch(() => {});

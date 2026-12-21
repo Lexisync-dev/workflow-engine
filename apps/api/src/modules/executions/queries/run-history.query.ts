@@ -34,6 +34,11 @@ function mapRunSummary(run: WorkflowRunEntity): RunSummary {
     retryNode: run.retryNode,
     versionNo: run.version.versionNo,
     status: run.status,
+    ...(run.resumeAt && run.waitNode
+      ? {
+          wait: { nodeKey: run.waitNode, resumeAt: run.resumeAt.toISOString() },
+        }
+      : {}),
     queuedAt: run.queuedAt.toISOString(),
     startedAt: run.startedAt?.toISOString() ?? null,
     finishedAt: run.finishedAt?.toISOString() ?? null,
@@ -61,6 +66,8 @@ export async function listRunHistory(
       "r.retryOf",
       "r.retryNode",
       "r.status",
+      "r.resumeAt",
+      "r.waitNode",
       "r.queuedAt",
       "r.startedAt",
       "r.finishedAt",
@@ -135,9 +142,10 @@ export async function inspectRun(
     const node = byId.get(nodeId);
     if (!node) throw new Error("Missing published node.");
     const history = attempts.filter((a) => a.nodeKey === nodeId);
-    const inputs: NodeHistory["inputs"] = history.length
-      ? (incoming.get(nodeId) ?? [])
-      : [];
+    const inputs: NodeHistory["inputs"] =
+      history.length || (run.status === "waiting" && run.waitNode === nodeId)
+        ? (incoming.get(nodeId) ?? [])
+        : [];
     if (history.length && isTrigger(node.kind)) {
       inputs.push({
         source: null,

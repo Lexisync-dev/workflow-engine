@@ -55,7 +55,8 @@ const finished = await runtime.execute(queued.id, handlers, { maxAttempts: 2 });
 - The store serializes transactions per run. The runtime claims a queued run and validates the published graph before starting any handlers. A second claim fails through the FSM unless the store explicitly authorizes a recovery after fencing the old owner.
 - A handler runs outside the engine's write transactions. The engine saves its final attempt, run result and history together. Persistence errors propagate to the worker.
 - `maxAttempts` defaults to 1. A higher value retries a failed node immediately with a fresh copy of its original inputs. The handler receives a one-based `attempt` number. Only enable retries for idempotent handlers. Exhausting the limit fails the run.
-- Call `runtime.cancel(runId)` from another request or worker. It cancels the queued or running workflow and closes active attempts atomically. A handler already in progress can still complete external actions. Its late result is discarded.
+- A sequential runtime can supply `suspendUntil` with a durable store. A future deadline returns a waiting run before opening the attempt. The store must support locked due claims and checkpoint restoration. See [Wait](../../docs/WAIT.md).
+- Call `runtime.cancel(runId)` from another request or worker. It cancels the queued, waiting or running workflow and closes active attempts atomically. A handler already in progress can still complete external actions. Its late result is discarded.
 - The [playground](../../apps/api/src/modules/workflows/workflow.validation.ts) supplies its own handlers. It runs in a rollback-only preview transaction.
 
 Run `bun run test --filter=@workflow/engine` from the repository root.

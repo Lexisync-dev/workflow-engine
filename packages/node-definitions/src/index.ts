@@ -28,6 +28,7 @@ export {
   type SwitchRule,
   switchRules,
 } from "./flow-control/switch";
+export { waitUntil } from "./flow-control/wait";
 export {
   hasRequestBody,
   httpMethods,

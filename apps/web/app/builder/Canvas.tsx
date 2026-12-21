@@ -61,6 +61,13 @@ export function NodeCaption({ data }: { data: Tile["data"] }) {
     <div className={n.caption}>
       <span>{isTrigger(kind) ? "Trigger" : name}</span>
       <strong>{title}</strong>
+      {kind === "wait" && (
+        <small>
+          {config.mode === "until"
+            ? config.until || "Choose time"
+            : `${config.amount} ${config.unit}`}
+        </small>
+      )}
       {hasField && (
         <small>
           {config.valueMode === "expression" && <i title="Expression">ƒx</i>}

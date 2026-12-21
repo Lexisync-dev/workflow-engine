@@ -69,6 +69,7 @@
 .outcome[data-state="running"] {
   color: var(--primary);
 }
+.outcome[data-state="waiting"] svg,
 .outcome[data-state="queued"] svg {
   color: var(--warning);
 }
@@ -138,6 +139,7 @@
 .status[data-state="running"] {
   color: var(--primary);
 }
+.status[data-state="waiting"],
 .status[data-state="queued"] {
   color: var(--warning);
 }

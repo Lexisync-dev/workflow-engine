@@ -18,10 +18,13 @@ import {
   InvalidPlan,
   type Json,
   type Outputs,
+  type WorkflowNode,
 } from "../planning/execution-plan";
 import { restoreAttempts } from "../recovery/restore-attempts";
 
 export interface ExecutionOptions {
+  /** Resolve a durable deadline before opening a node attempt. */
+  suspendUntil?: (node: WorkflowNode, now: Date) => Date | undefined;
   /** Total attempts per node, including the first. Only retry idempotent handlers. */
   maxAttempts?: number;
   /** Maximum concurrent handlers per run. Defaults to sequential execution. */
@@ -95,6 +98,8 @@ export class WorkflowRuntime<R extends RunRecord = RunRecord> {
     at?: Date,
   ) {
     return this.store.withRun(runId, async (tx) => {
+      if (event === "suspend" || event === "resume")
+        throw new Error("Wait transitions require an execution claim.");
       if (
         (event === "succeed" || event === "fail") &&
         (await tx.activeAttempts()).length
@@ -127,7 +132,7 @@ export async function* runSteps<R extends RunRecord>(
   store: Pick<ExecutionStore<R>, "withRun">,
   runId: string,
   executors: Executors | ExecutionPlan,
-  { maxAttempts = 1, maxConcurrency = 1 }: ExecutionOptions = {},
+  { maxAttempts = 1, maxConcurrency = 1, suspendUntil }: ExecutionOptions = {},
 ): AsyncGenerator<ExecutionEvent, R> {
   if (
     !Number.isSafeInteger(maxAttempts) ||
@@ -137,12 +142,16 @@ export async function* runSteps<R extends RunRecord>(
     throw new RangeError("maxAttempts must be a positive 32-bit integer.");
   if (!Number.isSafeInteger(maxConcurrency) || maxConcurrency < 1)
     throw new RangeError("maxConcurrency must be a positive safe integer.");
+  if (suspendUntil && maxConcurrency !== 1)
+    throw new RangeError("Durable suspension requires sequential execution.");
   const previous = new Map<string, number>();
   const claimed = await store.withRun(
     runId,
     async (tx) => {
       const { run, recovery } = tx;
-      if (!recovery)
+      if (tx.resuming)
+        await change(tx, "resume", { nodeKey: run.waitNode }, tx.lockedAt);
+      else if (!recovery)
         await change(
           tx,
           "start",
@@ -161,7 +170,11 @@ export async function* runSteps<R extends RunRecord>(
             runId,
             run.input as Json,
             completed,
-            recovery ? undefined : tx.retry?.nodeKey,
+            run.waitNode && !completed.has(run.waitNode)
+              ? run.waitNode
+              : recovery
+                ? undefined
+                : tx.retry?.nodeKey,
           ),
           run,
         };
@@ -196,6 +209,22 @@ export async function* runSteps<R extends RunRecord>(
       const started = await store.withRun(runId, async (tx) => {
         const { run } = tx;
         if (run.status !== "running") return { run, attempt: null };
+        // Keep the resumed key until completion so a lease takeover cannot restart its timer.
+        if (suspendUntil && run.waitNode !== nodeKey) {
+          const now = tx.lockedAt ?? new Date();
+          const due = suspendUntil(step.node, now);
+          if (due && due > now) {
+            run.waitNode = nodeKey;
+            run.resumeAt = due;
+            await change(
+              tx,
+              "suspend",
+              { nodeKey, resumeAt: due.toISOString() },
+              now,
+            );
+            return { run, attempt: null };
+          }
+        }
         const attempt: AttemptRecord = {
           runId,
           versionId: run.versionId,

@@ -8,6 +8,8 @@ Build an n8n-like visual automation platform. A user connects nodes, tests local
 
 The current target is a single workspace. Local development should open without sign-in. Production mode requires credentials and keeps administrative dashboards private. Keep native execution diagnostics available to users. Defer scaling infrastructure until requested. Prefer incremental changes with working vertical slices and verifiable tests. The team commonly works on a feature branch, tests with Podman, then requests commits, pushes and a return to main separately.
 
+[Wait](WAIT.md) uses the existing scheduler and workers in queue mode. In-process execution resumes due waits inside the API. Use Run to exercise durable delays. Test passes through immediately.
+
 ## Workstation setup
 
 Run commands from the repository root. [Root scripts](../package.json) pin Bun 1.4.2. CI uses Node 24, PostgreSQL 17 and Redis 7. Install with `bun install --frozen-lockfile`. For a fresh environment only, copy the tracked [example](../.env.example) to an ignored root `.env` if missing and privately set a random `POSTGRES_PASSWORD`. Reuse the existing password for an existing PostgreSQL volume. Do not source or print the whole file.

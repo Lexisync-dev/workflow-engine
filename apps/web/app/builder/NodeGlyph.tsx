@@ -4,6 +4,18 @@ import s from "./node.module.css";
 
 // A different silhouette for each operation, including at overview scale.
 const marks = {
+  wait: (
+    <>
+      <rect x="3" y="2" width="42" height="44" rx="13" />
+      <path
+        d="M14 10h20M14 38h20M16 10v5c0 7 16 11 16 18v5M32 10v5c0 7-16 11-16 18v5"
+        fill="none"
+        stroke="white"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+    </>
+  ),
   schedule: (
     <>
       <path d="M24 1 41 8 47 25 39 41 22 47 6 39 1 22 9 7Z" />

@@ -79,7 +79,9 @@ export class WorkflowOrchestrator extends WorkflowRuntime<WorkflowRunEntity> {
         failure: (error) =>
           isDuplicateDelivery(error) ? "duplicate" : "interrupted",
         outcome: (run) =>
-          run.status === "succeeded" || run.status === "cancelled"
+          run.status === "waiting" ||
+          run.status === "succeeded" ||
+          run.status === "cancelled"
             ? run.status
             : "failed",
       },

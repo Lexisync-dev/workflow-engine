@@ -8,6 +8,9 @@ A dependency-free TypeScript finite state machine for workflow runs and node att
 | ------------- | ------- | ---------- | --------------- |
 | queued        | start   | running    | Run             |
 | queued        | cancel  | cancelled  | Run             |
+| running       | suspend | waiting    | Run             |
+| waiting       | resume  | running    | Run             |
+| waiting       | cancel  | cancelled  | Run             |
 | running       | succeed | succeeded  | Run and attempt |
 | running       | fail    | failed     | Run and attempt |
 | running       | cancel  | cancelled  | Run and attempt |

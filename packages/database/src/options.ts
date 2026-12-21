@@ -29,6 +29,7 @@ import { Credentials1797510000000 } from "./migrations/1797510000000-credentials
 import { Webhooks1797520000000 } from "./migrations/1797520000000-webhooks";
 import { Schedules1797530000000 } from "./migrations/1797530000000-schedules";
 import { LoopBatches1797540000000 } from "./migrations/1797540000000-loop-batches";
+import { DurableWait1797550000000 } from "./migrations/1797550000000-durable-wait";
 export function databaseOptions() {
   return {
     ...postgresConfig(),
@@ -68,6 +69,7 @@ export function databaseOptions() {
       Webhooks1797520000000,
       Schedules1797530000000,
       LoopBatches1797540000000,
+      DurableWait1797550000000,
     ],
     migrationsRun: true,
   };

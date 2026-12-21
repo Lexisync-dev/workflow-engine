@@ -22,6 +22,7 @@ const kinds = {
 type Operation = keyof typeof kinds;
 type Outcome =
   | "succeeded"
+  | "waiting"
   | "failed"
   | "cancelled"
   | "duplicate"

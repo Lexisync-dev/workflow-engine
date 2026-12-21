@@ -56,6 +56,7 @@ const descriptions = {
   text: "Clean, split or extract text",
   aggregate:
     "Group items and calculate count, sum, average, minimum and maximum",
+  wait: "Pause until a deadline",
   condition: "Split by rule",
   switch: "Route by ordered rules",
   join: "Match rows by fields from two collections",
@@ -260,6 +261,12 @@ export function Inspector({
             />
           )}
           {definition.properties.map(({ key, label, options, multiline }) => {
+            if (
+              data.kind === "wait" &&
+              key !== "mode" &&
+              (key === "until") !== (data.config.mode === "until")
+            )
+              return null;
             if (isTransform(data.kind)) return null;
             if (data.kind === "join" && node)
               return key === "mode" ? (
@@ -390,7 +397,8 @@ export function Inspector({
                       update({ ...data, config: { ...data.config, value } })
                     }
                   />
-                ) : (data.kind === "limit" && key === "count") ||
+                ) : (data.kind === "wait" && key === "amount") ||
+                  (data.kind === "limit" && key === "count") ||
                   key === "batchSize" ? (
                   <Input {...props} inputMode="numeric" pattern="[0-9]*" />
                 ) : multiline ? (

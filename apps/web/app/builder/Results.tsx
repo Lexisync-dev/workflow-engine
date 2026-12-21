@@ -170,7 +170,16 @@ export function Results({
               <p className="text-sm text-destructive">{result.errorMessage}</p>
             )}
             <TabsContent value="output">
-              {result.status === "queued" || result.status === "running" ? (
+              {result.wait ? (
+                <p className="text-sm">
+                  Waiting until{" "}
+                  <time dateTime={result.wait.resumeAt}>
+                    {new Date(result.wait.resumeAt).toLocaleString(undefined, {
+                      timeZoneName: "short",
+                    })}
+                  </time>
+                </p>
+              ) : result.status === "queued" || result.status === "running" ? (
                 <p className="flex items-center gap-2 text-sm">
                   <Spinner />
                   {result.status === "queued"

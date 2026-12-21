@@ -17,9 +17,9 @@ function render(activeRunId, props = {}) {
     }),
   );
 }
-test("the main toolbar offers cancellation immediately on dispatch and during queued or running execution", () => {
+test("the main toolbar offers cancellation immediately on dispatch and while queued, running or waiting", () => {
   expect(cancellableRunId(id, true)).toBe(id);
-  for (const status of ["queued", "running"]) {
+  for (const status of ["queued", "running", "waiting"]) {
     const html = render(cancellableRunId(id, false, { status }));
     expect(html).toContain('aria-label="Cancel run"');
     expect(html).not.toContain('disabled=""');

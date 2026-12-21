@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
   CanvasAnnotations1797500000000,
   Credentials1797510000000,
+  DurableWait1797550000000,
   databaseOptions,
   findWorkflow,
   InitialWorkflows1797434000000,
@@ -85,6 +86,10 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
     ).toEqual([{ worker_token: null, lease_until: null, recovery_count: 0 }]);
     await leases.down(runner);
     await leases.up(runner);
+    const waits = new DurableWait1797550000000();
+    await waits.up(runner);
+    await waits.down(runner);
+    await waits.up(runner);
     const attempts = await runner.manager.find(NodeAttemptEntity, {
       relations: { run: { version: true }, node: true },
       order: { attempt: "ASC" },
@@ -164,6 +169,7 @@ test("documented schema inspection matches the fully migrated database", async (
       "pending_runs",
       "pending_occurrences",
       "due_schedules",
+      "due_waits",
       "expiring_worker_runs",
       "run_transition_history",
     ])

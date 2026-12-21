@@ -1,4 +1,5 @@
 import type { RunDetail } from "@workflow/contracts";
+import { isActiveStatus } from "./run-state";
 import { runSummary } from "./telemetry";
 
 function elapsed(start: string, end: number | null) {
@@ -8,7 +9,7 @@ function elapsed(start: string, end: number | null) {
 
 export function measureRun(detail: RunDetail, now = Date.now()) {
   const run = runSummary(detail);
-  const active = run.status === "queued" || run.status === "running";
+  const active = isActiveStatus(run.status);
   const end = run.finishedAt ? Date.parse(run.finishedAt) : active ? now : null;
   const totalMs = elapsed(run.queuedAt, end);
   const queueMs = run.startedAt

@@ -17,7 +17,7 @@ import { WorkflowRunEntity } from "./workflow-run.entity";
 @Entity("node_attempts")
 @Index("attempts_by_node", ["versionId", "nodeKey"])
 @Check("attempt > 0")
-@Check("status <> 'queued'")
+@Check("status::text NOT IN ('queued','waiting')")
 @Check("input_tokens >= 0")
 @Check("output_tokens >= 0")
 @Check("finished_at >= started_at")

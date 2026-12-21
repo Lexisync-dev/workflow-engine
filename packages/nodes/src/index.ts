@@ -1,3 +1,4 @@
+export { waitUntil } from "@workflow/node-definitions";
 export {
   execute as executeLoop,
   type LoopJournal,
