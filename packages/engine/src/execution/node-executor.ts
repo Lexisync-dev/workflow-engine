@@ -1,3 +1,4 @@
+import { WorkflowStop } from "@workflow/errors";
 import type {
   NodeContext,
   NodeExecutor,
@@ -37,7 +38,14 @@ export async function invokeNode(
     return snapshot(
       await execute({ ...structuredClone(context), getNodeOutput }),
     );
-  } catch {
+  } catch (error) {
+    if (
+      error instanceof WorkflowStop &&
+      context.config.code === error.code &&
+      typeof context.config.message === "string" &&
+      context.config.message.trim() === error.message
+    )
+      return error;
     // Handler exceptions can include secrets. Never persist their contents.
     return undefined;
   }

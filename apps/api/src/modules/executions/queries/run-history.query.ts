@@ -191,7 +191,9 @@ export async function inspectRun(
       reusedFrom: history.find((a) => a.runId !== runId)?.runId ?? null,
       label: node.label,
       kind: node.kind,
-      ...(node.kind === "join" && output
+      ...(node.kind === "join" &&
+      output &&
+      !history.some((a) => a.status === "succeeded" && a.errorMessage)
         ? {
             joinCounts: joinPlan(
               node.config,

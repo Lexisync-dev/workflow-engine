@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-21.** Branch `workflow-wait-node` starts at `c94bb8b` on main. This branch implements durable Wait. Preserve the unrelated local edit in `future.md`.
+**Snapshot taken 2026-12-21.** Branch `workflow-error-handling` starts at `b1b4111` on main. The error handling changes are uncommitted. Preserve the unrelated edit in `future.md`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-[Durable Wait](WAIT.md) is implemented across the run FSM, migration, engine, leased execution, scheduler, local runner, API and builder. Preview skips delays. The existing Podman stack was left unchanged. No deployment was performed.
+[Stop and Error, node error policies and retry backoff](../packages/errors/README.md) cover the first three priorities. Bun dependencies and the lockfile include the new errors package. The database reuses the durable Wait schema on main. The running Podman stack stays on main with Wait. No commits, push or deployment were performed for this branch.
 
 ## Earlier milestones
 
@@ -94,13 +94,13 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-On `c94bb8b` plus the Wait changes, 37/37 Turbo test tasks passed uncached with disposable PostgreSQL and Redis, including 54 integration and 157 web tests. Type checking passed for 23 workspaces. The build passed 24 tasks with 21 cached. Boundary checks and changed-file Biome checks passed. Repository lint flags import order in the unrelated local `.env.webhook-demo/send.mjs`.
+On `b1b4111` plus the working tree, the production build passed 25 tasks (20 cached). An initial run failed the API access test. All 39 Turbo tasks passed uncached with concurrency 3 and disposable PostgreSQL and Redis, including 159 web, 7 API and 55 integration tests. Boundary checks passed. No manual browser walkthrough was performed.
 
-A temporary API published Manual → Wait → Output. An actual BullMQ worker suspended the run and stopped. The run remained waiting past its deadline. A replacement worker and scheduler completed the same run with three attempts. Temporary services were removed. No browser walkthrough or separate in-process smoke test was performed.
+A temporary API published a graph with a missing numeric field. An actual worker suspended Math on failure. After worker replacement, the scheduler dispatched the due retry and the run completed through its Error port with a sanitized output. Temporary services were removed.
 
 ## First next action
 
-Review the Wait changes, then when requested rebuild the local stack and follow [Try it](WAIT.md#try-it). Confirm cancellation, the canvas badge and History deadline in the browser.
+Continue with [Error Trigger](ROADMAP.md#current-node-sequence). Review terminal transitions, workspace ownership and trigger admission with a restart and deduplication test before adding the builder settings. For manual testing after a requested rebuild, follow [the builder walkthrough](../packages/errors/README.md#try-it-in-the-builder).
 
 ## Refresh this file at the next stopping point
 

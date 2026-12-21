@@ -9,6 +9,7 @@ import { execute as routeSwitch } from "./flow-control/switch/execute";
 import { execute as wait } from "./flow-control/wait/execute";
 import { execute as httpRequest } from "./integrations/http-request/execute";
 import { execute as output } from "./outputs/output/execute";
+import { execute as stopAndError } from "./outputs/stop-and-error/execute";
 import { execute as aggregate } from "./transformations/aggregate/execute";
 import { execute as filter } from "./transformations/filter/execute";
 import { execute as limit } from "./transformations/limit/execute";
@@ -49,6 +50,7 @@ export const handlers: Record<PlaygroundKind, NodeExecutor> = {
   join,
   append,
   merge,
+  stopAndError,
   output,
 };
 // Each capability requires explicit opt-in, even for newly registered handlers.
@@ -74,6 +76,7 @@ export const previewHandlers = {
   join,
   append,
   merge,
+  stopAndError,
   output,
 };
 export const retryableKinds: ReadonlySet<string> = new Set([
@@ -125,5 +128,6 @@ export const replayableKinds: readonly PlaygroundKind[] = [
   "join",
   "append",
   "merge",
+  "stopAndError",
   "output",
 ];

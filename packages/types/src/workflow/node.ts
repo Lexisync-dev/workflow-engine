@@ -21,6 +21,7 @@ export type PlaygroundKind =
   | "join"
   | "append"
   | "merge"
+  | "stopAndError"
   | "output"
   | "httpRequest";
 

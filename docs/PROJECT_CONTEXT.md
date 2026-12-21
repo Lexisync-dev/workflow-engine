@@ -10,6 +10,8 @@ The current target is a single workspace. Local development should open without 
 
 [Wait](WAIT.md) uses the existing scheduler and workers in queue mode. In-process execution resumes due waits inside the API. Use Run to exercise durable delays. Test passes through immediately.
 
+[Error handling](../packages/errors/README.md) uses optional node settings and the same scheduler for delayed retries. The new workspace requires a Bun install after changing branches. No additional migration is required.
+
 ## Workstation setup
 
 Run commands from the repository root. [Root scripts](../package.json) pin Bun 1.4.2. CI uses Node 24, PostgreSQL 17 and Redis 7. Install with `bun install --frozen-lockfile`. For a fresh environment only, copy the tracked [example](../.env.example) to an ignored root `.env` if missing and privately set a random `POSTGRES_PASSWORD`. Reuse the existing password for an existing PostgreSQL volume. Do not source or print the whole file.

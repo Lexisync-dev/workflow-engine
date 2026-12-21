@@ -33,10 +33,14 @@ export async function mapExecutionResult(
     durationMs:
       (run.finishedAt ?? new Date()).getTime() - run.queuedAt.getTime(),
     events: history.map((t) => t.toStatus),
-    attempts: Array.from(latest.values(), ({ nodeKey, status, output }) => ({
-      nodeKey,
-      status,
-      output,
-    })),
+    attempts: Array.from(
+      latest.values(),
+      ({ nodeKey, status, output, errorMessage }) => ({
+        ...(status === "succeeded" && errorMessage ? { handled: true } : {}),
+        nodeKey,
+        status,
+        output,
+      }),
+    ),
   };
 }

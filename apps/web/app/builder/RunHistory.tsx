@@ -550,11 +550,13 @@ export function RunInspector({
       </details>
       {run.nodes.map((node) => {
         const open = expanded === node.id;
+        const latest = node.attempts.at(-1);
         const status =
           run.wait?.nodeKey === node.id
             ? "waiting"
-            : (node.attempts.at(-1)?.status ??
-              (active ? "pending" : "not executed"));
+            : latest?.status === "succeeded" && latest.errorMessage
+              ? "error handled"
+              : (latest?.status ?? (active ? "pending" : "not executed"));
         return (
           <article className={s.node} key={node.id}>
             <button

@@ -4,7 +4,7 @@ Baseline `e0f3215`. See [component diagrams](architecture/README.md), [execution
 
 ## Ownership and dependency direction
 
-The 23 workspaces comprise 3 apps, 19 shared packages and [integration tests](../tests/integration). All 11 packages from the original restructuring plan exist. Orchestration, logging, observability, expressions, credentials, triggers, items and conditions were added separately.
+The 24 workspaces comprise 3 apps, 20 shared packages and [integration tests](../tests/integration). All 11 packages from the original restructuring plan exist. Orchestration, logging, observability, expressions, credentials, triggers, items, errors and conditions were added separately.
 
 | Owner                                                                                           | Boundary and starting point                                                                                                                                                      |
 | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -44,6 +44,8 @@ Each builder workspace creates its own [Zustand store](../apps/web/app/builder/b
 6. The [scheduler](../packages/engine/src/planning/scheduler.ts) waits for all parents to resolve, sorts routed inputs by plan rank, releases only emitted ports, propagates skips and aggregates executed graph leaves by node ID. A skipped node has no attempt. Outputs must be JSON-compatible. Per-run `maxAttempts` and `maxConcurrency` default to 1. These differ from worker concurrency (default 4), queue attempts and recovery count.
 7. [WorkflowRuntime](../packages/engine/src/core/workflow-runtime.ts) coordinates short transactions through the [TypeORM store](../packages/database/src/adapters/typeorm-execution-store.ts). Handlers execute outside the normal claim/write transactions. State changes, attempts and event records commit together where applicable. Handler failures are sanitized. The orchestrator bounds work with a per-execution deadline (`RUN_TIMEOUT_MS`, default 300000). Handlers must cooperate with aborts.
 8. The [history query](../apps/api/src/modules/executions/queries/run-history.query.ts) reconstructs node inputs from the version, effective trigger input, emitted ports and successful saved or reused outputs. It does not rerun the graph.
+
+The browser-safe [errors package](../packages/errors/README.md) defines explicit workflow stops and opt-in node policies. The engine resolves retry eligibility before applying a fallback. Leased retries use the waiting state. The last handled output is a successful checkpoint with a sanitized message and an optional `handled` flag on the latest attempt response. Existing configurations remain valid.
 
 ### State, delivery and recovery
 

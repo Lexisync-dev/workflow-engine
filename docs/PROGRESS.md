@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-21 on top of `c94bb8b`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-21 on top of `b1b4111`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Error handling · 2026-12-21
+
+[Stop and Error, node failure routing and bounded retries](../packages/errors/README.md) are implemented on `workflow-error-handling`. The worker reuses persisted waits for retry backoff. External requests support error routing only. The next milestone is Error Trigger.
 
 ## Durable Wait · 2026-12-21
 

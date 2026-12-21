@@ -147,3 +147,7 @@ Text and Date & Time explicitly select one object or a collection to avoid mista
 ## 2026-12-21 · Suspend the run at a durable Wait
 
 The existing sequential scheduler makes a whole-run pause safe between attempts. PostgreSQL owns the deadline so a lost queue message or restarted process cannot erase it. The worker rechecks eligibility under lock and restores committed outputs on the same version. A normal wake consumes no crash recovery budget. The [Wait guide](WAIT.md) explains lease loss, preview behavior and timing limits.
+
+## 2026-12-21 · Retry before routing errors
+
+A retry delay uses the durable waiting state so the worker can release its slot. Only explicitly eligible local operations opt into automatic retries. An external request may already have produced a side effect. Handled errors produce a sanitized, reusable output checkpoint. Only an intentional Stop and Error can expose a matching author-configured message. This keeps arbitrary handler exceptions out of execution history. See [the policy contract](../packages/errors/README.md).

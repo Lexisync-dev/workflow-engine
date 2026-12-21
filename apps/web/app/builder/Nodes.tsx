@@ -20,6 +20,7 @@ import { AggregateSettings } from "./AggregateSettings";
 import { AppendPreview } from "./AppendPreview";
 import s from "./builder.module.css";
 import { DuplicatePreview } from "./DuplicatePreview";
+import { ErrorSettings } from "./ErrorSettings";
 import { ExpressionField } from "./ExpressionField";
 import { FilterRules } from "./FilterRules";
 import type { Draft, Tile } from "./graph";
@@ -62,6 +63,7 @@ const descriptions = {
   join: "Match rows by fields from two collections",
   append: "Stack collection rows from multiple branches",
   merge: "Combine object fields from branches",
+  stopAndError: "Fail with a custom message",
   output: "Return data",
 };
 const groups = {
@@ -419,6 +421,11 @@ export function Inspector({
             <SplitOutPreview node={node} graph={graph} />
           )}
           <p className={s.hint}>{definition.hint}</p>
+          <ErrorSettings
+            kind={data.kind}
+            config={data.config}
+            change={(config) => update({ ...data, config })}
+          />
           {isTrigger(data.kind) && version && (
             <>
               <SchedulePanel

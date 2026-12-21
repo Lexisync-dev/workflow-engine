@@ -170,6 +170,17 @@ export function graphIssues(
         });
     try {
       validateNode(node, false);
+      if (
+        node.config.onError === "route" &&
+        !edges.some(
+          (edge) => edge.source === node.id && edge.sourcePort === "error",
+        )
+      )
+        issues.push({
+          nodeId: node.id,
+          message: "Connect the Error output or change the error policy.",
+          blocksSave: false,
+        });
       if (node.config.valueMode === "expression")
         isExpression(node.config, dag.ancestors(node.id));
     } catch (error) {
