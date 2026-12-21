@@ -13,6 +13,8 @@ export {
   readCollection,
 } from "./collection";
 export { filterItems } from "./filter";
+export { type FlattenOptions, flattenItems } from "./flatten";
+export { type GroupOptions, groupItems } from "./group-by";
 export { type JoinOptions, joinCollisions, joinModes, planJoin } from "./join";
 export { type LimitOptions, limitItems } from "./limit";
 export {

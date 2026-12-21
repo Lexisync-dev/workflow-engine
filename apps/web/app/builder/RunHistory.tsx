@@ -579,7 +579,7 @@ export function RunInspector({
                     ? ` · ${node.appendCounts.collections} active · ${node.appendCounts.items} items`
                     : null}
                   {node.summaryCounts
-                    ? ` · ${node.summaryCounts.input} in · ${node.summaryCounts.output} out`
+                    ? ` · ${node.summaryCounts.input} in · ${node.summaryCounts.output} ${node.kind === "groupBy" ? (node.summaryCounts.output === 1 ? "group" : "groups") : "out"}`
                     : null}
                   {node.itemCounts
                     ? ` · ${node.itemCounts.matched} kept · ${node.itemCounts.excluded} excluded`

@@ -165,3 +165,7 @@ Kind `aggregate` v1 stores two strings. `groupBy` is an optional item field path
 ## Try Join
 
 Follow the [customers and orders walkthrough](../../docs/JOIN.md#try-it). The browser-safe `planJoin(left, right, options)` returns match counts and an `output()` function. History can report pairs and unmatched rows without rebuilding the output collection. Callers must use validated collections. The node definition compiles the field selectors and resolves the two named input values.
+
+## Group By and Flatten
+
+[Group By](src/group-by.ts) forms first-seen groups with their original JSON rows. [Flatten](src/flatten.ts) can expand these arrays or lift nested object fields. See the [four-node walkthrough](../../docs/TRANSFORMATIONS.md).

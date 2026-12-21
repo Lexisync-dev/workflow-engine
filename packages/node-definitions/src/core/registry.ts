@@ -15,13 +15,17 @@ import {
 } from "../integrations/http-request";
 import { outputDefinition } from "../outputs/output";
 import { aggregateDefinition, metricRules } from "../transformations/aggregate";
+import { dateTimeDefinition } from "../transformations/date-time";
 import { filterDefinition, filterRules } from "../transformations/filter";
+import { flattenDefinition } from "../transformations/flatten";
+import { groupByDefinition, groupKeys } from "../transformations/group-by";
 import { limitDefinition } from "../transformations/limit";
 import { mathDefinition } from "../transformations/math";
 import { removeDuplicatesDefinition } from "../transformations/remove-duplicates";
 import { setDefinition } from "../transformations/set";
 import { sortDefinition, sortRules } from "../transformations/sort";
 import { splitOutDefinition } from "../transformations/split-out";
+import { textDefinition } from "../transformations/text";
 import { manualDefinition } from "../triggers/manual";
 import { scheduleDefinition } from "../triggers/schedule";
 import { validateWebhook, webhookDefinition } from "../triggers/webhook";
@@ -39,6 +43,10 @@ export const definitions = {
   sort: sortDefinition,
   limit: limitDefinition,
   removeDuplicates: removeDuplicatesDefinition,
+  groupBy: groupByDefinition,
+  flatten: flattenDefinition,
+  dateTime: dateTimeDefinition,
+  text: textDefinition,
   aggregate: aggregateDefinition,
   loopOverItems: loopDefinition,
   condition: conditionDefinition,
@@ -102,6 +110,7 @@ export function validateNode(
     if (kind === "append") appendDefinition.validate(config);
     if (kind === "filter") filterRules(config.rules);
     if (kind === "sort") sortRules(config.rules);
+    if (kind === "groupBy") groupKeys(config.keys);
     if (kind === "aggregate") metricRules(config.metrics);
     if (kind === "loopOverItems") loopSteps(config.steps);
     outputPorts(kind, config);

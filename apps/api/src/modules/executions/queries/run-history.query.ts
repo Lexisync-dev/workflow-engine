@@ -207,7 +207,12 @@ export async function inspectRun(
       ...(counts && node.kind === "append"
         ? { appendCounts: { collections: inputs.length, items: counts.output } }
         : {}),
-      ...(counts && node.kind === "aggregate" ? { summaryCounts: counts } : {}),
+      ...(counts &&
+      (["aggregate", "groupBy", "flatten"].includes(node.kind) ||
+        (["text", "dateTime"].includes(node.kind) &&
+          node.config.scope === "collection"))
+        ? { summaryCounts: counts }
+        : {}),
       ...(counts && ["filter", "limit", "removeDuplicates"].includes(node.kind)
         ? {
             itemCounts: {

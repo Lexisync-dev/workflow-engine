@@ -1,6 +1,7 @@
 import { evaluateExpression, validateExpression } from "@workflow/expressions";
 import { ItemError, splitOut } from "@workflow/items";
 import { checkJson, object, ValidationError } from "@workflow/node-definitions";
+import { transformInput } from "./collection-preview";
 import { PreviewInput, PreviewSourceSelect } from "./ExpressionPreview";
 import { referenceOptions } from "./expression-editor";
 import { previewContext, previewSource } from "./expression-preview";
@@ -17,12 +18,20 @@ function preview(
   const { value, valueMode } = node.data.config;
   try {
     const context = previewContext(node.id, data.source, data.override);
+    const edge = graph.edges.find((e) => e.target === node.id);
+    const parent = graph.nodes.find((n) => n.id === edge?.source);
+    const mapped =
+      parent?.data.kind === "text" || parent?.data.kind === "dateTime";
+    const source =
+      mapped && !data.snapshot
+        ? { ...context, json: transformInput({ node, graph }, data) }
+        : context;
     let array: Parameters<typeof splitOut>[0];
     if (valueMode === "expression") {
       validateExpression(value, referenceOptions(node.id, graph).ancestors);
-      array = evaluateExpression(value, context);
+      array = evaluateExpression(value, source);
     } else {
-      const input = context.json;
+      const input = source.json;
       array =
         object(input) && Object.hasOwn(input, value) ? input[value] : undefined;
     }

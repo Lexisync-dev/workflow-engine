@@ -139,3 +139,7 @@ The existing Merge handler overwrites matching object keys, including collection
 ## Named inputs and Join · 2026-12-21
 
 [Named inputs](../packages/node-definitions/readme.md#input-ports) give the two sides of a Join stable identities across edits, publication and recovery. Existing edges default to `in`. PostgreSQL already keys edges by both port IDs and the engine already routes target ports. No schema or published graph rewrite is needed. Keep both Join inputs required for publication and treat skipped branches as empty at execution. The [hash join](JOIN.md) counts matches by group size and limits emitted rows to bound duplicate expansion.
+
+## Deterministic field transformations · 2026-12-21
+
+Text and Date & Time explicitly select one object or a collection to avoid mistaking business objects containing `count` and `items` for collection envelopes. UTC and explicit source dates make results reproducible on workers and in browsers. Group By keeps original records in arrays so Flatten can expand them later. Wait requires independent persistence and scheduling work.

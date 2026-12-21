@@ -48,6 +48,7 @@ export {
   filterRules,
   maxFilterRules,
 } from "./transformations/filter";
+export { groupKeys } from "./transformations/group-by";
 export { limitOptions } from "./transformations/limit";
 export {
   duplicateOptions,
@@ -60,4 +61,9 @@ export {
   type SortRule,
   sortRules,
 } from "./transformations/sort";
+export {
+  isTransform,
+  type TransformKind,
+  transform,
+} from "./transformations/transform";
 export { scheduleInput, scheduleTimes } from "./triggers/schedule";
