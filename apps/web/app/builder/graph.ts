@@ -12,6 +12,7 @@ import {
   validateNode,
 } from "@workflow/node-definitions";
 import type { Edge, Node } from "@xyflow/react";
+import { overlapsTile, tileHeight } from "./alignment";
 
 export type Tile = Node<
   { kind: PlaygroundKind; label: string; config: Record<string, string> },
@@ -131,7 +132,9 @@ export function restore(text: string): Draft {
     if (
       !source ||
       !ids.has(edge.target) ||
-      !ports(source.data.kind).includes(edge.sourceHandle ?? "out")
+      !ports(source.data.kind, source.data.config).includes(
+        edge.sourceHandle ?? "out",
+      )
     )
       throw Error("Invalid connection");
   }
@@ -214,11 +217,14 @@ export function duplicateGroup(
     ? at.y - Math.min(...group.nodes.map((n) => n.position.y))
     : 128;
   while (
-    group.nodes.some(({ position }) =>
-      existing.some(
-        (n) =>
-          Math.abs(n.position.x - position.x - dx) < 210 &&
-          Math.abs(n.position.y - position.y - offset) < 110,
+    group.nodes.some((node) =>
+      existing.some((n) =>
+        overlapsTile(
+          n,
+          node.position.x + dx,
+          node.position.y + offset,
+          tileHeight(node),
+        ),
       ),
     )
   )

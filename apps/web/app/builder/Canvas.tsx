@@ -1,5 +1,10 @@
 import { connectionIssue } from "@workflow/contracts";
-import { definitions, isTrigger } from "@workflow/node-definitions";
+import {
+  definitions,
+  isTrigger,
+  outputPorts,
+  portPosition,
+} from "@workflow/node-definitions";
 import { Button, toast } from "@workflow/ui";
 import {
   Background,
@@ -11,6 +16,7 @@ import {
   type ReactFlowProps,
   useNodeConnections,
   useReactFlow,
+  useUpdateNodeInternals,
   useViewport,
   useViewportStore,
 } from "@xyflow/react";
@@ -25,6 +31,7 @@ import {
 } from "react";
 import { AlignmentGuides } from "./AlignmentControls";
 import { AnnotationsLayer, useFitCanvas } from "./AnnotationsLayer";
+import { portHeight } from "./alignment";
 import s from "./builder.module.css";
 import { ExecutionEdge } from "./ExecutionEdge";
 import type { Tile } from "./graph";
@@ -88,6 +95,12 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
   const status = useContext(StatusContext).get(id);
   const { kind, label } = data;
   const definition = definitions[kind];
+  const outputs = outputPorts(kind, data.config);
+  const handles = outputs.map((port) => port.id).join(",");
+  const refresh = useUpdateNodeInternals();
+  useEffect(() => {
+    if (handles) refresh(id);
+  }, [handles, id, refresh]);
   const overview = useViewportStore((state) => state.transform[2] < 0.6);
   return (
     <div
@@ -105,7 +118,12 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
       data-kind={kind}
       data-active={selected}
       data-overview={overview}
-      style={{ "--ink": definition.color } as CSSProperties}
+      style={
+        {
+          "--ink": definition.color,
+          height: portHeight(outputs.length),
+        } as CSSProperties
+      }
     >
       <NodeActions
         id={id}
@@ -129,19 +147,23 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
       {status && <NodeStatusBadge status={status} />}
       <Glyph kind={kind} />
       <NodeCaption data={data} />
-      {definition.ports.map((port) => (
+      {outputs.map(({ id: port, label: portLabel, color }, index) => (
         <Handle
           key={port}
           type="source"
           id={port}
-          aria-label={`${label} ${port}`}
+          aria-label={`${label} ${portLabel}`}
+          title={portLabel}
           position={Position.Right}
-          style={{
-            top: port === "yes" ? "25%" : port === "no" ? "75%" : "50%",
-          }}
+          style={
+            {
+              top: `${portPosition(index, outputs.length) * 100}%`,
+              ...(color ? { "--tone": color } : {}),
+            } as CSSProperties
+          }
         >
-          {kind === "condition" && (
-            <span className={n.portLabel}>{port === "yes" ? "Yes" : "No"}</span>
+          {outputs.length > 1 && (
+            <span className={n.portLabel}>{portLabel}</span>
           )}
         </Handle>
       ))}
@@ -219,6 +241,14 @@ export function Canvas({
   onAction: (id: string, action: NodeAction) => void;
 }) {
   const fitCanvas = useFitCanvas();
+  const portColors = new Map(
+    nodes.map((n) => [
+      n.id,
+      new Map(
+        outputPorts(n.data.kind, n.data.config).map((p) => [p.id, p.color]),
+      ),
+    ]),
+  );
   const selectedCount = nodes.filter((n) => n.selected).length;
   const clickProblem = useRef<string | undefined>(undefined);
   const fitOnResize = useEffectEvent(fitCanvas);
@@ -295,11 +325,8 @@ export function Canvas({
                     : (routeColor ??
                       (muted
                         ? "var(--edge)"
-                        : branch === "yes"
-                          ? "var(--success)"
-                          : branch === "no"
-                            ? "var(--warning)"
-                            : "var(--edge)"));
+                        : (portColors.get(edge.source)?.get(branch ?? "out") ??
+                          "var(--edge)")));
                 return {
                   ...edge,
                   type: "execution",

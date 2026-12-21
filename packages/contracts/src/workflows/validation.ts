@@ -29,7 +29,7 @@ function invalidWire(
   if (from.id === to.id) return "A node cannot connect to itself.";
   if (isTrigger(to.kind)) return "A trigger cannot receive input.";
   if (from.kind === "output") return "An output node cannot send data.";
-  if (!ports(from.kind).includes(port))
+  if (!ports(from.kind, from.config).includes(port))
     return "Choose an available output port.";
   if (
     edges.some(

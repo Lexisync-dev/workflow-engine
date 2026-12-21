@@ -1,0 +1,60 @@
+.rules,
+.rule {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rules {
+  font-size: 13px;
+  gap: 10px;
+}
+.rules small,
+.heading span {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.rule {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.rule[data-match="true"] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 5%, var(--card));
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  min-width: 0;
+}
+.heading input[type="color"] {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  padding: 0;
+  cursor: pointer;
+  margin-right: 4px;
+  appearance: none;
+  background: transparent;
+}
+.heading input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 2px;
+}
+.heading input[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+.heading button {
+  width: 26px;
+  height: 28px;
+  flex: none;
+}
+.heading button svg {
+  width: 14px;
+  height: 14px;
+}

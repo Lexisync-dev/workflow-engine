@@ -1,4 +1,4 @@
-import type { PlaygroundKind } from "@workflow/types";
+import type { OutputPort, PlaygroundKind } from "@workflow/types";
 import type { NodePort } from "./node-port";
 import type { NodeProperty } from "./node-property";
 export interface NodeDefinition {
@@ -8,6 +8,7 @@ export interface NodeDefinition {
   validate(config: Record<string, string>): void;
   version: number;
   ports: NodePort[];
+  resolvePorts?(config: Record<string, string>): OutputPort[];
   name: string;
   color: string;
   defaults: Record<string, string>;

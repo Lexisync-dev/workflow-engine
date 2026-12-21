@@ -21,6 +21,7 @@ import type { Draft, Tile } from "./graph";
 import { HttpSettings } from "./HttpSettings";
 import { Glyph } from "./NodeGlyph";
 import { SchedulePanel, ScheduleSettings } from "./SchedulePanel";
+import { SwitchRules } from "./SwitchRules";
 import { type PaletteDrag, usePaletteDrag } from "./usePaletteDrag";
 import v from "./validation.module.css";
 import { WebhookCredential, WebhookPanel } from "./WebhookPanel";
@@ -33,6 +34,7 @@ const descriptions = {
   set: "Set a value",
   math: "Calculate a value",
   condition: "Split by rule",
+  switch: "Route by ordered rules",
   merge: "Combine branches",
   output: "Return data",
 };
@@ -225,6 +227,17 @@ export function Inspector({
           )}
           {definition.properties.map(({ key, label, options, multiline }) => {
             if (data.kind === "schedule") return null;
+            if (data.kind === "switch" && key === "rules" && node)
+              return (
+                <SwitchRules
+                  key={`rules:${node.id}`}
+                  node={node}
+                  graph={graph}
+                  change={(rules) =>
+                    update({ ...data, config: { ...data.config, rules } })
+                  }
+                />
+              );
             if (
               data.kind === "httpRequest" &&
               (!hasRequestBody(data.config.method) ||

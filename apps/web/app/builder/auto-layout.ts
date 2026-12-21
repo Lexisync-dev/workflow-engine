@@ -1,5 +1,6 @@
 import { DirectedGraph, GraphError } from "@workflow/graph";
-import { tileSize } from "./alignment";
+import { portPosition, ports } from "@workflow/node-definitions";
+import { tileHeight, tileSize } from "./alignment";
 import type { NodeGroup, Tile } from "./graph";
 
 type Slot = {
@@ -25,7 +26,7 @@ function average(values: number[], fallback: number) {
 }
 
 // Order neighboring layers by their connections. Bias siblings by the
-// source handle so a condition's Yes branch appears above its No branch.
+// source handle so branches follow the configured port order.
 function order(columns: Slot[][]) {
   const rows = Math.max(...columns.map((column) => column.length));
   function sweep(layers: Slot[][], forward: boolean) {
@@ -88,6 +89,9 @@ function components(graph: DirectedGraph) {
 
 export function layoutWorkflow({ nodes, edges }: NodeGroup): Tile[] | null {
   if (nodes.length < 2) return nodes;
+  const orderByNode = new Map(
+    nodes.map((n) => [n.id, ports(n.data.kind, n.data.config)]),
+  );
   const wires = edges.map(({ source, target, sourceHandle }) => ({
     source,
     target,
@@ -107,8 +111,7 @@ export function layoutWorkflow({ nodes, edges }: NodeGroup): Tile[] | null {
   }
   const dx =
     Math.max(tileSize.x, ...nodes.map((n) => n.measured?.width ?? 0)) + 76;
-  const dy =
-    Math.max(tileSize.y, ...nodes.map((n) => n.measured?.height ?? 0)) + 56;
+  const dy = Math.max(tileSize.y, ...nodes.map(tileHeight)) + 56;
   const positions = new Map<string, Tile["position"]>();
   let top = 0;
   const isolated: string[] = [];
@@ -133,8 +136,9 @@ export function layoutWorkflow({ nodes, edges }: NodeGroup): Tile[] | null {
       let source = slots.get(wire.source);
       const target = slots.get(wire.target);
       if (!source || !target) continue;
-      let bias =
-        wire.sourcePort === "yes" ? -0.25 : wire.sourcePort === "no" ? 0.25 : 0;
+      const keys = orderByNode.get(wire.source) ?? [];
+      const index = keys.indexOf(wire.sourcePort);
+      let bias = index < 0 ? 0 : portPosition(index, keys.length) - 0.5;
       // Reserve space for wires that bypass one or more layers. These
       // temporary slots never enter the draft or change execution order.
       for (let rank = source.rank + 1; rank < target.rank; rank++) {

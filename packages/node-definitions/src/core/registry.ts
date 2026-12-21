@@ -1,6 +1,11 @@
-import type { PlaygroundKind, PlaygroundNode } from "@workflow/types";
+import type {
+  OutputPort,
+  PlaygroundKind,
+  PlaygroundNode,
+} from "@workflow/types";
 import { conditionDefinition } from "../flow-control/condition";
 import { mergeDefinition } from "../flow-control/merge";
+import { switchDefinition } from "../flow-control/switch";
 import {
   httpRequestDefinition,
   validateHttpDraft,
@@ -11,6 +16,7 @@ import { setDefinition } from "../transformations/set";
 import { manualDefinition } from "../triggers/manual";
 import { scheduleDefinition } from "../triggers/schedule";
 import { validateWebhook, webhookDefinition } from "../triggers/webhook";
+import type { NodeDefinition } from "./node-definition";
 import { checkJson, invalid, object } from "./validation";
 export const definitions = {
   manual: manualDefinition,
@@ -20,11 +26,25 @@ export const definitions = {
   set: setDefinition,
   math: mathDefinition,
   condition: conditionDefinition,
+  switch: switchDefinition,
   merge: mergeDefinition,
   output: outputDefinition,
-} satisfies Record<PlaygroundKind, import("./node-definition").NodeDefinition>;
-export const ports = (kind: PlaygroundKind): readonly string[] =>
-  definitions[kind].ports;
+} satisfies Record<PlaygroundKind, NodeDefinition>;
+export function outputPorts(
+  kind: PlaygroundKind,
+  config: Record<string, string> = definitions[kind].defaults,
+): OutputPort[] {
+  const definition: NodeDefinition = definitions[kind];
+  return (
+    definition.resolvePorts?.(config) ??
+    definition.ports.map((id) => ({ id, label: id }))
+  );
+}
+export const ports = (kind: PlaygroundKind, config?: Record<string, string>) =>
+  outputPorts(kind, config).map((p) => p.id);
+export function portPosition(index: number, count: number) {
+  return (index + 0.5) / count;
+}
 export function validateNode(
   { id, kind, config }: PlaygroundNode,
   draft: boolean,
@@ -55,7 +75,10 @@ export function validateNode(
   checkJson(config);
   if (kind === "webhook" && draft) validateWebhook(config, true);
   if (kind === "httpRequest") validateHttpDraft(config);
-  if (draft) return;
+  if (draft) {
+    outputPorts(kind, config);
+    return;
+  }
   definitions[kind].validate(config);
 }
 

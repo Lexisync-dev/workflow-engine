@@ -2,6 +2,7 @@ import type { NodeExecutor } from "@workflow/engine";
 import type { PlaygroundKind } from "@workflow/types";
 import { execute as condition } from "./flow-control/condition/execute";
 import { execute as merge } from "./flow-control/merge/execute";
+import { execute as routeSwitch } from "./flow-control/switch/execute";
 import { execute as httpRequest } from "./integrations/http-request/execute";
 import { execute as output } from "./outputs/output/execute";
 import { execute as math } from "./transformations/math/execute";
@@ -16,6 +17,7 @@ export const handlers: Record<PlaygroundKind, NodeExecutor> = {
   set,
   math,
   condition,
+  switch: routeSwitch,
   merge,
   output,
 };
@@ -26,6 +28,7 @@ export const previewHandlers = {
   set,
   math,
   condition,
+  switch: routeSwitch,
   merge,
   output,
 };
@@ -36,6 +39,7 @@ export const retryableKinds: ReadonlySet<string> = new Set([
   "set",
   "math",
   "condition",
+  "switch",
   "merge",
   "output",
 ]);
@@ -47,6 +51,7 @@ export const replayableKinds: readonly PlaygroundKind[] = [
   "math",
   "set",
   "condition",
+  "switch",
   "merge",
   "output",
 ];

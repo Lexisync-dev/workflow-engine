@@ -20,6 +20,10 @@ export const conditionDefinition = {
   ],
   version: 1,
   ports: ["yes", "no"],
+  resolvePorts: () => [
+    { id: "yes", label: "Yes", color: "var(--success)" },
+    { id: "no", label: "No", color: "var(--warning)" },
+  ],
   name: "Condition",
   color: "#118269",
   defaults: {

@@ -1,3 +1,4 @@
+import { ports } from "@workflow/node-definitions";
 import type { Tile } from "./graph";
 
 type Axis = "x" | "y";
@@ -7,11 +8,29 @@ export type Arrangement = "horizontal" | "vertical" | "row" | "column";
 
 // React Flow measurements are absent until a tile mounts and after undo.
 export const tileSize = { x: 204, y: 88 };
-function size(node: Tile, axis: Axis) {
+export function portHeight(count: number) {
+  return Math.max(tileSize.y, count * 28);
+}
+export function tileHeight(node: Tile) {
+  if (node.measured?.height !== undefined) return node.measured.height;
+  return node.data
+    ? portHeight(ports(node.data.kind, node.data.config).length)
+    : tileSize.y;
+}
+export function overlapsTile(
+  node: Tile,
+  x: number,
+  y: number,
+  height = tileSize.y,
+) {
   return (
-    (axis === "x" ? node.measured?.width : node.measured?.height) ??
-    tileSize[axis]
+    Math.abs(node.position.x - x) < 210 &&
+    y + height + 22 > node.position.y &&
+    node.position.y + tileHeight(node) + 22 > y
   );
+}
+function size(node: Tile, axis: Axis) {
+  return axis === "x" ? (node.measured?.width ?? tileSize.x) : tileHeight(node);
 }
 
 function bounds(nodes: Tile[], axis: Axis) {

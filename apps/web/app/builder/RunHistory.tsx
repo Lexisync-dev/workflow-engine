@@ -569,6 +569,9 @@ export function RunInspector({
                 {node.label || node.id}
                 <small>
                   {node.kind} · {node.id}
+                  {node.matchedPorts?.length
+                    ? ` · Matched ${node.matchedPorts.map((p) => p.label).join(", ")}`
+                    : null}
                 </small>
               </span>
               <StatusBadge className={s.status} status={status} />
@@ -591,14 +594,17 @@ export function RunInspector({
                       <h4>Input</h4>
                       {node.inputs.length === 0 && <p>No recorded input</p>}
                       {node.inputs.map(({ source, sourcePort, value }) => {
-                        const label = run.nodes.find(
-                          (n) => n.id === source,
-                        )?.label;
+                        const parent = run.nodes.find((n) => n.id === source);
+                        const label = parent?.label;
+                        const branch =
+                          parent?.matchedPorts?.find(
+                            (port) => port.id === sourcePort,
+                          )?.label ?? sourcePort;
                         return (
                           <div key={JSON.stringify([source, sourcePort])}>
                             <p className={s.meta}>
                               {source
-                                ? `${label || source} · ${sourcePort}`
+                                ? `${label || source} · ${branch}`
                                 : "Trigger"}
                             </p>
                             <pre>{JSON.stringify(value, null, 2)}</pre>
@@ -608,6 +614,14 @@ export function RunInspector({
                     </div>
                     <div>
                       <h4>Output</h4>
+                      {node.matchedPorts?.length ? (
+                        <p className={s.meta}>
+                          Matched outputs ·{" "}
+                          {node.matchedPorts
+                            .map((port) => port.label)
+                            .join(", ")}
+                        </p>
+                      ) : null}
                       {node.attempts.map((a) => (
                         <div key={a.attempt}>
                           <p className={s.meta}>

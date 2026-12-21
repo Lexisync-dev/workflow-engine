@@ -71,6 +71,7 @@ Each builder workspace creates its own [Zustand store](../apps/web/app/builder/b
 | set         | `field`, `value`, optional `valueMode`. Shallow add or replace, emits `out`.                                                                                                         |
 | math        | As above plus `operator` (add, subtract, multiply). Updates a numeric field and emits `out`.                                                                                         |
 | condition   | Same keys with equals, gte or lt. Emits either `yes` or `no`.                                                                                                                        |
+| switch      | [Ordered rules](SWITCH.md) select the first match, all matches or fallback. Each selected ID emits the entire input. Run detail includes matched output IDs and labels.              |
 | merge       | Empty config. Combines active object inputs in deterministic order, later keys win. Emits `out`.                                                                                     |
 | output      | Empty config. Terminal, no outgoing editor ports. Returns the input under `out`.                                                                                                     |
 

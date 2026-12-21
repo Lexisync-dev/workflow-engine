@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-21 on top of `9d4ed2a`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-21 on top of `16c0e56`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Switch and dynamic outputs · 2026-12-21
+
+[Switch](SWITCH.md) supports configurable outputs, typed comparisons, live previews, first or all matches and fallback. The [editor tests](../apps/web/tests/switch.test.mjs) cover connection identity, undo and layout. [Integration tests](../tests/integration/switch.test.ts) cover validation, preview, persistence, leased execution and history.
 
 ## Schedule Trigger · 2026-12-21
 
@@ -102,7 +106,7 @@ The builder shows pending, running, succeeded, failed, skipped and cancelled sta
 ## What works today
 
 - **Web.** Root starter page with shared components, a theme switcher, notification preview and production authentication. The builder supports opening saved workflows, revision-checked saves, publishing immutable versions, testing drafts, queuing worker runs, retrying uncertain delivery and viewing the latest result for the loaded version. The history tab pages through worker runs across versions and shows the selected run’s node inputs, outputs, errors and attempt durations. Eligible failures offer a retry from the failed node. History selects the returned run and identifies the parent, restart node and reused outputs. The main toolbar can cancel its tracked worker run even while the canvas is being edited. History can cancel queued and running executions, then refreshes the authoritative status and attempts, including when the worker finishes first. History also starts a full rerun using the selected version’s effective input or a replacement JSON object. The new run links back to its source. The folder menu offers a reusable 17-node [order fulfillment starter](../apps/web/app/builder/order-starter.ts) using all six node types. A dedicated library remains pending.
-- **Lifecycle.** Revision-checked saves, distinct draft and published versions, preview rollback, published worker runs and immediate in-process alternative. Nine built-ins cover schedules, manual input, webhook events, object field updates, numeric transforms, branching, merging, HTTP requests and output. [Node registry](../packages/nodes/src/registry.ts).
+- **Lifecycle.** Revision-checked saves, distinct draft and published versions, preview rollback, published worker runs and immediate in-process alternative. Ten built-ins cover multi-way routing, schedules, manual input, webhook events, object field updates, numeric transforms, branching, merging, HTTP requests and output. [Node registry](../packages/nodes/src/registry.ts).
 - **Execution.** Deterministic input ordering, inactive branches, skip propagation, JSON isolation, per-node attempt records, run status transitions, bounded execution options, duplicate delivery handling, heartbeat and recovery. Graceful worker lifecycle. [Engine guide](../packages/engine/README.md).
 - **Inspection.** API endpoints provide paginated run history, node inputs and outputs, attempt times/errors, retry provenance, reruns, cancellation and delivery retry. The builder Logs tab shares run selection with History and displays scoped API and worker events with a saved timeline fallback. Traces shares the same selection and shows expandable Tempo span timelines. Metrics compares run, queue and execution time and ranks nodes by combined attempt duration. Operators can use Grafana.
 - **Operations.** Local and production access, read-only token support at the API, request validation, sanitized HTTP errors, DB health, local OpenAPI, rootless Podman and Docker Compose, backups, build and test automation. See [verification](PROJECT_CONTEXT.md#verification-matrix).

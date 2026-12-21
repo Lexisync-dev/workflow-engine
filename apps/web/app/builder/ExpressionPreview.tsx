@@ -28,8 +28,8 @@ export function ExpressionPreview({
   value: string;
 }) {
   const state = useBuilderStore((s) => s.preview);
-  const { setPreview, clearPreview } = useBuilderStore((s) => s.actions);
-  const { sample, snapshot, source, override } = data;
+  const { clearPreview } = useBuilderStore((s) => s.actions);
+  const { snapshot, source, override } = data;
   const preview = previewExpression(value, nodeId, ancestors, source, override);
   return (
     <section className={s.panel} aria-label="Expression preview">
@@ -49,25 +49,7 @@ export function ExpressionPreview({
           </Button>
         )}
       </div>
-      <NativeSelect
-        aria-label="Preview source"
-        value={state.source}
-        onChange={(event) =>
-          setPreview({ source: event.target.value as PreviewState["source"] })
-        }
-      >
-        <NativeSelectOption value="sample">Sample input</NativeSelectOption>
-        {state.test && (
-          <NativeSelectOption value="test">
-            {state.test.label}
-          </NativeSelectOption>
-        )}
-        {state.history && (
-          <NativeSelectOption value="history">
-            {state.history.label}
-          </NativeSelectOption>
-        )}
-      </NativeSelect>
+      <PreviewSourceSelect />
       <div role="status" aria-live="polite">
         {preview.error ? (
           <p className={s.error}>{preview.error}</p>
@@ -76,6 +58,53 @@ export function ExpressionPreview({
         )}
         {preview.truncated && <small>Showing the first 4,096 characters</small>}
       </div>
+      <PreviewInput nodeId={nodeId} data={data} />
+      <small>
+        {snapshot
+          ? "Use a field path such as {{ $json.total }}."
+          : "Use Test or choose “Use for previews” in History to read upstream outputs."}
+      </small>
+    </section>
+  );
+}
+
+export function PreviewSourceSelect() {
+  const state = useBuilderStore((s) => s.preview);
+  const setPreview = useBuilderStore((s) => s.actions.setPreview);
+  return (
+    <NativeSelect
+      aria-label="Preview source"
+      value={state.source}
+      onChange={(event) =>
+        setPreview({ source: event.target.value as PreviewState["source"] })
+      }
+    >
+      <NativeSelectOption value="sample">Sample input</NativeSelectOption>
+      {state.test && (
+        <NativeSelectOption value="test">{state.test.label}</NativeSelectOption>
+      )}
+      {state.history && (
+        <NativeSelectOption value="history">
+          {state.history.label}
+        </NativeSelectOption>
+      )}
+    </NativeSelect>
+  );
+}
+
+export function PreviewInput({
+  nodeId,
+  data,
+}: {
+  nodeId: string;
+  data: ReturnType<typeof previewSource>;
+}) {
+  const state = useBuilderStore((s) => s.preview);
+  const setPreview = useBuilderStore((s) => s.actions.setPreview);
+  const { sample, snapshot } = data;
+  return (
+    <>
+      {" "}
       {snapshot && (
         <div className={s.line}>
           <Switch
@@ -122,11 +151,6 @@ export function ExpressionPreview({
           </small>
         </details>
       )}
-      <small>
-        {snapshot
-          ? "Use a field path such as {{ $json.total }}."
-          : "Use Test or choose “Use for previews” in History to read upstream outputs."}
-      </small>
-    </section>
+    </>
   );
 }

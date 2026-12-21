@@ -81,6 +81,21 @@ const marks = {
       />
     </>
   ),
+  switch: (
+    <>
+      <path d="M3 13Q3 4 12 4H33L46 24 33 44H12Q3 44 3 35Z" />
+      <g
+        fill="none"
+        stroke="white"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M11 24h22M16 24q5 0 5-6t5-6h4M16 24q5 0 5 6t5 6h4" />
+        <path d="m28 9 3 3-3 3m3 6 3 3-3 3m-3 6 3 3-3 3" />
+      </g>
+    </>
+  ),
   condition: (
     <>
       <path d="M19 3q5-4 10 0l16 16q4 5 0 10L29 45q-5 4-10 0L3 29q-4-5 0-10Z" />

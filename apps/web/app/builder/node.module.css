@@ -102,12 +102,6 @@
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--tone) 27%, transparent);
   background: var(--tone);
 }
-.tile [data-handleid="yes"] {
-  --tone: var(--success);
-}
-.tile [data-handleid="no"] {
-  --tone: var(--warning);
-}
 .portLabel {
   position: absolute;
   top: 50%;
@@ -117,6 +111,27 @@
   color: var(--tone);
   font-size: 11px;
   font-weight: 650;
+}
+.tile[data-kind="switch"] {
+  padding: 0 88px 0 10px;
+  gap: 6px;
+}
+.tile[data-kind="switch"] .mark {
+  width: 30px;
+  height: 30px;
+}
+.tile[data-kind="switch"] .portLabel {
+  color: var(--foreground);
+  max-width: 71px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tile[data-kind="switch"][data-overview="true"] .portLabel {
+  display: none;
+}
+.tile[data-kind="switch"][data-overview="true"] {
+  padding-right: 15px;
 }
 .tile[data-overview="true"] .mark {
   width: 50px;
