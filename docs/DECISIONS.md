@@ -103,3 +103,7 @@ A standalone Bun process uses the API image and [trigger service](../packages/tr
 ## Use stable output identifiers for editable routes · 2026-12-21
 
 [Switch](SWITCH.md) resolves output descriptors from the node's config. Labels and indices change during normal editing, so edges and attempts use stable IDs. The existing string settings and source port columns support this without a migration. Published Condition graphs retain `yes` and `no`. History reads labels from the executed version. An all-match Switch emits on each matching ID and the existing engine resolves inactive paths. Before rolling back to an older worker, drain runs using the new kind and prevent new submissions of those versions.
+
+## Keep collections explicit on existing ports · 2026-12-21
+
+[Split Out](../packages/items/README.md) emits a single collection with original indexes and a count. An active empty collection differs from a skipped port. This preserves the engine's node-level checkpoints and avoids multiplying external calls or changing existing array-valued fields. Per-item execution needs a separate retry and side-effect design. Before rollback, stop submissions and drain versions containing Split Out.

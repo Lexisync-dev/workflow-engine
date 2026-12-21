@@ -4,6 +4,7 @@ export type PlaygroundKind =
   | "schedule"
   | "set"
   | "math"
+  | "splitOut"
   | "condition"
   | "switch"
   | "merge"

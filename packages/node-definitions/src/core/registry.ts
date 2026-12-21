@@ -13,6 +13,7 @@ import {
 import { outputDefinition } from "../outputs/output";
 import { mathDefinition } from "../transformations/math";
 import { setDefinition } from "../transformations/set";
+import { splitOutDefinition } from "../transformations/split-out";
 import { manualDefinition } from "../triggers/manual";
 import { scheduleDefinition } from "../triggers/schedule";
 import { validateWebhook, webhookDefinition } from "../triggers/webhook";
@@ -25,6 +26,7 @@ export const definitions = {
   httpRequest: httpRequestDefinition,
   set: setDefinition,
   math: mathDefinition,
+  splitOut: splitOutDefinition,
   condition: conditionDefinition,
   switch: switchDefinition,
   merge: mergeDefinition,

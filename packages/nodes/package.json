@@ -12,6 +12,7 @@
     "@workflow/engine": "workspace:*",
     "@workflow/node-definitions": "workspace:*",
     "@workflow/types": "workspace:*",
+    "@workflow/items": "workspace:*",
     "@workflow/expressions": "workspace:*"
   }
 }

@@ -4,7 +4,7 @@ Baseline `e0f3215`. See [component diagrams](architecture/README.md), [execution
 
 ## Ownership and dependency direction
 
-The 21 workspaces comprise 3 apps, 17 shared packages and [integration tests](../tests/integration). All 11 packages from the original restructuring plan exist. Orchestration, logging, observability, expressions, credentials and triggers were added separately.
+The 22 workspaces comprise 3 apps, 18 shared packages and [integration tests](../tests/integration). All 11 packages from the original restructuring plan exist. Orchestration, logging, observability, expressions, credentials, triggers and items were added separately.
 
 | Owner                                                                                           | Boundary and starting point                                                                                                                                                      |
 | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -19,6 +19,7 @@ The 21 workspaces comprise 3 apps, 17 shared packages and [integration tests](..
 | [credentials](../packages/credentials/README.md)                                                | Server-only encrypted storage, workspace metadata, rotation and leased node resolution.                                                                                          |
 | [database](../packages/database/src)                                                            | PostgreSQL options, migrations, entities, repositories, row locks, checkpoints and execution persistence.                                                                        |
 | [queue](../packages/queue/src) and [config](../packages/config/src)                             | Producer, job format and Redis connection. Server environment, access validation, execution mode and limits.                                                                     |
+| [items](../packages/items/README.md)                                                            | Browser-safe collection types, source indexes, size limits and array splitting shared by the inspector and executor.                                                             |
 | [node-definitions](../packages/node-definitions/src) and [nodes](../packages/nodes/src)         | Browser-compatible metadata, defaults, property controls, ports and validation. Server handlers and independent preview, retry and replay allowlists.                            |
 | [expressions](../packages/expressions/README.md)                                                | Browser/server parser, path validation, reference suggestions and deterministic JSON evaluation. Depends only on types.                                                          |
 | [logger](../packages/logger/README.md) and [observability](../packages/observability/README.md) | Structured events, OpenTelemetry export, metrics and tracing. Server only.                                                                                                       |
@@ -69,6 +70,7 @@ Each builder workspace creates its own [Zustand store](../apps/web/app/builder/b
 | webhook     | GET or POST method and a webhook credentialId. The worker emits the saved event object on out.                                                                                       |
 | manual      | `json` object encoded as a string. Emits `out`.                                                                                                                                      |
 | set         | `field`, `value`, optional `valueMode`. Shallow add or replace, emits `out`.                                                                                                         |
+| splitOut    | [Split Out](../packages/items/README.md) resolves an array field or expression and emits one ordered collection on `out`. Empty arrays keep the branch active.                       |
 | math        | As above plus `operator` (add, subtract, multiply). Updates a numeric field and emits `out`.                                                                                         |
 | condition   | Same keys with equals, gte or lt. Emits either `yes` or `no`.                                                                                                                        |
 | switch      | [Ordered rules](SWITCH.md) select the first match, all matches or fallback. Each selected ID emits the entire input. Run detail includes matched output IDs and labels.              |

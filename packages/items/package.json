@@ -1,0 +1,14 @@
+{
+  "name": "@workflow/items",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@workflow/types": "workspace:*"
+  },
+  "scripts": {
+    "test": "bun test tests",
+    "typecheck": "tsc --noEmit"
+  }
+}
