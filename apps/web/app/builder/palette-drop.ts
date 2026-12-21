@@ -1,6 +1,6 @@
 import type { PlaygroundKind } from "@workflow/contracts";
 import { isTrigger, ports } from "@workflow/node-definitions";
-import { snapNodes, tileSize } from "./alignment";
+import { overlapsTile, snapNodes, tileSize } from "./alignment";
 import { type NodeGroup, type Tile, tile } from "./graph";
 
 export type Point = Tile["position"];
@@ -40,13 +40,7 @@ export function planDrop(
 }
 
 export function availablePosition(nodes: Tile[], { x, y }: Point) {
-  while (
-    nodes.some(
-      (n) =>
-        Math.abs(n.position.x - x) < 210 && Math.abs(n.position.y - y) < 110,
-    )
-  )
-    y += 128;
+  while (nodes.some((n) => overlapsTile(n, x, y))) y += 128;
   return { x, y };
 }
 

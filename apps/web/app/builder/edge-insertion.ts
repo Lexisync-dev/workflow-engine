@@ -1,18 +1,21 @@
 import { graphIssues, type PlaygroundKind } from "@workflow/contracts";
-import { definitions, isTrigger, ports } from "@workflow/node-definitions";
+import {
+  definitions,
+  isTrigger,
+  outputPorts,
+  ports,
+} from "@workflow/node-definitions";
+import { overlapsTile } from "./alignment";
 import { type Draft, serialize, tile, wire } from "./graph";
 
 export const insertChoices = Object.values(definitions).flatMap(
   ({ type, name }) =>
     isTrigger(type)
       ? []
-      : ports(type).map((port) => ({
+      : outputPorts(type).map(({ id: port, label }) => ({
           kind: type,
           port,
-          label:
-            port === "out"
-              ? name
-              : `${name} → ${port === "yes" ? "Yes" : "No"}`,
+          label: port === "out" ? name : `${name} → ${label}`,
         })),
 );
 
@@ -42,13 +45,7 @@ export function splitEdge(
   );
   const x = (from.x + to.x + shift) / 2;
   let y = (from.y + to.y) / 2;
-  while (
-    nodes.some(
-      (n) =>
-        Math.abs(n.position.x - x) < 210 && Math.abs(n.position.y - y) < 110,
-    )
-  )
-    y += 128;
+  while (nodes.some((n) => overlapsTile(n, x, y))) y += 128;
   nodes.push(tile(kind, id, x, y));
   // Merge resolves collisions in input order. Replace the edge in place.
   const edges = [...draft.edges];

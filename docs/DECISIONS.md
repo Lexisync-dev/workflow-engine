@@ -99,3 +99,7 @@ The workflow lock serializes activation, version edits and deliveries. A unique 
 ## Separate schedule admission from execution · 2026-12-21
 
 A standalone Bun process uses the API image and [trigger service](../packages/triggers/src/schedules.ts). PostgreSQL owns activation and occurrence identity so restarts preserve deadlines. A single transaction records the run and next time. Pending dispatch is retried by run ID. One overdue occurrence is admitted per schedule after downtime to bound repeated external actions. Manual and webhook workflows retain their existing execution paths. See [rollback](database/README.md).
+
+## Use stable output identifiers for editable routes · 2026-12-21
+
+[Switch](SWITCH.md) resolves output descriptors from the node's config. Labels and indices change during normal editing, so edges and attempts use stable IDs. The existing string settings and source port columns support this without a migration. Published Condition graphs retain `yes` and `no`. History reads labels from the executed version. An all-match Switch emits on each matching ID and the existing engine resolves inactive paths. Before rolling back to an older worker, drain runs using the new kind and prevent new submissions of those versions.

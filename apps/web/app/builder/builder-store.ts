@@ -4,6 +4,7 @@ import {
   type PlaygroundKind,
   pruneGroups,
 } from "@workflow/contracts";
+import { ports } from "@workflow/node-definitions";
 import type { OnEdgesChange, OnNodesChange } from "@xyflow/react";
 import { createStore } from "zustand/vanilla";
 import {
@@ -363,11 +364,25 @@ export function createBuilderStore(
                   (k) => data.config[k] !== node.data.config[k],
                 );
           if (field === undefined) return;
+          const before = ports(node.data.kind, node.data.config);
+          const after = ports(data.kind, data.config);
+          const changedPorts =
+            before.length !== after.length ||
+            before.some((id, i) => id !== after[i]);
           edit(
             {
               nodes: nodes.map((n) => (n.id === selected ? { ...n, data } : n)),
+              ...(changedPorts
+                ? {
+                    edges: get().edges.filter(
+                      (edge) =>
+                        edge.source !== selected ||
+                        after.includes(edge.sourceHandle ?? "out"),
+                    ),
+                  }
+                : {}),
             },
-            `field:${selected}:${field}`,
+            changedPorts ? undefined : `field:${selected}:${field}`,
           );
         },
         removeSelected: () => {

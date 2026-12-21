@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-21.** Schedule Trigger implemented on `workflow-schedule-trigger` from `main` at `9d4ed2a`. The existing Podman application stack remains on the webhook build. The scheduler ran against temporary services only.
+**Snapshot taken 2026-12-21.** Switch implemented on `workflow-switch-node` from `main` at `16c0e56`. The user's Podman stack remains on the Schedule Trigger release.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+[Switch](SWITCH.md) adds editable output ports through the [shared registry](../packages/node-definitions/src/core/registry.ts). Review the [rules UI](../apps/web/app/builder/SwitchRules.tsx), [executor](../packages/nodes/src/flow-control/switch/execute.ts) and [integration test](../tests/integration/switch.test.ts). There is no new migration or service.
 
 The [Schedule Trigger guide](SCHEDULE_TRIGGER.md) covers presets, custom cron, time zones, previews and activation. The [standalone scheduler](../apps/api/src/scheduler.ts) uses the API image and the [schedule service](../packages/triggers/src/schedules.ts). The [migration](../packages/database/src/migrations/1797530000000-schedules.ts) adds schedules and occurrence records. The [inspector](../apps/web/app/builder/SchedulePanel.tsx) separates draft previews from the live version. Each overdue schedule admits one occurrence and advances to the next future match. Previously admitted runs can overlap.
 
@@ -68,13 +70,13 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-All 33 Turbo test tasks passed without cache using isolated PostgreSQL and Redis. Coverage included 139 web tests, 42 integration tests, schedule admission races, publication, overdue runs, unconfirmed dispatch, reruns, rollback and daylight saving transitions. All 21 typechecks (17 cached) and 22 build tasks (11 cached) passed. Biome passed for changed files. Repository lint flags the pre-existing import order in the ignored local webhook sender. Podman Compose configuration and workspace boundaries passed. Local OpenAPI exposed 22 paths and 28 operations.
+All 33 Turbo test tasks passed without cache using disposable PostgreSQL and Redis, including 142 web, 10 node and 43 integration tests. All 21 typechecks and 22 build tasks passed (19 build tasks cached). Workspace boundaries and changed-file Biome checks passed. Repository lint flags pre-existing import order in the ignored local webhook sender.
 
-A temporary API, compiled scheduler and separate worker completed a real timed run through BullMQ. A separate Chrome test used temporary PostgreSQL 17 and in-process execution. The builder previewed five weekdays at 09:00 in Asia/Karachi, then saved, published and activated a one-minute Schedule Trigger → Output workflow. Activation survived reload. History showed a successful run with scheduled input. Deactivation succeeded. The existing Podman stack was left untouched. The latest session could not launch Podman because user namespace setup failed and the user socket was unavailable.
+Headless Chrome against temporary production builds in local queue mode verified rule editing, port order, removal and undo, publication, successful worker execution, two named matches in History and reloading the saved graph. Temporary services were stopped. No application stack rebuild was requested.
 
 ## First next action
 
-When requested, rebuild the stack, confirm the scheduler service is running and follow [the one-minute workflow](SCHEDULE_TRIGGER.md#try-a-one-minute-workflow). Deactivate it after the check. Review overlap policy and monitoring before relying on strict timing guarantees.
+When requested, rebuild the Podman stack and exercise [the Switch example](SWITCH.md#try-it-in-the-builder). Future collection processing needs explicit item and empty-output semantics.
 
 ## Refresh this file at the next stopping point
 

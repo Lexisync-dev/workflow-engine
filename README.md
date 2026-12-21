@@ -53,7 +53,7 @@ To exercise a different path, replace the trigger input or rerun with this JSON.
 
 The [history inspector](apps/api/src/modules/executions/queries/run-history.query.ts) reconstructs inputs from the stored run input, immutable trigger settings and successful upstream outputs for the recorded version. Each incoming value shows its source node and port. Only active branches contribute to merges. Viewing history never re-executes handlers.
 
-**Set field** adds or replaces a top-level property. **Condition** routes an object through one of two ports. **Merge** combines objects from active branches, with later inputs overwriting earlier fields. Choose one trigger (Manual, Webhook or Schedule). All nodes must be reachable from it.
+**Set field** adds or replaces a top-level property. **Condition** routes an object through one of two ports. [Switch](docs/SWITCH.md) sends an object to the first or all matching named outputs, with a fallback. **Merge** combines objects from active branches, with later inputs overwriting earlier fields. Choose one trigger (Manual, Webhook or Schedule). All nodes must be reachable from it.
 
 The [preview endpoint](apps/api/src/modules/executions/playground.controller.ts) accepts up to 40 nodes and 80 edges at `POST /playground/execute`. It validates the graph and runs only the built-in local handlers. Preview records are rolled back in PostgreSQL after execution.
 
@@ -96,7 +96,7 @@ const run = await queue.enqueue(versionId, { order: 123 });
 // For an existing, committed queued run, use await queue.dispatch(runId).
 ```
 
-The [worker](apps/worker/src/main.ts) supports Manual Trigger, Webhook Trigger, Schedule Trigger, Set field, Math, Condition, Merge, HTTP Request and Output. A manual trigger without configured JSON emits the stored run input. Unsupported kinds, including prompt nodes without a provider, fail plan validation. Register additional trusted handlers in the [handler registry](packages/nodes/src/registry.ts) before dispatching such graphs. Saving, publication and the rollback-only preview work independently of Redis. The scheduler retries unconfirmed delivery for scheduled occurrences.
+The [worker](apps/worker/src/main.ts) supports Manual Trigger, Webhook Trigger, Schedule Trigger, Set field, Math, Condition, Switch, Merge, HTTP Request and Output. A manual trigger without configured JSON emits the stored run input. Unsupported kinds, including prompt nodes without a provider, fail plan validation. Register additional trusted handlers in the [handler registry](packages/nodes/src/registry.ts) before dispatching such graphs. Saving, publication and the rollback-only preview work independently of Redis. The scheduler retries unconfirmed delivery for scheduled occurrences.
 
 - Set `WORKER_CONCURRENCY` to 1–1024 simultaneous runs per process (default 4). Each run retains sequential execution by default. Host processes use `REDIS_HOST` and `REDIS_PORT` (defaults 127.0.0.1 and 6379), with optional `REDIS_PASSWORD` for an external server. Use a dedicated Redis instance per environment.
 - PostgreSQL commits the run before BullMQ receives its UUID as both job ID and sole payload field. A publish failure raises `DispatchError` with the committed run ID. The producer discards the failed connection so the next dispatch can reconnect. Retry dispatch with that ID. A crash between writes can also leave a queued row without a job.

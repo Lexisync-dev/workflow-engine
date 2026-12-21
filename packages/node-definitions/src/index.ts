@@ -12,6 +12,13 @@ export {
   validCredentialId,
 } from "./core/validation";
 export {
+  comparisons,
+  matchSwitch,
+  maxSwitchRules,
+  type SwitchRule,
+  switchRules,
+} from "./flow-control/switch";
+export {
   hasRequestBody,
   httpMethods,
   validHttpUrl,

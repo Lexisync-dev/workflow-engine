@@ -5,9 +5,16 @@ export type PlaygroundKind =
   | "set"
   | "math"
   | "condition"
+  | "switch"
   | "merge"
   | "output"
   | "httpRequest";
+
+export interface OutputPort {
+  id: string;
+  label: string;
+  color?: string;
+}
 
 export interface PlaygroundNode {
   id: string;
