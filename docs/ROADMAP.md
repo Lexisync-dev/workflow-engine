@@ -15,11 +15,11 @@ Quoted delimiters, reference insertion, live previews, field autocomplete and ma
 1. **External delivery.** Add provider-specific idempotency support before permitting external retries. Review operator controls and outbound network restrictions before expanding dynamic request settings. Extract a shared client when another handler needs it.
 2. **Versioning.** Before changing existing node behavior incompatibly, persist a node implementation version and resolve old handlers. Add migration and replay fixtures. Provide a migration path for existing published graphs.
 
-## 3. Schedule workflows and extend webhooks
+## 3. Extend trigger operations
 
 [Webhook activation and delivery](../packages/triggers/README.md) are implemented. Next steps include provider-specific signature verification, ingress rate controls and a retention policy for deduplication records. Keep raw payloads and secrets out of operational telemetry.
 
-Design scheduled execution with time zones, daylight saving transitions, missed-run policy, stable occurrence identity, activation and duplicate prevention. Test restart and version selection. Preserve existing manual workflows and webhook endpoints.
+[Scheduling](SCHEDULE_TRIGGER.md) is implemented. Consider configurable overlap and missed-run policies, scheduler health monitoring and occurrence retention.
 
 ## 4. Identity, access and operations
 
@@ -29,6 +29,6 @@ Design scheduled execution with time zones, daylight saving transitions, missed-
 
 ## 5. Longer-term extensions
 
-Consider a node SDK, binary storage, reusable testing utilities and AI provider abstractions when concrete integrations need them. Reuse the current eight-node registry and shared contracts. AI agents remain optional nodes. Defer new scale-oriented caching, distributed search and infrastructure changes unless explicitly reprioritized.
+Consider a node SDK, binary storage, reusable testing utilities and AI provider abstractions when concrete integrations need them. Reuse the current nine-node registry and shared contracts. AI agents remain optional nodes. Defer new scale-oriented caching, distributed search and infrastructure changes unless explicitly reprioritized.
 
 For each phase, document the decision and compatibility impact, keep the implementation reviewable, verify it using [the matrix](PROJECT_CONTEXT.md#verification-matrix) and refresh the handoff with the exact point reached. Do not mark a proposal complete solely because a package directory exists.

@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "test": "bun test tests",
+    "scheduler": "bun src/scheduler.ts",
     "dev": "bun --watch src/main.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "bun dist/main.js",

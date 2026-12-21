@@ -4,6 +4,15 @@ import s from "./node.module.css";
 
 // A different silhouette for each operation, including at overview scale.
 const marks = {
+  schedule: (
+    <>
+      <path d="M24 1 41 8 47 25 39 41 22 47 6 39 1 22 9 7Z" />
+      <g fill="none" stroke="white" strokeWidth="3" strokeLinecap="round">
+        <circle cx="24" cy="24" r="14" />
+        <path d="M24 15v10l7 4" />
+      </g>
+    </>
+  ),
   webhook: (
     <>
       <circle cx="24" cy="24" r="22" />

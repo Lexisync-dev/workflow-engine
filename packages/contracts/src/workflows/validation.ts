@@ -137,7 +137,7 @@ export function graphIssues(
   const triggers = graph.nodes.filter((n) => isTrigger(n.kind));
   if (triggers.length !== 1)
     issues.push({
-      message: "Add exactly one manual or webhook trigger.",
+      message: "Add exactly one manual, webhook or schedule trigger.",
       blocksSave: false,
     });
   for (const node of nodes.values()) {

@@ -94,3 +94,7 @@ See the [normalization tests](tests/event.test.mjs) and [API and persistence tes
 Only the API needs `WORKFLOW_WEBHOOK_BASE_URL`. In production, set an HTTPS base such as `https://hooks.example.com/api` including any reverse proxy path prefix. Omit credentials, query strings and fragments. Route that prefix to the API so `/api/webhooks/live/:triggerId` reaches `/webhooks/live/:triggerId`. Without this setting production returns relative paths. Local mode defaults to the loopback API port. Override it when the exposed port differs. The ingress handler never derives URLs from caller-supplied host headers.
 
 Use TLS, apply ingress rate limits and disable request body and secret header logging at the proxy. Expose only the intended routes. Local platform management is open by design. Never expose the local API publicly. This first implementation uses shared-secret header verification. Provider-specific signatures, scheduled triggers, automatic reconciliation of queued events and event retention policy are future work. See [OWASP REST security guidance](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html).
+
+## Schedule Trigger
+
+The [schedule guide](../../docs/SCHEDULE_TRIGGER.md) covers the separate Bun process, time zones, input shape, activation and missed occurrences. [Schedules](src/schedules.ts) coordinates persistence and accepts a dispatch callback. The [entry point](../../apps/api/src/scheduler.ts) owns polling, shutdown and queue connections.

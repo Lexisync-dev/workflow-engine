@@ -7,6 +7,7 @@ import {
   WorkflowVersionEntity,
   writeGraph,
 } from "@workflow/database";
+import { scheduleInput } from "@workflow/node-definitions";
 import { previewHandlers } from "@workflow/nodes";
 import { DataSource } from "typeorm";
 
@@ -62,7 +63,11 @@ export class WorkflowPreviewService {
       });
       const runs = manager.getRepository(WorkflowRunEntity);
       const engine = new ExecutionEngineService(runs);
-      const { id } = await engine.enqueue(versionId);
+      const timer = body.nodes.find((node) => node.kind === "schedule");
+      const { id } = await engine.enqueue(
+        versionId,
+        timer ? scheduleInput(timer.config, now, "preview") : null,
+      );
       const run = await engine.execute(id, previewHandlers);
       return await mapExecutionResult(manager, run);
     } finally {

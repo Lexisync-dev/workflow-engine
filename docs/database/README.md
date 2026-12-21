@@ -1,10 +1,12 @@
 # PostgreSQL design for Workflow Engine
 
-The ten TypeORM migrations create fourteen application tables. Thirteen have entity mappings. The retry service queries `reused_node_outputs` directly. The [connection options](../../packages/database/src/options.ts) register the [workspace entities](../../packages/database/src/entities/workspace.entity.ts), [workflow graph](../../packages/database/src/entities/workflow.entity.ts) and [execution history](../../packages/database/src/entities/workflow-run.entity.ts). The [graph migration](../../packages/database/src/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
+The eleven TypeORM migrations create sixteen application tables. Fifteen have entity mappings. The retry service queries `reused_node_outputs` directly. The [connection options](../../packages/database/src/options.ts) register the [workspace entities](../../packages/database/src/entities/workspace.entity.ts), [workflow graph](../../packages/database/src/entities/workflow.entity.ts) and [execution history](../../packages/database/src/entities/workflow-run.entity.ts). The [graph migration](../../packages/database/src/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
 
 [Canvas annotations](../../packages/database/src/migrations/1797500000000-canvas-annotations.ts) adds `workflow_versions.annotations` as a JSONB array with an empty default and up to 40 items. The `guard_annotations` trigger rejects changes after publication, including during author removal. Rolling this migration back discards notes and groups.
 
 The [webhook migration](../../packages/database/src/migrations/1797520000000-webhooks.ts) adds an inbound credential kind and two trigger tables. A rollback drops captured samples, activation state and deduplication history. It fails if webhook credentials still exist, including revoked metadata. Run history retains the original event as input.
+
+The [schedule migration](../../packages/database/src/migrations/1797530000000-schedules.ts) adds due and pending dispatch indexes. Stop the scheduler before rollback. Rollback removes schedules and occurrence records while preserving runs.
 
 ## Relationships
 
@@ -12,8 +14,15 @@ The [webhook migration](../../packages/database/src/migrations/1797520000000-web
 erDiagram
     users ||--o{ workspace_members : joins
     workspaces ||--o{ workspace_members : grants
-    workflows ||--o| workflow_triggers : configures
-    workflow_versions o|--o| workflow_triggers : activates
+    workflows ||--o| workflow_schedules : schedules
+    workflow_schedules ||--o{ workflow_schedule_occurrences : admits
+    workflow_runs ||--o| workflow_schedule_occurrences : executes
+    workflows ||--o| workflow_schedules | Activation | Active version and next time are both set or both null. |
+| workflow_schedule_occurrences | Dispatch | Unique workflow and scheduled instant, unique run ID and nullable dispatch time. |
+| workflow_triggers : configures
+    workflow_versions o|--o| workflow_schedules | Activation | Active version and next time are both set or both null. |
+| workflow_schedule_occurrences | Dispatch | Unique workflow and scheduled instant, unique run ID and nullable dispatch time. |
+| workflow_triggers : activates
     workflow_triggers ||--o{ workflow_trigger_events : accepts
     workflow_runs ||--o| workflow_trigger_events : processes
     workspaces ||--o{ credentials : owns
@@ -30,22 +39,24 @@ erDiagram
     node_attempts ||--o{ reused_node_outputs : supplies
 ```
 
-| Table                    | Purpose                                                 | Key decision                                                                                                                                                         |
-| ------------------------ | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| users                    | Identity from an external sign-in provider              | Issuer and subject together identify a user.                                                                                                                         |
-| workspaces               | Personal or shared library                              | Personal libraries have one member.                                                                                                                                  |
-| workspace_members        | Membership and role                                     | One role per user per workspace.                                                                                                                                     |
-| workflow_triggers        | Stable webhook address and listener state               | Activation references a published version owned by that workflow. Test capture expires independently.                                                                |
-| workflow_trigger_events  | Delivery deduplication                                  | Each (trigger ID, event ID) identifies a unique workflow run across activations.                                                                                     |
-| credentials              | Workspace API keys, bearer tokens and webhook secrets   | Revocation clears the key ID and ciphertext. The [migration](../../packages/database/src/migrations/1797510000000-credentials.ts) drops all credentials on rollback. |
-| workflows                | Stable identity, title, description and archive time    | Keep existing text IDs and API timestamps.                                                                                                                           |
-| workflow_versions        | Draft or published definition                           | Unique version number per workflow and at most one draft.                                                                                                            |
-| workflow_nodes           | Node configuration and canvas position                  | A node key is local to a version. Store type-specific settings in JSONB.                                                                                             |
-| workflow_edges           | Connections between named ports                         | Both endpoints must belong to the same version.                                                                                                                      |
-| workflow_runs            | One invocation, its input, result and timing            | Only published versions can run.                                                                                                                                     |
-| workflow_run_transitions | Status changes for a run                                | Read in sequence order. Deleting a run deletes its history.                                                                                                          |
-| node_attempts            | One attempt at a node, including model usage and errors | Retries increment the attempt number. The node must belong to the run's version.                                                                                     |
-| reused_node_outputs      | Retry provenance                                        | Each reused output references a specific source attempt.                                                                                                             |
+| Table                         | Purpose                                                 | Key decision                                                                                                                                                         |
+| ----------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| users                         | Identity from an external sign-in provider              | Issuer and subject together identify a user.                                                                                                                         |
+| workspaces                    | Personal or shared library                              | Personal libraries have one member.                                                                                                                                  |
+| workspace_members             | Membership and role                                     | One role per user per workspace.                                                                                                                                     |
+| workflow_schedules            | Activation                                              | Active version and next time are both set or both null.                                                                                                              |
+| workflow_schedule_occurrences | Dispatch                                                | Unique workflow and scheduled instant, unique run ID and nullable dispatch time.                                                                                     |
+| workflow_triggers             | Stable webhook address and listener state               | Activation references a published version owned by that workflow. Test capture expires independently.                                                                |
+| workflow_trigger_events       | Delivery deduplication                                  | Each (trigger ID, event ID) identifies a unique workflow run across activations.                                                                                     |
+| credentials                   | Workspace API keys, bearer tokens and webhook secrets   | Revocation clears the key ID and ciphertext. The [migration](../../packages/database/src/migrations/1797510000000-credentials.ts) drops all credentials on rollback. |
+| workflows                     | Stable identity, title, description and archive time    | Keep existing text IDs and API timestamps.                                                                                                                           |
+| workflow_versions             | Draft or published definition                           | Unique version number per workflow and at most one draft.                                                                                                            |
+| workflow_nodes                | Node configuration and canvas position                  | A node key is local to a version. Store type-specific settings in JSONB.                                                                                             |
+| workflow_edges                | Connections between named ports                         | Both endpoints must belong to the same version.                                                                                                                      |
+| workflow_runs                 | One invocation, its input, result and timing            | Only published versions can run.                                                                                                                                     |
+| workflow_run_transitions      | Status changes for a run                                | Read in sequence order. Deleting a run deletes its history.                                                                                                          |
+| node_attempts                 | One attempt at a node, including model usage and errors | Retries increment the attempt number. The node must belong to the run's version.                                                                                     |
+| reused_node_outputs           | Retry provenance                                        | Each reused output references a specific source attempt.                                                                                                             |
 
 ## Run history
 

@@ -9,6 +9,7 @@ import {
   latestVersion,
   WorkflowNodeEntity,
   WorkflowRunEntity,
+  WorkflowScheduleEntity,
   WorkflowTriggerEntity,
   WorkflowTriggerEventEntity,
   WorkflowVersionEntity,
@@ -19,6 +20,7 @@ import {
   type EntityManager,
   IsNull,
   LessThanOrEqual,
+  Not,
 } from "typeorm";
 import { type Delivery, eventInput, WebhookError } from "./event";
 
@@ -138,6 +140,13 @@ export class Webhooks {
         if (request.action === "activate") {
           if (!version.publishedAt)
             throw new WebhookError(409, "Publish before activating.");
+          if (
+            await manager.existsBy(WorkflowScheduleEntity, {
+              workflowId,
+              activeVersionId: Not(IsNull()),
+            })
+          )
+            throw new WebhookError(409, "Deactivate the schedule first.");
           row.activeVersionId = version.id;
         } else {
           Object.assign(row, {

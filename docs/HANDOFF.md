@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-21.** Webhook Trigger merged on `main` at `cca0475`. Only documentation changes are pending. The local Podman stack was rebuilt for this revision and the orders demo was configured separately.
+**Snapshot taken 2026-12-21.** Schedule Trigger implemented on `workflow-schedule-trigger` from `main` at `9d4ed2a`. The existing Podman application stack remains on the webhook build. The scheduler ran against temporary services only.
 
 ## Resume in five minutes
 
@@ -17,6 +17,8 @@ git log --oneline e0f3215..HEAD
 ```
 
 ## Exact stopping point
+
+The [Schedule Trigger guide](SCHEDULE_TRIGGER.md) covers presets, custom cron, time zones, previews and activation. The [standalone scheduler](../apps/api/src/scheduler.ts) uses the API image and the [schedule service](../packages/triggers/src/schedules.ts). The [migration](../packages/database/src/migrations/1797530000000-schedules.ts) adds schedules and occurrence records. The [inspector](../apps/web/app/builder/SchedulePanel.tsx) separates draft previews from the live version. Each overdue schedule admits one occurrence and advances to the next future match. Previously admitted runs can overlap.
 
 The [webhook guide](WEBHOOK_TRIGGER.md) covers setup, sample capture, live delivery and troubleshooting. The [package reference](../packages/triggers/README.md) describes the API, transaction boundaries and deployment. The [service](../packages/triggers/src/webhooks.ts), [API](../apps/api/src/modules/webhooks/webhooks.controller.ts), [migration](../packages/database/src/migrations/1797520000000-webhooks.ts), dedicated credential kind, [inspector](../apps/web/app/builder/WebhookPanel.tsx) and worker handler are implemented. A saved draft supports one-shot test capture. Only explicit activation connects a published version to the live endpoint.
 
@@ -66,17 +68,13 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-For the documentation pass, the exact Bun sender in the guide passed GET and POST capture, live delivery and duplicate checks against a temporary API, separate worker and disposable PostgreSQL and Redis. Both workflows succeeded. The POST sample matched the documented JSON. The existing stack was left untouched. The trigger and web inspector tests passed. Repository lint flagged import ordering in the ignored local demo sender.
+All 33 Turbo test tasks passed without cache using isolated PostgreSQL and Redis. Coverage included 139 web tests, 42 integration tests, schedule admission races, publication, overdue runs, unconfirmed dispatch, reruns, rollback and daylight saving transitions. All 21 typechecks (17 cached) and 22 build tasks (11 cached) passed. Biome passed for changed files. Repository lint flags the pre-existing import order in the ignored local webhook sender. Podman Compose configuration and workspace boundaries passed. Local OpenAPI exposed 22 paths and 28 operations.
 
-Earlier local Podman verification covered sample capture and a live order sent twice with the same event ID. Both deliveries returned the same run ID. The downstream service returned 201 and a total of 75.
-
-During implementation, all 33 Turbo test tasks passed with isolated PostgreSQL and Redis, including 138 web, 7 API and 41 integration tests. All 21 typechecks (6 cached) and 22 build tasks (19 cached) passed. Frozen install, Compose validation, migration verification, lint and boundaries passed. OpenAPI listed 21 paths and 26 operations. Biome now excludes private local environment Compose overrides from formatting.
-
-A temporary API accepted a sample with no downstream call. After an API restart two identical live events produced a single run and a single authenticated downstream HTTP call through a separate BullMQ worker. The inspected history contained neither synthetic credential. Headless Chrome showed the webhook tile, active version, production URL and listener controls. Interactive clicks, third-party webhook senders and public ingress were not exercised.
+A temporary API, compiled scheduler and separate worker completed a real timed run through BullMQ. A separate Chrome test used temporary PostgreSQL 17 and in-process execution. The builder previewed five weekdays at 09:00 in Asia/Karachi, then saved, published and activated a one-minute Schedule Trigger → Output workflow. Activation survived reload. History showed a successful run with scheduled input. Deactivation succeeded. The existing Podman stack was left untouched. The latest session could not launch Podman because user namespace setup failed and the user socket was unavailable.
 
 ## First next action
 
-To reproduce the local check, follow [Run the local demo](WEBHOOK_TRIGGER.md#run-the-local-demo). On a fresh checkout, [create a minimal workflow](WEBHOOK_TRIGGER.md#set-up-a-workflow) because the demo sender is private and untracked. Before exposing public ingress, address provider authentication, rate limits and retention. The [roadmap](ROADMAP.md) identifies scheduled execution as the next trigger milestone.
+When requested, rebuild the stack, confirm the scheduler service is running and follow [the one-minute workflow](SCHEDULE_TRIGGER.md#try-a-one-minute-workflow). Deactivate it after the check. Review overlap policy and monitoring before relying on strict timing guarantees.
 
 ## Refresh this file at the next stopping point
 

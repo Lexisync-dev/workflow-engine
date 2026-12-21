@@ -9,10 +9,12 @@ import { outputDefinition } from "../outputs/output";
 import { mathDefinition } from "../transformations/math";
 import { setDefinition } from "../transformations/set";
 import { manualDefinition } from "../triggers/manual";
+import { scheduleDefinition } from "../triggers/schedule";
 import { validateWebhook, webhookDefinition } from "../triggers/webhook";
 import { checkJson, invalid, object } from "./validation";
 export const definitions = {
   manual: manualDefinition,
+  schedule: scheduleDefinition,
   webhook: webhookDefinition,
   httpRequest: httpRequestDefinition,
   set: setDefinition,
@@ -58,5 +60,5 @@ export function validateNode(
 }
 
 export function isTrigger(kind: string) {
-  return kind === "manual" || kind === "webhook";
+  return kind === "manual" || kind === "webhook" || kind === "schedule";
 }

@@ -17,7 +17,7 @@ The API accepts JSON request bodies up to 256 KiB. Unknown DTO fields are reject
 Create and save accept optional [canvas annotations](../../packages/contracts/src/workflows/annotations.ts). Opening a workflow returns the array. Omitting it on save preserves annotations and prunes references to removed nodes. Send `[]` to clear them. A version can hold up to 40 notes and groups combined. Notes hold up to 2,000 characters of plain text. Groups have titles up to 80 characters and reference at least two existing nodes. Each node belongs to at most one group. Keep annotations out of preview and execution requests.
 
 - List, create, open and save with `/playground/workflows` and `/playground/workflows/:id`. Supply the latest revision when saving or publishing.
-- Publish with `POST /playground/workflows/:id/publish`. Start a manual workflow run with `POST /playground/versions/:id/runs`.
+- Publish with `POST /playground/workflows/:id/publish`. Start a manual or one-off schedule run with `POST /playground/versions/:id/runs`.
 - Inspect history with `GET /playground/workflows/:id/runs`. Append `/:runId` for node details and `/cancel`, `/retry` or `/rerun` for POST commands.
 - Preview a graph with `POST /playground/execute`. Preview writes roll back.
 - Fetch node definitions from `GET /api/v1/nodes`.
@@ -53,3 +53,11 @@ See [key setup and rotation](../../packages/credentials/README.md). Local access
 See [setup and example requests](../../docs/WEBHOOK_TRIGGER.md) and the [delivery contract](../../packages/triggers/README.md#api-and-delivery-semantics). Manage a saved workflow with GET and POST on `/playground/workflows/:id/webhook`. The [action contract](../../packages/contracts/src/webhooks.ts) requires the latest revision and observed active version. Use listen or stop for a test sample and activate or deactivate for production delivery. Publish before activating.
 
 Only the two webhook ingress methods use `X-Webhook-Secret` instead of the platform bearer token. GET and POST on `/webhooks/:scope/:id` accept the configured method with `scope` equal to test or live. Live delivery also requires `X-Event-Id`. The API returns 202 and never waits for the worker output. In production set `WORKFLOW_WEBHOOK_BASE_URL` to the externally reachable HTTPS API base. Webhook workflows reject direct version runs and temporary execution previews. Explicit reruns remain available.
+
+## Schedule Trigger
+
+[Setup and timing](../../docs/SCHEDULE_TRIGGER.md) · [Contract](../../packages/contracts/src/schedules.ts)
+
+Use `GET /playground/workflows/:id/schedule` for status and POST on the same path for changes. Both return 200 with nullable `activeVersionId`, `activeVersionNo`, `nextAt`, `lastScheduledAt`, `lastStartedAt` and `lastRunId`. Production requires read access for GET and write access for POST.
+
+Send `{"action":"activate","revision":2,"activeVersionId":null}` for a first activation on saved revision 2. Use `deactivate` to stop. Always supply the current revision and observed active ID or null. Stale state, an unpublished latest version or a conflicting live webhook returns 409. Direct version runs use manual mode and leave the next occurrence unchanged.

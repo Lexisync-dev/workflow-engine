@@ -4,11 +4,11 @@ import {
   type ExceptionFilter,
   HttpException,
 } from "@nestjs/common";
-import { WebhookError } from "@workflow/triggers";
+import { TriggerError } from "@workflow/triggers";
 @Catch()
 export class HttpErrorFilter implements ExceptionFilter {
   catch(error: unknown, host: ArgumentsHost) {
-    if (error instanceof WebhookError)
+    if (error instanceof TriggerError)
       error = new HttpException(error.message, error.status);
     if (
       error instanceof Error &&

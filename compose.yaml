@@ -81,6 +81,24 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
+  scheduler:
+    image: localhost/workflow-engine-api:latest
+    command: ["bun", "dist/scheduler.js"]
+    environment:
+      <<: *database
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      EXECUTION_MODE: ${EXECUTION_MODE:-queue}
+      WORKFLOW_ENV: ${WORKFLOW_ENV:-local}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      api:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: on-failure
   worker:
     networks: [default, telemetry]
     image: localhost/workflow-engine-worker:latest

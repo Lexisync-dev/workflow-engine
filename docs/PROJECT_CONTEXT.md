@@ -31,6 +31,7 @@ Rootless Linux Podman uses the user systemd socket and Compose provider through 
 
 ## Local entry points
 
+- [Schedule Trigger](SCHEDULE_TRIGGER.md) uses a separate scheduler process from the API image. Start it after migrations. The worker still executes scheduled graphs.
 - [Webhook Trigger](WEBHOOK_TRIGGER.md) uses a dedicated webhook secret. Listen on a saved draft to capture one event. Activate a published version for worker delivery. The API generates local URLs using its loopback port unless `WORKFLOW_WEBHOOK_BASE_URL` is configured. Keep the open local environment private.
 
 - [HTTP Request](../packages/nodes/readme.md#http-request) needs operator-approved targets on the API and worker. The default list is empty. Use a synthetic loopback server for tests and verify that revoked credentials cannot dispatch.

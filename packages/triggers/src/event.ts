@@ -1,7 +1,7 @@
 import { checkJson, object } from "@workflow/node-definitions";
 import type { JsonObject } from "@workflow/types";
 
-export class WebhookError extends Error {
+export class TriggerError extends Error {
   constructor(
     readonly status: number,
     message: string,
@@ -9,6 +9,7 @@ export class WebhookError extends Error {
     super(message);
   }
 }
+export class WebhookError extends TriggerError {}
 export interface Delivery {
   method: string;
   secret: string;
