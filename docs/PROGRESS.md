@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-22 on top of `27f1523`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-22 on top of `72622f5`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Node inspector · 2026-12-22
+
+The editable node header stays visible while fields scroll. Configuration opens by default when switching nodes. Supported nodes show their failure policy and configured retry count even with error handling collapsed. Validation remains visible above the collapsible sections. Empty and multi-selection views explain the available actions.
 
 ## Builder toolbar and node palette · 2026-12-22
 

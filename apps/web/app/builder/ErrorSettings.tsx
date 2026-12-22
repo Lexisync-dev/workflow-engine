@@ -4,7 +4,9 @@ import {
   supportsRetry,
 } from "@workflow/node-definitions";
 import { Label, NativeSelect, NativeSelectOption } from "@workflow/ui";
+import { ShieldAlert } from "lucide-react";
 import s from "./builder.module.css";
+import { InspectorSection } from "./InspectorSection";
 
 export function ErrorSettings({
   kind,
@@ -40,14 +42,25 @@ export function ErrorSettings({
       </div>
     );
   }
+  const policies: Record<string, string> = {
+    stop: "Stop workflow",
+    continue: "Continue on normal output",
+    route: "Use separate Error output",
+  };
+  const retries = supportsRetry(kind) ? Number(settings.retries) : 0;
+  const summary = [
+    policies[settings.onError] ?? "Check failure policy",
+    retries > 0 && `${retries} ${retries === 1 ? "retry" : "retries"}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
-    <>
-      <h4>Error handling</h4>
-      {select("onError", "On failure", {
-        stop: "Stop workflow",
-        continue: "Continue on normal output",
-        route: "Use separate Error output",
-      })}
+    <InspectorSection
+      icon={ShieldAlert}
+      title="Error handling"
+      summary={summary}
+    >
+      {select("onError", "On failure", policies)}
       {settings.onError !== "stop" && (
         <p className={s.hint}>
           Send a safe error object instead of the normal result.
@@ -93,6 +106,6 @@ export function ErrorSettings({
           )}
         </>
       )}
-    </>
+    </InspectorSection>
   );
 }

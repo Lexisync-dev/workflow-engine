@@ -1,10 +1,7 @@
-.builder,
-.side {
+.builder {
   --line: color-mix(in srgb, var(--border) 65%, var(--card));
   background: var(--card);
   color: var(--foreground);
-}
-.builder {
   height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -14,7 +11,6 @@
 .draft,
 .heading,
 .heading h2,
-.summary,
 .zoom {
   display: flex;
   align-items: center;
@@ -148,11 +144,6 @@
 .workspace [data-slot="resizable-handle"]:is(:hover, :focus-visible) {
   background: var(--primary);
 }
-.side {
-  height: 100%;
-  padding: 0 18px 24px;
-  overflow-y: auto;
-}
 .heading {
   min-height: 60px;
   justify-content: space-between;
@@ -163,55 +154,36 @@
   font-size: 17px;
   gap: 9px;
 }
-.settings h4 {
-  color: var(--muted-foreground);
-  font-size: 11px;
-  letter-spacing: 1.1px;
-  text-transform: uppercase;
-  font-weight: 600;
-}
-.settings,
-.field {
-  display: grid;
-  gap: 18px;
-  grid-template-columns: minmax(0, 1fr);
-}
-.summary {
-  gap: 12px;
-  background: var(--background);
-  border-radius: 14px;
-  padding: 12px;
-  font-weight: 500;
-  font-size: 15px;
-}
-.summary small,
 .hint {
   display: block;
   color: var(--muted-foreground);
   font-weight: 400;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.5;
 }
-.settings h4 {
-  border-top: 1px solid var(--line);
-  padding-top: 18px;
-}
 .field {
-  gap: 8px;
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.field > label {
+  font-size: 12px;
+  line-height: 1.4;
 }
 .field [data-slot="native-select-wrapper"],
 .field select {
   width: 100%;
+  min-width: 0;
 }
 .field input,
 .field select {
-  height: 40px;
+  height: 34px;
 }
 .field input,
 .field select,
 .field textarea {
-  font-size: 14px;
-  border-radius: 10px;
+  font-size: 13px;
+  border-radius: 7px;
   box-shadow: none;
 }
 .canvas {

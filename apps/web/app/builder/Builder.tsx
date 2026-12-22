@@ -782,6 +782,14 @@ function Editor({
                 side={sheet === "nodes" ? "left" : "right"}
                 onOpenAutoFocus={(event) => {
                   if (
+                    sheet === "inspector" &&
+                    event.target instanceof HTMLElement
+                  ) {
+                    event.preventDefault();
+                    event.target.focus();
+                    return;
+                  }
+                  if (
                     paletteSearch.current &&
                     window.matchMedia("(pointer: fine)").matches
                   ) {

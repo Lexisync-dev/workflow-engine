@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-22.** Branch `frontend-builder-experience` builds on main `539adcb`. The toolbar is committed as `27f1523`. This change adds the node palette. Preserve the unrelated edit in `future.md`.
+**Snapshot taken 2026-12-22.** Branch `frontend-builder-experience` builds on main `539adcb`. The toolbar is committed as `27f1523` and the palette as `72622f5`. This change redesigns the node inspector. Preserve the unrelated edit in `future.md`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-The builder has a responsive toolbar, compact execution tabs, themed scrollbars and a searchable [node palette](../apps/web/app/builder/Palette.tsx). Favorites and recent additions are browser-local preferences. The graph and execution contracts are unchanged. The running Podman stack was not rebuilt for these two redesigns.
+The builder has a responsive toolbar, compact execution tabs, themed scrollbars and a searchable [node palette](../apps/web/app/builder/Palette.tsx). Favorites and recent additions are browser-local preferences. The [inspector](../apps/web/app/builder/Nodes.tsx) now has a fixed editable header and collapsible configuration and error handling sections. The graph and execution contracts are unchanged. The running Podman stack was not rebuilt for these redesigns.
 
 ## Earlier milestones
 
@@ -93,6 +93,8 @@ Four branches were renamed locally and on GitHub without changing their tips. Th
 The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/builder/NodeGlyph.tsx) use the catalog colors across the editor and history. Below 60% zoom the canvas simplifies captions. Click the zoom percentage to center the selected node at 100%. Stored coordinates and port IDs are unchanged.
 
 ## Verification
+
+On `72622f5` plus the inspector, web typecheck and 167 web tests passed. Isolated Chrome checks covered the 788px drawer and 1440px desktop layout, both themes, inline rename, selection changes, validation and retry settings.
 
 On `27f1523` plus the palette, web typecheck and 164 web tests passed. Isolated Chrome checks used a temporary Next.js development server for toolbar widths from 320 to 1440 px, both themes, drawer search, category collapse, favorites and recent additions after reload. No worker or database checks were required for this UI change.
 
