@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@workflow/ui";
+import { Button, NativeSelect, NativeSelectOption } from "@workflow/ui";
 import Link from "next/link";
 import { useState } from "react";
 import { apiMessage } from "../../lib/api/query";
@@ -10,6 +10,7 @@ import {
   versionHistory,
   versionSnapshot,
 } from "../builder/actions";
+import { Changes } from "./Changes";
 import { restoreDraft } from "./restore";
 
 export function VersionHistory({ workflowId }: { workflowId: string }) {
@@ -28,6 +29,12 @@ export function VersionHistory({ workflowId }: { workflowId: string }) {
     ["workflows"],
     ["versions", workflowId],
   ]);
+  const [base, setBase] = useState("");
+  const compare = useApiQuery(
+    ["version", workflowId, base, current?.revision],
+    () => versionSnapshot(workflowId, base),
+    { enabled: !!base, gcTime: 0 },
+  );
   const data = snapshot.data;
   if (history.error)
     return (
@@ -60,6 +67,7 @@ export function VersionHistory({ workflowId }: { workflowId: string }) {
               disabled={restore.isPending}
               onClick={() => {
                 restore.reset();
+                setBase("");
                 select(v.id);
               }}
               className="shrink-0 rounded-lg p-3 text-left text-sm hover:bg-muted aria-current:bg-secondary"
@@ -130,6 +138,40 @@ export function VersionHistory({ workflowId }: { workflowId: string }) {
                   )}
                 </p>
               )}
+              <div className="my-4">
+                <NativeSelect
+                  aria-label="Compare against"
+                  value={base}
+                  onChange={(e) => setBase(e.target.value)}
+                >
+                  <NativeSelectOption value="">
+                    Compare against…
+                  </NativeSelectOption>
+                  {history.data?.versions
+                    .filter((v) => v.id !== selected)
+                    .map((v) => (
+                      <NativeSelectOption key={v.id} value={v.id}>
+                        Version {v.versionNo}
+                      </NativeSelectOption>
+                    ))}
+                </NativeSelect>
+                {base &&
+                  (compare.data ? (
+                    <>
+                      <h3 className="mt-4 text-sm font-medium">
+                        Changes from v{compare.data.versionNo} to v
+                        {data.versionNo}
+                      </h3>
+                      <Changes before={compare.data} after={data} />
+                    </>
+                  ) : (
+                    <p>
+                      {compare.error
+                        ? "Could not load comparison."
+                        : "Loading comparison…"}
+                    </p>
+                  ))}
+              </div>
               <ul className="divide-y">
                 {data.nodes.map((n) => (
                   <li
