@@ -4,9 +4,12 @@ import { DataViewer } from "./DataViewer";
 import { PreviewInput } from "./ExpressionPreview";
 import { referenceOptions } from "./expression-editor";
 import { previewSource } from "./expression-preview";
+import type { Tile } from "./graph";
+import { NodeTest } from "./NodeTest";
 import { useBuilderStore } from "./useBuilderStore";
 
-export function NodeInput({ id }: { id: string }) {
+export function NodeInput({ node }: { node: Tile }) {
+  const id = node.id;
   const nodes = useBuilderStore((s) => s.nodes);
   const edges = useBuilderStore((s) => s.edges);
   const state = useBuilderStore((s) => s.preview);
@@ -46,6 +49,13 @@ export function NodeInput({ id }: { id: string }) {
         </NativeSelect>
       )}
       {!selected && <PreviewInput nodeId={id} data={data} />}
+      {value !== undefined && (
+        <NodeTest
+          key={JSON.stringify([node.data.kind, node.data.config, value])}
+          node={node}
+          value={value}
+        />
+      )}
       {value === undefined ? (
         <p>No input available. Check your sample JSON or select another run.</p>
       ) : (

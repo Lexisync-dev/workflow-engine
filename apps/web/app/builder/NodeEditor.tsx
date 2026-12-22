@@ -48,7 +48,7 @@ export function NodeEditor({
       content: (
         <>
           {!compact && <div ref={setTarget} />}
-          <NodeInput id={node.id} />
+          <NodeInput node={node} />
         </>
       ),
     },
