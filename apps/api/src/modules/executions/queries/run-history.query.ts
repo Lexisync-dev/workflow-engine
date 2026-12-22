@@ -1,9 +1,11 @@
 import { NotFoundException } from "@nestjs/common";
 import type {
+  ExecutionFilters,
   NodeHistory,
   RunDetail,
   RunPage,
   RunSummary,
+  WorkspaceRunPage,
 } from "@workflow/contracts";
 import {
   LoopBatchEntity,
@@ -46,19 +48,8 @@ function mapRunSummary(run: WorkflowRunEntity): RunSummary {
   };
 }
 
-export async function listRunHistory(
-  manager: EntityManager,
-  workflowId: string,
-  before?: string,
-): Promise<RunPage> {
-  if (
-    !(await manager.existsBy(WorkflowEntity, {
-      id: workflowId,
-      ...localPlayground,
-    }))
-  )
-    throw new NotFoundException("Workflow not found.");
-  const query = manager
+function runRows(manager: EntityManager) {
+  return manager
     .createQueryBuilder(WorkflowRunEntity, "r")
     .innerJoin("r.version", "v")
     .select([
@@ -75,7 +66,61 @@ export async function listRunHistory(
       "r.finishedAt",
       "v.id",
       "v.versionNo",
-    ])
+    ]);
+}
+
+export async function listWorkspaceRuns(
+  manager: EntityManager,
+  filters: ExecutionFilters,
+): Promise<WorkspaceRunPage> {
+  const { workflowId, status, from, until, before } = filters;
+  const query = runRows(manager)
+    .innerJoin("v.workflow", "w")
+    .addSelect(["w.id", "w.name"])
+    .where(
+      "w.workspace_id=:workspace AND w.is_playground AND w.archived_at IS NULL",
+      { workspace: localPlayground.workspaceId },
+    );
+  if (workflowId) query.andWhere("w.id=:workflowId", { workflowId });
+  if (status) query.andWhere("r.status=:status", { status });
+  if (from) query.andWhere("r.queued_at>=:from", { from });
+  if (until) query.andWhere("r.queued_at<:until", { until });
+  if (before)
+    query.andWhere(
+      `(r.queued_at,r.id)<(SELECT older.queued_at,older.id FROM workflow_runs older
+ JOIN workflow_versions ov ON ov.id=older.version_id JOIN workflows ow ON ow.id=ov.workflow_id
+ WHERE older.id=:before AND ow.workspace_id=:workspace AND ow.is_playground AND ow.archived_at IS NULL)`,
+      { before },
+    );
+  const page = await query
+    .orderBy("r.queued_at", "DESC")
+    .addOrderBy("r.id", "DESC")
+    .limit(31)
+    .getMany();
+  return {
+    runs: page.slice(0, 30).map((run) => ({
+      ...mapRunSummary(run),
+      workflowId: run.version.workflow.id,
+      workflowName: run.version.workflow.name,
+      versionId: run.version.id,
+    })),
+    next: page.length > 30 ? page[29].id : null,
+  };
+}
+
+export async function listRunHistory(
+  manager: EntityManager,
+  workflowId: string,
+  before?: string,
+): Promise<RunPage> {
+  if (
+    !(await manager.existsBy(WorkflowEntity, {
+      id: workflowId,
+      ...localPlayground,
+    }))
+  )
+    throw new NotFoundException("Workflow not found.");
+  const query = runRows(manager)
     .where("v.workflow_id = :workflowId", { workflowId })
     .orderBy("r.queued_at", "DESC")
     .addOrderBy("r.id", "DESC")

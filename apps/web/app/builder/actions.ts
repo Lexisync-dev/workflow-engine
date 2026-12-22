@@ -4,6 +4,7 @@ import type {
   CancelWorkflowResponse,
   DispatchResponse,
   ErrorTriggerStatus,
+  ExecutionFilters,
   HttpTarget,
   PlaygroundDraft,
   PlaygroundEntry,
@@ -19,6 +20,7 @@ import type {
   WebhookAction,
   WebhookStatus,
   WorkflowHistory,
+  WorkspaceRunPage,
 } from "@workflow/contracts";
 import { request } from "../../lib/api/client";
 import { rerunRequest } from "./rerun-input";
@@ -179,4 +181,41 @@ export async function versionSnapshot(workflowId: string, versionId: string) {
   return request<SavedPlayground>(
     `workflows/${id(workflowId)}/versions/${id(versionId)}`,
   );
+}
+
+export async function manageWorkflow(
+  workflowId: string,
+  revision: number,
+  name: string,
+  action: "Rename" | "Duplicate",
+) {
+  if (action === "Rename")
+    return request<PlaygroundVersion>(
+      `workflows/${id(workflowId)}/name`,
+      "PUT",
+      { revision, name },
+    );
+  if (action !== "Duplicate") throw Error("Unknown workflow action");
+  const original = await loadWorkflow(workflowId);
+  if ("error" in original) return original;
+  if (original.revision !== revision)
+    return { error: "Workflow changed. Refresh before duplicating." };
+  const { nodes, edges, annotations } = original;
+  return saveWorkflow({ name, nodes, edges, annotations });
+}
+
+export async function workspaceRuns({
+  workflowId,
+  status,
+  before,
+  from,
+  until,
+}: ExecutionFilters) {
+  const query = new URLSearchParams();
+  if (workflowId) query.set("workflowId", id(workflowId));
+  if (before) query.set("before", id(before));
+  if (status) query.set("status", status);
+  if (from) query.set("from", from);
+  if (until) query.set("until", until);
+  return request<WorkspaceRunPage>(`runs?${query}`);
 }

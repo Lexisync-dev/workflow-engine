@@ -47,3 +47,12 @@ export class DraftDto extends EdgesDto {
 export class SaveDraftDto extends DraftDto {
   @ApiProperty({ type: Number }) @IsInt() @Min(1) revision!: number;
 }
+
+export class RenameDto {
+  @ApiProperty({ type: String })
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(120)
+  name!: string;
+  @ApiProperty({ type: Number }) @IsInt() @Min(1) revision!: number;
+}

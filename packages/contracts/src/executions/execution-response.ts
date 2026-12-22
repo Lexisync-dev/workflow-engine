@@ -76,3 +76,19 @@ export interface RunDetail extends RunSummary {
   errorMessage: string | null;
   nodes: NodeHistory[];
 }
+
+export interface ExecutionFilters {
+  workflowId?: string;
+  status?: RunStatus;
+  from?: string;
+  until?: string;
+  before?: string;
+}
+export interface WorkspaceRun extends RunSummary {
+  workflowId: string;
+  workflowName: string;
+  versionId: string;
+}
+export interface WorkspaceRunPage extends CursorPage {
+  runs: WorkspaceRun[];
+}

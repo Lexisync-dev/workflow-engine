@@ -95,6 +95,29 @@ test("canvas metadata survives saves and publication without entering execution 
       revision: (await saved.json()).revision,
     });
     expect(published.status).toBe(201);
+    const base = `${await app.getUrl()}/playground`;
+    const queued = await fetch(`${base}/versions/${versionId}/runs`, {
+      method: "POST",
+    });
+    const { runId } = await queued.json();
+    expect(runId).toBeTruthy();
+    const feed = async (query: string) =>
+      (await fetch(`${base}/runs?${query}`)).json();
+    const page = await feed(`workflowId=${id}&status=queued`);
+    expect(page.runs).toEqual([
+      expect.objectContaining({
+        workflowId: id,
+        workflowName: draft.name,
+        id: runId,
+        versionId,
+        status: "queued",
+      }),
+    ]);
+    expect(page.runs[0]).not.toHaveProperty("input");
+    expect((await feed(`before=${runId}`)).runs).toEqual([]);
+    expect((await feed("status=failed")).runs).toEqual([]);
+    expect((await feed("until=2000-01-01T00:00:00Z")).runs).toEqual([]);
+    expect((await fetch(`${base}/runs?status=bad`)).status).toBe(400);
     expect((await load()).annotations).toEqual(updated);
     const db = app.get(DataSource);
     expect(await readGraph(db.manager, versionId)).not.toHaveProperty(
@@ -112,6 +135,23 @@ test("canvas metadata survives saves and publication without entering execution 
     });
     expect(next.status).toBe(200);
     expect((await load()).annotations).toEqual([]);
+    const entries = await (await fetch(url)).json();
+    expect(entries).toContainEqual(
+      expect.objectContaining({
+        id,
+        trigger: "manual",
+        versionNo: 2,
+        published: false,
+        activeVersionNo: null,
+      }),
+    );
+    const body = { name: "New name", revision: (await load()).revision };
+    expect(
+      (await send("PUT", `/${id}/name`, { ...body, name: " " })).status,
+    ).toBe(400);
+    expect((await send("PUT", `/${id}/name`, body)).status).toBe(200);
+    expect((await send("PUT", `/${id}/name`, body)).status).toBe(409);
+    expect(await load()).toMatchObject({ name: "New name", versionNo: 2 });
     expect(
       (
         await db

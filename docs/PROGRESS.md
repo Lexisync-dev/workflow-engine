@@ -1,6 +1,14 @@
 # Implementation progress
 
-Last reviewed 2026-12-22 through `41f1e74`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-22 through `9cb5206`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Workspace phases 8–11 · 2026-12-22
+
+- **Workflow management** — [shared navigation](../apps/web/components/WorkspaceShell.tsx), searchable list and grid, draft and active trigger versions, revision-checked rename, duplication as an unpublished draft and browser-local organization.
+- **Execution center** — [/executions](../apps/web/app/executions/page.tsx) polls every five seconds, filters by workflow, status and local date, and shows statistics for loaded rows. Inspect runs and use existing cancel, retry and rerun flows.
+- **Debugging** — [playback](../apps/web/app/executions/Playback.tsx) follows recorded attempts in start order on the published graph. Navigate attempts and failures and inspect data without running handlers.
+- **Lifecycle** — [version comparison](../apps/web/app/versions/version-diff.ts) identifies changed fields without printing configuration values. Review publication against the last published version. Opt into tab recovery from the builder workflow menu. Recovered edits enter undo history.
+- **Editor baseline** — `c1e8246` adds preview through a selected node for supported manual-trigger paths, plus isolated node output pinning.
 
 ## Node editor, library and versions · 2026-12-22
 

@@ -5,6 +5,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
+import type { ExecutionFilters } from "@workflow/contracts";
 import {
   localPlayground,
   WorkflowNodeEntity,
@@ -19,7 +20,11 @@ import {
 } from "../../infrastructure/queue/run-queue.service";
 import { createRetryRun } from "./commands/retry-run.command";
 import { mapExecutionResult } from "./execution.mapper";
-import { inspectRun, listRunHistory } from "./queries/run-history.query";
+import {
+  inspectRun,
+  listRunHistory,
+  listWorkspaceRuns,
+} from "./queries/run-history.query";
 import { RunCancellationService } from "./services/run-cancellation.service";
 import { WorkflowRerunService } from "./services/workflow-rerun.service";
 
@@ -88,6 +93,9 @@ export class ExecutionsService {
     }
   }
 
+  workspace(filters: ExecutionFilters) {
+    return listWorkspaceRuns(this.dataSource.manager, filters);
+  }
   history(workflowId: string, before?: string) {
     return this.dataSource.transaction("REPEATABLE READ", (manager) =>
       listRunHistory(manager, workflowId, before),

@@ -11,7 +11,10 @@ import {
 } from "@nestjs/common";
 import { ApiBody, ApiQuery } from "@nestjs/swagger";
 import { RerunDto } from "./dto/rerun.dto";
-import { RunHistoryQueryDto } from "./dto/run-history-query.dto";
+import {
+  RunHistoryQueryDto,
+  WorkspaceRunsDto,
+} from "./dto/run-history-query.dto";
 import { ExecutionsService } from "./executions.service";
 @Controller("playground")
 export class ExecutionsController {
@@ -21,6 +24,11 @@ export class ExecutionsController {
   @Post("versions/:id/runs")
   async enqueue(@Param("id", ParseUUIDPipe) versionId: string) {
     return this.service.enqueue(versionId);
+  }
+  @Get("runs")
+  @ApiQuery({ type: WorkspaceRunsDto })
+  workspace(@Query() query: WorkspaceRunsDto) {
+    return this.service.workspace(query);
   }
   @Get("workflows/:id/runs")
   @ApiQuery({ type: RunHistoryQueryDto })
