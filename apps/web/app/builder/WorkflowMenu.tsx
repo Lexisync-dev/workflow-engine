@@ -27,9 +27,16 @@ export function WorkflowMenu({
   localSave,
   recovery,
   debug,
+  autosave,
   open,
 }: {
   disabled: boolean;
+  autosave?: {
+    enabled: boolean;
+    toggle: (on: boolean) => void;
+    copy: () => void;
+    canCopy: boolean;
+  };
   debug?: () => void;
   recovery: { enabled: boolean; toggle: (active: boolean) => void };
   localSave: () => void;
@@ -74,6 +81,21 @@ export function WorkflowMenu({
         >
           Autosave recovery copies in this tab
         </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem
+          disabled={!autosave}
+          checked={autosave?.enabled ?? false}
+          onCheckedChange={autosave?.toggle}
+        >
+          Autosave edits to server
+        </DropdownMenuCheckboxItem>
+        {autosave && (
+          <DropdownMenuItem
+            disabled={!autosave.canCopy}
+            onSelect={autosave.copy}
+          >
+            Save as new draft
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled={!debug} onSelect={debug}>
           Run with breakpoints

@@ -57,6 +57,14 @@ export function createEditorHistory() {
     finish() {
       group = undefined;
     },
+    checkpoint() {
+      group = undefined;
+      const sent = revision;
+      return () => {
+        saved = sent;
+        return flags().dirty;
+      };
+    },
     save() {
       group = undefined;
       saved = revision;

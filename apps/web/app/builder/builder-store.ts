@@ -63,6 +63,7 @@ export type BuilderState = Draft & {
     setView: (view: ExecutionView) => void;
     recover: (draft: Draft) => void;
     rename: (name: string) => void;
+    beginAutosave: () => (name: string) => void;
     markSaved: (name: string) => void;
     showExecution: () => void;
     addNode: (node: Tile) => void;
@@ -366,6 +367,13 @@ export function createBuilderStore(
         },
         rename: (name) => {
           if (name !== get().name) edit({ name }, "name");
+        },
+        beginAutosave: () => {
+          const acknowledge = history.checkpoint();
+          return (name) => {
+            const dirty = acknowledge();
+            set(dirty ? { dirty } : { name, dirty });
+          };
         },
         markSaved: (name) => {
           history.save();
