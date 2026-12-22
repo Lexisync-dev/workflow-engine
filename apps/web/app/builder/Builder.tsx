@@ -5,7 +5,7 @@ import type {
   PlaygroundVersion,
   SavedPlayground,
 } from "@workflow/contracts";
-import { isTrigger } from "@workflow/node-definitions";
+import { definitions, isTrigger } from "@workflow/node-definitions";
 import {
   Button,
   ResizableHandle,
@@ -40,6 +40,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { Commands } from "../../components/Commands";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import { apiMessage } from "../../lib/api/query";
 import { useApiMutation } from "../../lib/api/useApi";
@@ -75,6 +76,7 @@ import {
 } from "./graph";
 import { NodeEditor } from "./NodeEditor";
 import { Inspector } from "./Nodes";
+import { catalog } from "./node-catalog";
 import { edgeStatuses, nodeStatuses } from "./node-status";
 import { orderStarter } from "./order-starter";
 import { Palette } from "./Palette";
@@ -230,6 +232,7 @@ function Editor({
   const save = useApiMutation(saveWorkflow, [workflowKeys.list]);
   const publish = useApiMutation(publishWorkflow, [workflowKeys.list]);
   const execute = useApiMutation(executeWorkflow);
+  const [commands, showCommands] = useState(false);
   const [debugging, debug] = useState(false);
   const pausedRun = useApiMutation(debugWorkflow);
   const cancel = useApiMutation(cancelRun);
@@ -791,7 +794,101 @@ function Editor({
             }}
           />
         )}
+        <Commands
+          builder={{ open: commands, toggle: showCommands }}
+          disabled={
+            busy || writing || expanded || !!sheet || dragging || !!menu
+          }
+          leave={mayLeave}
+          groups={
+            commands
+              ? [
+                  {
+                    title: "Builder",
+                    items: [
+                      ...(canSave
+                        ? [
+                            {
+                              id: "save",
+                              label: "Save workflow",
+                              run: () => void perform("save"),
+                            },
+                          ]
+                        : []),
+                      ...(canRun
+                        ? [
+                            {
+                              id: "debug",
+                              label: "Run with breakpoints",
+                              run: () => debug(true),
+                            },
+                          ]
+                        : []),
+                      ...(
+                        [
+                          "results",
+                          "history",
+                          "logs",
+                          "traces",
+                          "metrics",
+                        ] as const
+                      ).map((view) => ({
+                        id: view,
+                        label: `Show ${view}`,
+                        run: () => {
+                          setView(view);
+                          results.expand();
+                        },
+                      })),
+                      ...(version
+                        ? [
+                            {
+                              id: "versions",
+                              label: "Version history",
+                              run: () => {
+                                if (mayLeave())
+                                  window.location.assign(
+                                    `/versions?workflow=${version.id}`,
+                                  );
+                              },
+                            },
+                          ]
+                        : []),
+                    ],
+                  },
+                  {
+                    title: "Find node",
+                    items: nodes.map((node) => ({
+                      id: node.id,
+                      label: node.data.label || node.id,
+                      hint: definitions[node.data.kind].name,
+                      run: () => {
+                        choose(node.id);
+                        void flow.fitView({
+                          nodes: [node],
+                          minZoom: 0.85,
+                          maxZoom: 1.1,
+                        });
+                      },
+                    })),
+                  },
+                  {
+                    title: "Add node",
+                    items: catalog.flatMap((group) =>
+                      group.kinds.map((kind) => ({
+                        id: kind,
+                        label: definitions[kind].name,
+                        hint: group.title,
+                        run: () => add(kind),
+                      })),
+                    ),
+                  },
+                ]
+              : []
+          }
+        />
         <WorkflowMenu
+          commands={() => showCommands(true)}
           autosave={
             version
               ? {

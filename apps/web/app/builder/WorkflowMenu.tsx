@@ -27,6 +27,7 @@ export function WorkflowMenu({
   localSave,
   recovery,
   debug,
+  commands,
   autosave,
   open,
 }: {
@@ -38,6 +39,7 @@ export function WorkflowMenu({
     canCopy: boolean;
   };
   debug?: () => void;
+  commands?: () => void;
   recovery: { enabled: boolean; toggle: (active: boolean) => void };
   localSave: () => void;
   open: (id?: string) => void;
@@ -63,6 +65,11 @@ export function WorkflowMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72">
+        {commands && (
+          <DropdownMenuItem onSelect={commands}>
+            Command palette <kbd className="ml-auto text-xs">Ctrl / ⌘ K</kbd>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onSelect={() => open("new")}>
           <FilePlus />
           New workflow
