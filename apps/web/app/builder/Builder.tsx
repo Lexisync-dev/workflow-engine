@@ -64,6 +64,7 @@ import {
   tile,
   toDraft,
 } from "./graph";
+import { NodeEditor } from "./NodeEditor";
 import { Inspector } from "./Nodes";
 import { edgeStatuses, nodeStatuses } from "./node-status";
 import { orderStarter } from "./order-starter";
@@ -163,6 +164,7 @@ function Editor({
   const store = useContext(BuilderStoreContext);
   const bypass = useKeyPress("Alt", { preventDefault: false });
   const host = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [menu, setMenu] = useState<MenuTarget | null>(null);
   function showMenu(
@@ -431,6 +433,11 @@ function Editor({
       close={() => (compact ? setSheet(null) : palette.collapse())}
     />
   );
+  function expandNode(id: string) {
+    select(id);
+    setSheet(null);
+    setExpanded(true);
+  }
   const right = (
     <Inspector
       graph={{ nodes, edges }}
@@ -441,18 +448,26 @@ function Editor({
         toast.success("Webhook sample ready for expression previews.");
       }}
       node={current}
+      expand={current && !expanded ? () => expandNode(current.id) : undefined}
       selection={{
         count: group.nodes.length,
         connections: group.edges.length,
         hasTrigger: group.nodes.some((n) => isTrigger(n.data.kind)),
       }}
       issues={validation.byNode.get(selected)}
-      close={() => (compact ? setSheet(null) : inspector.collapse())}
+      close={() =>
+        expanded
+          ? setExpanded(false)
+          : compact
+            ? setSheet(null)
+            : inspector.collapse()
+      }
       update={(data) => {
         updateSelected(data);
         clearInactiveRun();
       }}
       remove={() => {
+        setExpanded(false);
         removeSelected();
         clearInactiveRun();
       }}
@@ -478,7 +493,7 @@ function Editor({
             closeMenu={() => setMenu(null)}
             add={add}
             inspect={openInspector}
-            disabled={busy || !!sheet || dragging}
+            disabled={busy || !!sheet || dragging || expanded}
             canSave={canSave}
             save={() => void perform("save")}
             afterEdit={(fit) => {
@@ -548,6 +563,8 @@ function Editor({
               showMenu(event, { type: "edge", id: edge.id })
             }
             onInsert={(id, x, y) => setMenu({ type: "edge", id, x, y })}
+            zoomOnDoubleClick={false}
+            onNodeDoubleClick={(_, node) => expandNode(node.id)}
             onNodeClick={(event, n) => {
               if (!event.metaKey && !event.ctrlKey) choose(n.id);
             }}
@@ -853,12 +870,21 @@ function Editor({
               groupResizeBehavior="preserve-pixel-size"
             >
               <div className="h-full" inert={busy}>
-                {right}
+                {!expanded && right}
               </div>
             </ResizablePanel>
           </ResizablePanelGroup>
         )}
       </div>
+      {expanded && current && (
+        <NodeEditor
+          node={current}
+          compact={compact}
+          close={() => setExpanded(false)}
+        >
+          {right}
+        </NodeEditor>
+      )}
     </main>
   );
 }

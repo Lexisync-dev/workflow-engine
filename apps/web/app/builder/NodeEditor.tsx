@@ -1,0 +1,125 @@
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from "@workflow/ui";
+import { type ReactNode, useState } from "react";
+import { PreviewSourceSelect } from "./ExpressionPreview";
+import type { Tile } from "./graph";
+import { JsonBlock } from "./JsonBlock";
+import s from "./node-editor.module.css";
+import { useBuilderStore } from "./useBuilderStore";
+
+export function NodeEditor({
+  node,
+  children,
+  compact,
+  close,
+}: {
+  node: Tile;
+  children: ReactNode;
+  compact: boolean;
+  close: () => void;
+}) {
+  const [tab, setTab] = useState("Parameters");
+  const preview = useBuilderStore((s) => s.preview);
+  const snapshot =
+    preview.source === "sample" ? undefined : preview[preview.source];
+  const input = snapshot?.inputs.get(node.id);
+  const output = snapshot?.outputs.get(node.id);
+  const panes = [
+    {
+      title: "Input",
+      content:
+        input === undefined ? (
+          "Choose a test or history run with recorded input."
+        ) : (
+          <JsonBlock value={input} label="node input" />
+        ),
+    },
+    { title: "Parameters", content: children },
+    {
+      title: "Output",
+      content:
+        output === undefined ? (
+          "Test the workflow or choose Use for previews in History."
+        ) : (
+          <JsonBlock value={output} label="node output" />
+        ),
+    },
+  ];
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+    >
+      <DialogContent showCloseButton={false} className={s.editor}>
+        <div className={s.bar}>
+          <DialogTitle className="truncate text-sm">Node editor</DialogTitle>
+          <DialogDescription className="sr-only">
+            Changes apply directly to the workflow draft.
+          </DialogDescription>
+          <PreviewSourceSelect />
+          <Button size="sm" onClick={close}>
+            Done
+          </Button>
+        </div>
+        {compact ? (
+          <Tabs value={tab} onValueChange={setTab} className={s.mobile}>
+            <TabsList aria-label="Node editor views">
+              {panes.map((p) => (
+                <TabsTrigger value={p.title} key={p.title}>
+                  {p.title}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            {panes.map((p) => (
+              <div
+                hidden={tab !== p.title}
+                key={p.title}
+                className={p.title === "Parameters" ? s.parameters : s.data}
+              >
+                {p.content}
+              </div>
+            ))}
+          </Tabs>
+        ) : (
+          <ResizablePanelGroup orientation="horizontal" id="node-editor">
+            {panes.flatMap(({ title, content }, i) => [
+              i > 0 ? (
+                <ResizableHandle
+                  withHandle
+                  key={`${title}-handle`}
+                  aria-label={`Resize ${title}`}
+                />
+              ) : null,
+              <ResizablePanel
+                key={title}
+                id={title}
+                defaultSize={i === 1 ? "38%" : "31%"}
+                minSize={i === 1 ? 285 : 195}
+              >
+                <section aria-label={title} className={s.pane}>
+                  <h3>{title}</h3>
+                  <div className={i === 1 ? s.parameters : s.data}>
+                    {content}
+                  </div>
+                </section>
+              </ResizablePanel>,
+            ])}
+          </ResizablePanelGroup>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

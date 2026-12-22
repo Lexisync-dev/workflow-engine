@@ -40,3 +40,9 @@ test("the empty and grouped inspectors do not expose single-node edits", () => {
   expect(html).toContain("Deselect the trigger");
   expect(html).not.toContain("Delete node");
 });
+
+test("the inspector offers expansion only when a node can be edited", () => {
+  const node = tile("math", "amount", 0, 0);
+  expect(render({ node, expand: () => {} })).toContain("Expand node editor");
+  expect(render({ node })).not.toContain("Expand node editor");
+});
