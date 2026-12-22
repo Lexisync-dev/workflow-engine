@@ -165,3 +165,25 @@ test("multi-port data is inspectable without making ambiguous references availab
     expect(snapshot.outputs.has("source")).toBe(false);
   }
 });
+
+test("pinning survives newer tests without changing the recorded snapshot", async () => {
+  const { togglePin } = await import("../app/builder/expression-preview");
+  const test = testSnapshot(
+    { edges: [] },
+    {
+      attempts: [
+        {
+          nodeKey: "order",
+          status: "succeeded",
+          output: { out: { total: 42 } },
+        },
+      ],
+    },
+  );
+  const { pinned } = togglePin({ source: "test", test }, "order");
+  expect(pinned.outputs.get("order")).toEqual({ total: 42 });
+  const next = togglePin({ source: "pinned", pinned }, "order");
+  expect(next.source).toBe("sample");
+  expect(next.pinned).toBeUndefined();
+  expect(test.outputs.has("order")).toBe(true);
+});

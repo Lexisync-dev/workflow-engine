@@ -37,7 +37,10 @@ export function ExpressionPreview({
       <div className={s.line}>
         <strong>Live preview</strong>
         {preview.type && <span className={s.type}>{preview.type}</span>}
-        {(state.test || state.history || state.sample !== undefined) && (
+        {(state.test ||
+          state.history ||
+          state.pinned ||
+          state.sample !== undefined) && (
           <Button
             type="button"
             size="icon-sm"
@@ -81,6 +84,9 @@ export function PreviewSourceSelect() {
       }
     >
       <NativeSelectOption value="sample">Sample input</NativeSelectOption>
+      {state.pinned && (
+        <NativeSelectOption value="pinned">Pinned data</NativeSelectOption>
+      )}
       {state.test && (
         <NativeSelectOption value="test">{state.test.label}</NativeSelectOption>
       )}

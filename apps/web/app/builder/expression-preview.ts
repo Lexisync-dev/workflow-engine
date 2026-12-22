@@ -26,7 +26,8 @@ export type PreviewSnapshot = {
   ports?: Map<string, Outputs>;
 };
 export type PreviewState = {
-  source: "sample" | "test" | "history";
+  source: "sample" | "test" | "history" | "pinned";
+  pinned?: PreviewSnapshot;
   sample?: string;
   overrideInput?: boolean;
   test?: PreviewSnapshot;
@@ -188,4 +189,40 @@ export function previewExpression(
     if (error instanceof ExpressionError) return { error: error.message };
     return { error: "Could not preview this value." };
   }
+}
+
+// Pins belong only to this editor session. Each port remains available to
+// inspect even when the expression language cannot resolve a single output.
+export function togglePin(
+  state: PreviewState,
+  id: string,
+): Partial<PreviewState> {
+  const pins: PreviewSnapshot = {
+    label: "Pinned data",
+    inputs: new Map(state.pinned?.inputs),
+    namedInputs: new Map(state.pinned?.namedInputs),
+    outputs: new Map(state.pinned?.outputs),
+    ports: new Map(state.pinned?.ports),
+  };
+  if (pins.ports?.has(id)) {
+    pins.ports.delete(id);
+    pins.inputs.delete(id);
+    pins.outputs.delete(id);
+    pins.namedInputs?.delete(id);
+    return pins.ports.size
+      ? { pinned: pins }
+      : {
+          pinned: undefined,
+          source: state.source === "pinned" ? "sample" : state.source,
+        };
+  }
+  const current = state.source === "sample" ? undefined : state[state.source];
+  const ports = current?.ports?.get(id);
+  if (!current || !ports) return {};
+  singleOutput(pins, id, ports);
+  const input = current.inputs.get(id);
+  if (input !== undefined) pins.inputs.set(id, input);
+  const named = current.namedInputs?.get(id);
+  if (named) pins.namedInputs?.set(id, named);
+  return { pinned: pins };
 }

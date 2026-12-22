@@ -11,9 +11,11 @@ import {
   TabsList,
   TabsTrigger,
 } from "@workflow/ui";
+import { Pin, PinOff } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { DataViewer } from "./DataViewer";
 import { PreviewSourceSelect } from "./ExpressionPreview";
+import { togglePin } from "./expression-preview";
 import type { Tile } from "./graph";
 import { MappingTarget } from "./MappingTarget";
 import { NodeInput } from "./NodeInput";
@@ -38,6 +40,8 @@ export function NodeEditor({
     preview.source === "sample" ? undefined : preview[preview.source];
 
   const output = snapshot?.ports?.get(node.id);
+  const setPreview = useBuilderStore((s) => s.actions.setPreview);
+  const pinned = preview.pinned?.ports?.has(node.id);
   const panes = [
     {
       title: "Input",
@@ -58,18 +62,32 @@ export function NodeEditor({
     },
     {
       title: "Output",
-      content:
-        output === undefined ? (
-          "Test the workflow or choose Use for previews in History."
-        ) : (
-          <>
-            <p>{snapshot?.label} · Recorded output</p>
-            {Object.entries(output).map(([port, value]) => (
-              <DataViewer key={port} value={value} label={port} />
-            ))}
-            {!Object.keys(output).length && <p>No ports emitted data.</p>}
-          </>
-        ),
+      content: (
+        <>
+          {(pinned || output) && (
+            <Button
+              variant="outline"
+              size="sm"
+              title="Pinned data stays in this tab and is never published"
+              onClick={() => setPreview(togglePin(preview, node.id))}
+            >
+              {pinned ? <PinOff /> : <Pin />}
+              {pinned ? "Unpin output" : "Pin output"}
+            </Button>
+          )}
+          {output === undefined ? (
+            "Test the workflow or choose Use for previews in History."
+          ) : (
+            <>
+              <p>{snapshot?.label} · Recorded output</p>
+              {Object.entries(output).map(([port, value]) => (
+                <DataViewer key={port} value={value} label={port} />
+              ))}
+              {!Object.keys(output).length && <p>No ports emitted data.</p>}
+            </>
+          )}
+        </>
+      ),
     },
   ];
   return (
