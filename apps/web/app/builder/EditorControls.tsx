@@ -9,11 +9,13 @@ import {
   DropdownMenuTrigger,
   toast,
 } from "@workflow/ui";
+import { useConnection, useReactFlow } from "@xyflow/react";
 import {
   BoxSelect,
   ClipboardPaste,
   Copy,
   CopyPlus,
+  Focus,
   Keyboard,
   Magnet,
   Redo2,
@@ -22,11 +24,13 @@ import {
   Trash2,
   Undo2,
   Workflow,
+  X,
 } from "lucide-react";
 import { Fragment, useEffect, useEffectEvent } from "react";
 import { ArrangeMenu } from "./AlignmentControls";
 import { AddNote, GroupAction } from "./AnnotationsLayer";
 import s from "./builder.module.css";
+import { fitOptions } from "./Canvas";
 import { CanvasMenu, type MenuTarget } from "./CanvasMenu";
 import { insertionIssue, selectedGroup, type Tile } from "./graph";
 import { type EditorCommand, shortcut, shortcuts } from "./shortcuts";
@@ -37,6 +41,7 @@ const entries = [
   ["redo", "Redo", Redo2],
   ["autoLayout", "Auto-layout", Workflow],
   ["selectAll", "Select all nodes", BoxSelect],
+  ["clearSelection", "Clear selection", X],
   ["copy", "Copy", Copy],
   ["cut", "Cut", Scissors],
   ["paste", "Paste", ClipboardPaste],
@@ -64,6 +69,8 @@ export function EditorControls({
   disabled: boolean;
   canSave: boolean;
 }) {
+  const flow = useReactFlow<Tile>();
+  const connecting = useConnection((c) => c.inProgress);
   const state = useBuilderStore((s) => s);
   const { nodes, edges, clipboard, actions } = state;
   const group = selectedGroup(state);
@@ -77,6 +84,10 @@ export function EditorControls({
     redo: state.canRedo,
     autoLayout: nodes.length > 1 && !nodes.some((n) => n.dragging),
     selectAll: !!nodes.length,
+    clearSelection:
+      !connecting &&
+      !nodes.some((n) => n.dragging) &&
+      (!!count || edges.some((e) => e.selected)),
     copy: !!count,
     cut: !!count,
     paste: !!clipboard && !errors.paste,
@@ -97,6 +108,8 @@ export function EditorControls({
           return;
         }
         return afterEdit(true);
+      case "clearSelection":
+        return actions.clearSelection();
       case "selectAll":
         return actions.selectAll();
       case "copy":
@@ -162,11 +175,13 @@ export function EditorControls({
   }, []);
   const modifier = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
   const hint = (id: EditorCommand) =>
-    id === "delete"
-      ? "Delete"
-      : id === "autoLayout"
-        ? shortcuts[id]
-        : modifier + shortcuts[id];
+    id === "clearSelection"
+      ? shortcuts[id]
+      : id === "delete"
+        ? "Delete"
+        : id === "autoLayout"
+          ? shortcuts[id]
+          : modifier + shortcuts[id];
   function command(id: EditorCommand, at?: Tile["position"]) {
     const entry = entries.find(([key]) => key === id);
     if (!entry) return null;
@@ -197,6 +212,21 @@ export function EditorControls({
       )}
       {count > 1 && (
         <fieldset className={s.groupTools} aria-label="Selection actions">
+          <span className={s.selectionCount} role="status">
+            {count} selected
+          </span>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            title="Focus selection"
+            aria-label="Focus selection"
+            disabled={disabled}
+            onClick={() =>
+              void flow.fitView({ ...fitOptions, nodes: group.nodes })
+            }
+          >
+            <Focus />
+          </Button>
           <GroupAction disabled={disabled} />
           <ArrangeMenu count={count} disabled={disabled} />
           {entries
@@ -222,6 +252,16 @@ export function EditorControls({
                 </Button>
               );
             })}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            title="Clear selection (Esc)"
+            aria-label="Clear selection"
+            disabled={disabled || !enabled.clearSelection}
+            onClick={() => execute("clearSelection")}
+          >
+            <X />
+          </Button>
         </fieldset>
       )}
       {entries.slice(0, 3).map(([id, label, Icon]) => (

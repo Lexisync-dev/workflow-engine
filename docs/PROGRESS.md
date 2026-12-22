@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-22 on top of `f12d7cf`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-22 on top of `8e01f75`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Canvas interactions · 2026-12-22
+
+Canvas controls group editing actions and offer 25–200% zoom presets, selection focus and workflow fit. Canvas menus share the palette categories and show the endpoints of the connection being edited. The connection preview distinguishes pending, valid and invalid targets. The multi-selection toolbar shows a count, focus and clear actions. Escape clears selected nodes and edges without editing the draft or adding undo history.
 
 ## Execution panel · 2026-12-22
 

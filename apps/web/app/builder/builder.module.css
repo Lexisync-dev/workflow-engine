@@ -523,8 +523,42 @@
     top: 56px;
     max-width: calc(100% - 24px);
   }
-  .canvasHost:has(.groupTools) .count {
-    display: none;
+}
+.canvasHost:has(.groupTools) .count {
+  display: none;
+}
+.selectionCount {
+  padding-inline: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  border-right: 1px solid var(--line);
+}
+.groupTools {
+  width: max-content;
+}
+.groupTools button[aria-label^="Delete"]:hover {
+  color: var(--destructive);
+}
+.canvas :global(.react-flow__nodesselection-rect),
+.canvas :global(.react-flow__selection) {
+  border: 1px dashed var(--live);
+  background: color-mix(in srgb, var(--live) 6%, transparent);
+  border-radius: 6px;
+}
+.canvasHost:has(.groupTools)
+  :global(.react-flow__node.selected)
+  [data-active="true"] {
+  outline: 2px solid var(--live);
+  outline-offset: 3px;
+}
+@container (width < 350px) {
+  .groupTools button {
+    width: 26px;
+  }
+  .groupTools .selectionCount {
+    font-size: 11px;
+    padding-inline: 4px;
   }
 }
 .canvasHost [data-drop-edge] {

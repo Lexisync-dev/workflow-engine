@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-22.** Branch `frontend-builder-experience` builds on main `539adcb`. The inspector is committed as `9d8f53c`. The execution panel redesign is complete through Traces at `f12d7cf` plus Metrics in this change. Preserve the unrelated edit in `future.md`.
+**Snapshot taken 2026-12-22.** Branch `frontend-builder-experience` builds on main `539adcb`. The execution panel is committed through `8e01f75`. Phase 4 covers canvas controls, context menus, connection feedback and selection. Preserve the unrelated edit in `future.md`.
 
 ## Resume in five minutes
 
@@ -90,9 +90,11 @@ Four branches were renamed locally and on GitHub without changing their tips. Th
 
 **Metrics** shares run selection with History, Logs and Traces. It derives per-run and per-attempt times from the saved execution records. Active runs refresh every 2.5 seconds while visible. Expand node rows for individual attempt outcomes and durations.
 
-The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/builder/NodeGlyph.tsx) use the catalog colors across the editor and history. Below 60% zoom the canvas simplifies captions. Click the zoom percentage to center the selected node at 100%. Stored coordinates and port IDs are unchanged.
+The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/builder/NodeGlyph.tsx) use the catalog colors across the editor and history. Below 60% zoom the canvas simplifies captions. Open the zoom percentage menu for presets, actual size, selection focus or workflow fit. Stored coordinates and port IDs are unchanged.
 
 ## Verification
+
+On `8e01f75` plus the canvas changes, all 174 web tests, TypeScript and scoped Biome checks passed. No Phase 4 browser checks were completed. Approval for the temporary preview server timed out and the requested retry was limited to local commits.
 
 On `f12d7cf` plus Metrics, all 170 web tests and typecheck passed. Isolated Chrome checks used synthetic data at 390, 788 and 1240 pixels in light and dark themes. The temporary fixture was removed. No live worker or telemetry service was tested for this redesign.
 
@@ -104,7 +106,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-On the next requested rebuild, check the five execution views with a real worker run and confirm that the selected run stays consistent when switching between diagnostics. The next engine priority is [Execute Sub-workflow](ROADMAP.md#current-node-sequence). Design child version pinning, recursion limits, cancellation and durable parent resumption before exposing it.
+On the next requested rebuild, verify the zoom menu, keyboard navigation through insertion categories, connection previews in both directions and Escape to deselect at desktop and phone widths. Check the five execution views with a real worker run and confirm that the selected run stays consistent when switching between diagnostics. The next engine priority is [Execute Sub-workflow](ROADMAP.md#current-node-sequence). Design child version pinning, recursion limits, cancellation and durable parent resumption before exposing it.
 
 ## Refresh this file at the next stopping point
 

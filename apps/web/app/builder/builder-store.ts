@@ -57,6 +57,7 @@ export type BuilderState = Draft & {
     moveGroup: (id: string, delta: Tile["position"]) => void;
     selectGroup: (id: string) => void;
     selectAll: () => void;
+    clearSelection: () => void;
     select: (id: string) => void;
     setSheet: (sheet: Sheet) => void;
     setView: (view: ExecutionView) => void;
@@ -325,6 +326,13 @@ export function createBuilderStore(
               ? { nodes: get().nodes.filter((n) => n.id === id), edges: [] }
               : selectedGroup(get()),
           ),
+        clearSelection: () => {
+          history.finish();
+          set({
+            ...selectOne(get().nodes, ""),
+            edges: clearEdges(get().edges),
+          });
+        },
         selectAll: () => {
           history.finish();
           set({

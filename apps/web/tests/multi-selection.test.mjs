@@ -166,3 +166,23 @@ test("edge capacity rejects the entire group even with room for nodes", () => {
   expect(actions.duplicate()).toBe(false);
   expect(getState()).toBe(before);
 });
+
+test("Escape clears node and edge selection without changing graph history", () => {
+  const { getState, setState } = createBuilderStore(example());
+  const { actions } = getState();
+  actions.selectAll();
+  setState({
+    edges: getState().edges.map((edge) => ({ ...edge, selected: true })),
+  });
+  expect(shortcut({ key: "Escape" })).toBe("clearSelection");
+  expect(shortcut({ key: "Escape", isComposing: true })).toBeUndefined();
+  expect(shortcut({ key: "Escape", defaultPrevented: true })).toBeUndefined();
+  actions.clearSelection();
+  expect(getState().nodes.some((n) => n.selected)).toBe(false);
+  expect(getState().edges.some((e) => e.selected)).toBe(false);
+  expect(getState()).toMatchObject({
+    selected: "",
+    dirty: false,
+    canUndo: false,
+  });
+});
