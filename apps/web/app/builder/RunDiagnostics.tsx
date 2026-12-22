@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { apiMessage } from "../../lib/api/query";
 import { useApiQuery } from "../../lib/api/useApi";
 import { runLogs, runMetrics, runTraces } from "./actions";
+import x from "./execution.module.css";
 import s from "./history.module.css";
 import { workflowKeys } from "./query-keys";
 import { LogEntries } from "./RunLogs";
@@ -62,7 +63,7 @@ export function RunDiagnostics({
     <section className={s.detail} aria-label={`Run ${kind}`}>
       <div className={s.line}>
         <h3 title={runId}>Run {runId.slice(0, 8)}</h3>
-        {page && <StatusBadge status={page.run.status} className={s.status} />}
+        {page && <StatusBadge status={page.run.status} className={x.status} />}
         <Button
           variant="ghost"
           size="icon-sm"

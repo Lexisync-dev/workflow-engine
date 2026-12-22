@@ -102,6 +102,10 @@ test("history renders historical input sources, distinct attempts, output and re
   for (const text of [
     "Version 3",
     "Original rule · no",
+    "Copy workflow input JSON",
+    "Copy Merge input from Original rule · no JSON",
+    "Copy Merge attempt 2 output JSON",
+    "Latest attempt duration",
     "sourceValue",
     "other · out",
     "false",
