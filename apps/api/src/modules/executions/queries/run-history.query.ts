@@ -39,7 +39,13 @@ function mapRunSummary(run: WorkflowRunEntity): RunSummary {
     status: run.status,
     ...(run.resumeAt && run.waitNode
       ? {
-          wait: { nodeKey: run.waitNode, resumeAt: run.resumeAt.toISOString() },
+          wait: {
+            ...(run.breakpoints?.includes(run.waitNode)
+              ? { breakpoint: true }
+              : {}),
+            nodeKey: run.waitNode,
+            resumeAt: run.resumeAt.toISOString(),
+          },
         }
       : {}),
     queuedAt: run.queuedAt.toISOString(),
@@ -61,6 +67,7 @@ function runRows(manager: EntityManager) {
       "r.status",
       "r.resumeAt",
       "r.waitNode",
+      "r.breakpoints",
       "r.queuedAt",
       "r.startedAt",
       "r.finishedAt",

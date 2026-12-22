@@ -1,12 +1,19 @@
-import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import type {
   PlaygroundDraft,
   PlaygroundEntry,
   Revision,
   SavedPlayground,
   WorkflowHistory,
+  WorkflowOrganization,
 } from "@workflow/contracts";
 import {
+  findWorkflow,
   localPlayground,
   readGraph,
   WorkflowEntity,
@@ -27,6 +34,24 @@ export class WorkflowsService {
     @Inject(WorkflowPublicationService)
     private readonly publication: WorkflowPublicationService,
   ) {}
+  organize(id: string, body: WorkflowOrganization) {
+    return this.dataSource.transaction(async (manager) => {
+      const workflow = await findWorkflow(manager, id, true);
+      if (!workflow) throw new NotFoundException("Workflow not found.");
+      if ((workflow.organization?.revision ?? 0) !== body.revision)
+        throw new ConflictException(
+          "Organization changed. Refresh the library and try again.",
+        );
+      const organization = {
+        revision: body.revision + 1,
+        folder: body.folder.trim(),
+        tags: [...new Set(body.tags.map((t) => t.trim()))],
+        favorite: body.favorite,
+      };
+      await manager.update(WorkflowEntity, { id }, { organization });
+      return organization;
+    });
+  }
   async list(): Promise<PlaygroundEntry[]> {
     const rows = await this.dataSource.manager
       .createQueryBuilder(WorkflowEntity, "w")
@@ -45,6 +70,7 @@ export class WorkflowsService {
       )
       .where(localPlayground)
       .select("w.id", "id")
+      .addSelect("w.organization", "organization")
       .addSelect("w.name", "name")
       .addSelect("w.revision", "revision")
       .addSelect("w.updatedAt", "updatedAt")

@@ -1,3 +1,4 @@
+import type { WorkflowOrganization } from "@workflow/types";
 import {
   Column,
   Entity,
@@ -16,6 +17,8 @@ import { WorkspaceEntity } from "./workspace.entity";
   where: "archived_at IS NULL",
 })
 export class WorkflowEntity {
+  @Column("jsonb", { nullable: true })
+  organization!: WorkflowOrganization | null;
   @PrimaryColumn("text") id!: string;
   @Column("uuid", { name: "workspace_id" }) workspaceId!: string;
   @ManyToOne(() => WorkspaceEntity, { nullable: false })

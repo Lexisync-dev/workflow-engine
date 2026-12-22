@@ -50,3 +50,24 @@ test("testing previous steps cannot execute HTTP or waiting nodes", () => {
     );
   }
 });
+test("pinned path excludes upstream HTTP side effects and rejects joins", async () => {
+  const { pinnedPath } = await import("../app/builder/node-test");
+  const { tile, wire } = await import("../app/builder/graph");
+  const nodes = [
+    tile("httpRequest", "fetch", 0, 0),
+    tile("set", "update", 1, 0),
+    tile("output", "end", 2, 0),
+  ];
+  const edges = [wire("fetch", "update"), wire("update", "end")];
+  const graph = pinnedPath("end", { nodes, edges }, "fetch", { total: 12 });
+  expect(graph.nodes.map((n) => n.kind)).toEqual(["manual", "set", "output"]);
+  expect(nodes[0].data.kind).toBe("httpRequest");
+  expect(() =>
+    pinnedPath(
+      "end",
+      { nodes, edges: [...edges, wire("fetch", "end")] },
+      "fetch",
+      {},
+    ),
+  ).toThrow();
+});

@@ -19,6 +19,7 @@ import { useApiQuery } from "../lib/api/useApi";
 import { listWorkflows } from "./builder/actions";
 import { Glyph } from "./builder/NodeGlyph";
 import { workflowKeys } from "./builder/query-keys";
+import { ImportWorkflow } from "./ImportWorkflow";
 import { libraryRows, personalRows } from "./library";
 import { Organize, useOrganization } from "./Organization";
 import { WorkflowActions } from "./WorkflowActions";
@@ -30,8 +31,14 @@ export default function Home() {
   const [status, setStatus] = useState("all");
   const [sort, setSort] = useState("recent");
   const [group, setGroup] = useState("all");
-  const { items, patch, load } = useOrganization();
+  const { items: local, patch, load } = useOrganization();
   useEffect(load, [load]);
+  const items = Object.fromEntries(
+    (library.data ?? []).map((w) => [
+      w.id,
+      { ...local[w.id], ...w.organization },
+    ]),
+  );
   const prefs = (library.data ?? []).map((w) => items[w.id]);
   const folders = new Set(prefs.flatMap((p) => (p?.folder ? [p.folder] : [])));
   const labels = new Set(prefs.flatMap((p) => p?.tags ?? []));
@@ -44,6 +51,7 @@ export default function Home() {
         <h1 className="mr-auto text-3xl font-medium tracking-tight">
           Workflows
         </h1>
+        <ImportWorkflow />
         <Button asChild variant="outline">
           <Link href="/builder">Resume local draft</Link>
         </Button>
@@ -222,7 +230,7 @@ export default function Home() {
                   Versions
                 </Link>
               </Button>
-              <Organize id={entry.id} name={entry.name} />
+              <Organize entry={entry} />
               <WorkflowActions entry={entry} />
             </li>
           ))}

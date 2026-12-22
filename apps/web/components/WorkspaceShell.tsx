@@ -9,6 +9,7 @@ import {
 } from "@workflow/ui";
 import {
   Activity,
+  BookOpen,
   ChevronRight,
   KeyRound,
   Layers3,
@@ -19,10 +20,12 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
+import { Commands } from "./Commands";
 import { ThemeToggle } from "./ThemeToggle";
 
 const navigation = [
   { href: "/", label: "Workflows", icon: Workflow },
+  { href: "/templates", label: "Templates", icon: BookOpen },
   { href: "/executions", label: "Executions", icon: Activity },
   { href: "/credentials", label: "Credentials", icon: KeyRound },
 ];
@@ -122,6 +125,7 @@ export function WorkspaceShell({
             </>
           )}
           <span className="mr-auto truncate">{page}</span>
+          <Commands />
           <ThemeToggle />
         </header>
         <main className="mx-auto max-w-7xl px-4 py-7 sm:px-8">{children}</main>

@@ -12,6 +12,7 @@ import {
   LoopBatches1797540000000,
   NodeAttemptEntity,
   Playground1797470000000,
+  RunBreakpoints1797580000000,
   RunReruns1797490000000,
   RunRetries1797480000000,
   RunTransitions1797456000000,
@@ -20,6 +21,7 @@ import {
   WorkerLeases1797460000000,
   WorkflowEntity,
   WorkflowGraph1797438000000,
+  WorkflowOrganization1797570000000,
   WorkspaceEntity,
 } from "@workflow/database";
 import { DataSource } from "typeorm";
@@ -91,10 +93,18 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
     await waits.up(runner);
     await waits.down(runner);
     await waits.up(runner);
+    const organization = new WorkflowOrganization1797570000000();
+    await organization.up(runner);
+    await organization.down(runner);
+    await organization.up(runner);
     const handlers = new ErrorHandlers1797560000000();
     await handlers.up(runner);
     await handlers.down(runner);
     await handlers.up(runner);
+    const breakpoints = new RunBreakpoints1797580000000();
+    await breakpoints.up(runner);
+    await breakpoints.down(runner);
+    await breakpoints.up(runner);
     const attempts = await runner.manager.find(NodeAttemptEntity, {
       relations: { run: { version: true }, node: true },
       order: { attempt: "ASC" },

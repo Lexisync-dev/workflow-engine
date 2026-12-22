@@ -27,6 +27,7 @@ import {
   retryFailedRun,
   runHistory,
 } from "./actions";
+import { ContinueRun } from "./Breakpoints";
 import x from "./execution.module.css";
 import { historySnapshot } from "./expression-preview";
 import s from "./history.module.css";
@@ -427,9 +428,18 @@ export function RunInspector({
       </div>
       <p className={s.meta}>
         Queued {timestamp(run.queuedAt)}
-        {run.wait && ` · Waiting until ${timestamp(run.wait.resumeAt)}`}
+        {run.wait &&
+          !run.wait.breakpoint &&
+          ` · Waiting until ${timestamp(run.wait.resumeAt)}`}
         {run.finishedAt && ` · ${duration(run.queuedAt, run.finishedAt)} total`}
       </p>
+      {run.wait?.breakpoint && (
+        <ContinueRun
+          key={run.id + run.wait.nodeKey}
+          id={run.id}
+          nodeKey={run.wait.nodeKey}
+        />
+      )}
       {run.errorOf && (
         <p className={s.meta}>
           Triggered by failed run{" "}

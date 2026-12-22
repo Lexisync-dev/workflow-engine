@@ -1,6 +1,16 @@
 # Implementation progress
 
-Last reviewed 2026-12-22 through `9cb5206`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-22 through `0cc6712`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Workspace phases 12–18 · 2026-12-22
+
+- **12 · Execution comparison** — In Executions choose Compare on two completed runs of the same workflow. Inspect both recorded graphs and changes between publications. Nodes match by ID. Paths, inputs, errors, output attempts and retry counts are compared. Timing alone does not mark data changed. Each node lists at most 50 changed paths, with full recorded JSON alongside.
+- **13 · Transfer** — Export JSON from the library row menu. Import workflow/v1 files up to 900,000 bytes as new unpublished drafts. Credential bindings become placeholders. Choose compatible active credentials and reconnect Error Trigger sources. Configuration literals, notes and sample data remain in exports. Review before sharing.
+- **14 · Templates** — /templates offers project cost, order routing and fulfillment. Test a sample via rollback preview or create an independent draft.
+- **15 · Organization** — Folder, tags and favorite use [shared organization](database/README.md). Old browser preferences are a fallback until the first organization write. Recently opened stays local.
+- **16 · Debugging** — [Durable holds](DECISIONS.md) apply to real published runs from the workflow menu. Continue in Results, History or Executions. For a partial preview, pin a default output, choose pinned data and its source in a downstream node editor, then Test through node. Only single-input paths with preview-safe handlers are supported.
+- **17 · Autosave** — Save once, then enable server autosave in the workflow menu per open editor. After 1.6 seconds of inactivity it submits saveable edits with a revision check. Writes pause during active runs. A failed save stops autosave and leaves edits available for Save as new draft. No automatic merging or publishing. Tab recovery is separate.
+- **18 · Commands** — Ctrl+K or Cmd+K opens search in the workspace and builder. Search workflows and destinations, focus or add nodes, open execution views, save or configure a debug run.
 
 ## Workspace phases 8–11 · 2026-12-22
 

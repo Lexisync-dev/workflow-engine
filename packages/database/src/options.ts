@@ -32,6 +32,8 @@ import { Schedules1797530000000 } from "./migrations/1797530000000-schedules";
 import { LoopBatches1797540000000 } from "./migrations/1797540000000-loop-batches";
 import { DurableWait1797550000000 } from "./migrations/1797550000000-durable-wait";
 import { ErrorHandlers1797560000000 } from "./migrations/1797560000000-error-handlers";
+import { WorkflowOrganization1797570000000 } from "./migrations/1797570000000-workflow-organization";
+import { RunBreakpoints1797580000000 } from "./migrations/1797580000000-run-breakpoints";
 export function databaseOptions() {
   return {
     ...postgresConfig(),
@@ -74,6 +76,8 @@ export function databaseOptions() {
       LoopBatches1797540000000,
       DurableWait1797550000000,
       ErrorHandlers1797560000000,
+      WorkflowOrganization1797570000000,
+      RunBreakpoints1797580000000,
     ],
     migrationsRun: true,
   };

@@ -6,7 +6,7 @@ import { useApiMutation } from "../../lib/api/useApi";
 import { testWorkflow } from "./actions";
 import { testSnapshot } from "./expression-preview";
 import type { Tile } from "./graph";
-import { nodeTestGraph, testThroughGraph } from "./node-test";
+import { nodeTestGraph, pinnedPath, testThroughGraph } from "./node-test";
 import { useBuilderStore } from "./useBuilderStore";
 
 export function useNodeTest(
@@ -15,6 +15,7 @@ export function useNodeTest(
   through: boolean,
   sample: string,
   showOutput: () => void,
+  pin?: string,
 ) {
   const nodes = useBuilderStore((s) => s.nodes);
   const edges = useBuilderStore((s) => s.edges);
@@ -24,7 +25,10 @@ export function useNodeTest(
   const test = useApiMutation(testWorkflow);
   let graph: ReturnType<typeof nodeTestGraph>;
   try {
-    if (through) graph = testThroughGraph(node.id, { nodes, edges }, sample);
+    if (through && pin)
+      graph = pinnedPath(node.id, { nodes, edges }, pin, value);
+    else if (through)
+      graph = testThroughGraph(node.id, { nodes, edges }, sample);
     else if (value === undefined)
       throw Error("Select a single input to test this node.");
     else graph = nodeTestGraph(node, value);
@@ -47,7 +51,7 @@ export function useNodeTest(
       setTestedSource(through ? "through" : source);
       test.mutate([graph], {
         onSuccess(result) {
-          if (!through) return;
+          if (!through || pin) return;
           const path = testSnapshot(graph, result);
           path.label = `Test through ${node.data.label || node.id}`;
           setPreview({ source: "path", path });

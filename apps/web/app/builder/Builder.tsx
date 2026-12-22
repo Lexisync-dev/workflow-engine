@@ -5,7 +5,7 @@ import type {
   PlaygroundVersion,
   SavedPlayground,
 } from "@workflow/contracts";
-import { isTrigger } from "@workflow/node-definitions";
+import { definitions, isTrigger } from "@workflow/node-definitions";
 import {
   Button,
   ResizableHandle,
@@ -32,19 +32,29 @@ import {
   Settings2,
 } from "lucide-react";
 import Link from "next/link";
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Commands } from "../../components/Commands";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import { apiMessage } from "../../lib/api/query";
 import { useApiMutation } from "../../lib/api/useApi";
 import { useFitCanvas } from "./AnnotationsLayer";
 import {
   cancelRun,
+  debugWorkflow,
   executeWorkflow,
   publishWorkflow,
   retryDelivery,
   saveWorkflow,
   testWorkflow,
 } from "./actions";
+import { Breakpoints } from "./Breakpoints";
 import s from "./builder.module.css";
 import { createBuilderStore } from "./builder-store";
 import { Canvas } from "./Canvas";
@@ -66,6 +76,7 @@ import {
 } from "./graph";
 import { NodeEditor } from "./NodeEditor";
 import { Inspector } from "./Nodes";
+import { catalog } from "./node-catalog";
 import { edgeStatuses, nodeStatuses } from "./node-status";
 import { orderStarter } from "./order-starter";
 import { Palette } from "./Palette";
@@ -201,6 +212,7 @@ function Editor({
     setSheet,
     setView,
     rename,
+    beginAutosave,
     markSaved,
     showExecution,
     setPreview,
@@ -220,6 +232,9 @@ function Editor({
   const save = useApiMutation(saveWorkflow, [workflowKeys.list]);
   const publish = useApiMutation(publishWorkflow, [workflowKeys.list]);
   const execute = useApiMutation(executeWorkflow);
+  const [commands, showCommands] = useState(false);
+  const [debugging, debug] = useState(false);
+  const pausedRun = useApiMutation(debugWorkflow);
   const cancel = useApiMutation(cancelRun);
   const preview = useApiMutation(testWorkflow);
   const deliver = useApiMutation(retryDelivery);
@@ -304,8 +319,13 @@ function Editor({
     () => validateCanvas(nodes, edges),
     [nodes, edges],
   );
-  const savedCurrent = !!version && !dirty;
-  const canSave = !savedCurrent && !!name.trim() && validation.canSave;
+  const [automatic, enableAutomatic] = useState(false);
+  const [paused, pause] = useState(false);
+  const [writing, write] = useState(false);
+  const writingRef = useRef(false);
+  const savedCurrent = !!version && !dirty && !writing;
+  const canSave =
+    !writing && !savedCurrent && !!name.trim() && validation.canSave;
   const webhook = nodes.find((n) => n.data.kind === "webhook");
   const failure = nodes.find((n) => n.data.kind === "errorTrigger");
   const settingsTrigger = failure ?? webhook;
@@ -318,15 +338,111 @@ function Editor({
     !run.active;
   const requiresRun =
     !!webhook || nodes.some((node) => node.data.kind === "httpRequest");
+  const leaving = useRef(false);
+  const automaticSave = useEffectEvent(
+    async (draft: Parameters<typeof toDraft>[0]) => {
+      if (
+        !automatic ||
+        !version ||
+        !dirty ||
+        !canSave ||
+        busy ||
+        run.active ||
+        writingRef.current ||
+        !store
+      )
+        return;
+      const state = store.getState();
+      if (
+        !state.dirty ||
+        state.nodes !== draft.nodes ||
+        state.edges !== draft.edges ||
+        state.name !== draft.name ||
+        state.annotations !== draft.annotations
+      )
+        return;
+      writingRef.current = true;
+      write(true);
+      const acknowledge = beginAutosave();
+      try {
+        const response = await save.mutateAsync([
+          toDraft(state),
+          { id: version.id, revision: version.revision },
+        ]);
+        recovery.clear();
+        setVersion(response);
+        acknowledge(response.name);
+      } catch (error) {
+        enableAutomatic(false);
+        pause(true);
+        toast.error(apiMessage(error, "Autosave could not be confirmed."), {
+          description:
+            "Your edits are still here. Use Save as new draft in the workflow menu to keep a separate copy.",
+          duration: 10000,
+        });
+      } finally {
+        writingRef.current = false;
+        write(false);
+      }
+    },
+  );
+  useEffect(() => {
+    if (
+      !automatic ||
+      !version ||
+      !canSave ||
+      !dirty ||
+      busy ||
+      run.active ||
+      writing
+    )
+      return;
+    const timer = window.setTimeout(
+      () => void automaticSave({ name, nodes, edges, annotations }),
+      1600,
+    );
+    return () => clearTimeout(timer);
+  }, [
+    automatic,
+    version,
+    canSave,
+    dirty,
+    busy,
+    run.active,
+    writing,
+    name,
+    nodes,
+    edges,
+    annotations,
+  ]);
+  useEffect(() => {
+    if (!writing && !dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      if (leaving.current) return;
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [writing, dirty]);
   function mayLeave() {
-    if (busy) return false;
+    if (busy || writingRef.current) return false;
     if (!dirty) return true;
     if (!window.confirm("Discard unsaved changes?")) return false;
+    leaving.current = true;
+    window.setTimeout(() => {
+      leaving.current = false;
+    }, 500);
     recovery.clear();
     return true;
   }
-  async function perform(action: NonNullable<typeof pending>) {
-    if (busy || (action === "test" && requiresRun)) return;
+  async function perform(
+    action: NonNullable<typeof pending>,
+    breakpoints?: string[],
+    copy = false,
+  ) {
+    if (busy || writingRef.current || (action === "test" && requiresRun))
+      return;
     if (
       (action === "test" || action === "publish" || action === "run") &&
       !validation.valid
@@ -343,12 +459,20 @@ function Editor({
           if (!canSave) return;
           response = await save.mutateAsync([
             toDraft({ name, nodes, edges, annotations }),
-            version && { id: version.id, revision: version.revision },
+            copy
+              ? undefined
+              : version && { id: version.id, revision: version.revision },
           ]);
         }
         recovery.clear();
         setVersion(response);
         markSaved(response.name);
+        pause(false);
+        if (copy) {
+          enableAutomatic(false);
+          run.track(null);
+          refreshHistory((n) => n + 1);
+        }
         window.history.replaceState(
           null,
           "",
@@ -388,7 +512,9 @@ function Editor({
         response = await deliver.mutateAsync([run.runId]);
       } else {
         if (!canRun) return;
-        response = await execute.mutateAsync([version.versionId]);
+        response = breakpoints
+          ? await pausedRun.mutateAsync([version.versionId, breakpoints])
+          : await execute.mutateAsync([version.versionId]);
       }
       if (action === "run") showExecution();
       run.track(response.runId, !response.dispatched);
@@ -659,8 +785,125 @@ function Editor({
             <ArrowLeft className="size-5" />
           </Link>
         </Button>
+        {debugging && canRun && (
+          <Breakpoints
+            close={() => debug(false)}
+            start={(ids) => {
+              debug(false);
+              void perform("run", ids);
+            }}
+          />
+        )}
+        <Commands
+          builder={{ open: commands, toggle: showCommands }}
+          disabled={
+            busy || writing || expanded || !!sheet || dragging || !!menu
+          }
+          leave={mayLeave}
+          groups={
+            commands
+              ? [
+                  {
+                    title: "Builder",
+                    items: [
+                      ...(canSave
+                        ? [
+                            {
+                              id: "save",
+                              label: "Save workflow",
+                              run: () => void perform("save"),
+                            },
+                          ]
+                        : []),
+                      ...(canRun
+                        ? [
+                            {
+                              id: "debug",
+                              label: "Run with breakpoints",
+                              run: () => debug(true),
+                            },
+                          ]
+                        : []),
+                      ...(
+                        [
+                          "results",
+                          "history",
+                          "logs",
+                          "traces",
+                          "metrics",
+                        ] as const
+                      ).map((view) => ({
+                        id: view,
+                        label: `Show ${view}`,
+                        run: () => {
+                          setView(view);
+                          results.expand();
+                        },
+                      })),
+                      ...(version
+                        ? [
+                            {
+                              id: "versions",
+                              label: "Version history",
+                              run: () => {
+                                if (mayLeave())
+                                  window.location.assign(
+                                    `/versions?workflow=${version.id}`,
+                                  );
+                              },
+                            },
+                          ]
+                        : []),
+                    ],
+                  },
+                  {
+                    title: "Find node",
+                    items: nodes.map((node) => ({
+                      id: node.id,
+                      label: node.data.label || node.id,
+                      hint: definitions[node.data.kind].name,
+                      run: () => {
+                        choose(node.id);
+                        void flow.fitView({
+                          nodes: [node],
+                          minZoom: 0.85,
+                          maxZoom: 1.1,
+                        });
+                      },
+                    })),
+                  },
+                  {
+                    title: "Add node",
+                    items: catalog.flatMap((group) =>
+                      group.kinds.map((kind) => ({
+                        id: kind,
+                        label: definitions[kind].name,
+                        hint: group.title,
+                        run: () => add(kind),
+                      })),
+                    ),
+                  },
+                ]
+              : []
+          }
+        />
         <WorkflowMenu
-          disabled={busy}
+          commands={() => showCommands(true)}
+          autosave={
+            version
+              ? {
+                  enabled: automatic,
+                  toggle: (on) => {
+                    pause(false);
+                    enableAutomatic(on);
+                  },
+                  canCopy: canSave && !run.active,
+                  copy: () => void perform("save", undefined, true),
+                }
+              : undefined
+          }
+          debug={canRun ? () => debug(true) : undefined}
+          disabled={busy || writing}
           recovery={recovery}
           localSave={localSave}
           open={(id) => {
@@ -691,13 +934,19 @@ function Editor({
             data-published={savedCurrent && version.published}
             aria-live="polite"
           >
-            {dirty
-              ? "Unsaved changes"
-              : version
-                ? `v${version.versionNo} · ${version.published ? "Published" : "Draft"}`
-                : recoveryFailed
-                  ? "Recovery failed"
-                  : "Local draft"}
+            {writing
+              ? "Saving…"
+              : paused && dirty
+                ? "Autosave paused"
+                : dirty
+                  ? automatic
+                    ? "Pending autosave"
+                    : "Unsaved changes"
+                  : version
+                    ? `v${version.versionNo} · ${version.published ? "Published" : "Draft"}`
+                    : recoveryFailed
+                      ? "Recovery failed"
+                      : "Local draft"}
           </span>
         </div>
         <fieldset className={s.controls} aria-label="Builder panels">
@@ -747,7 +996,9 @@ function Editor({
                   "Temporary test without a worker")
             }
             aria-label="Test workflow"
-            disabled={requiresRun || busy || !validation.valid || run.active}
+            disabled={
+              writing || requiresRun || busy || !validation.valid || run.active
+            }
             onClick={() => perform("test")}
           >
             <FlaskConical />

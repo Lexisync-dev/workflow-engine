@@ -82,3 +82,19 @@ test("React Flow removals clear dangling edges and stale selection", () => {
     dirty: true,
   });
 });
+test("autosave acknowledges only submitted edits and preserves undo boundaries", () => {
+  const store = createBuilderStore(example());
+  const { actions } = store.getState();
+  actions.rename("First");
+  const acknowledge = actions.beginAutosave();
+  actions.rename("Second");
+  acknowledge("First");
+  expect(store.getState()).toMatchObject({ dirty: true, name: "Second" });
+  actions.undo();
+  expect(store.getState()).toMatchObject({ dirty: false, name: "First" });
+  actions.redo();
+  const confirm = actions.beginAutosave();
+  actions.undo();
+  confirm("Second");
+  expect(store.getState()).toMatchObject({ dirty: true, name: "First" });
+});

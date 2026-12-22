@@ -4,6 +4,7 @@ import { Type } from "class-transformer";
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsInt,
   IsNumber,
   IsString,
@@ -55,4 +56,17 @@ export class RenameDto {
   @MaxLength(120)
   name!: string;
   @ApiProperty({ type: Number }) @IsInt() @Min(1) revision!: number;
+}
+
+export class OrganizationDto {
+  @ApiProperty({ type: Number }) @IsInt() @Min(0) revision!: number;
+  @ApiProperty({ type: String }) @IsString() @MaxLength(60) folder!: string;
+  @ApiProperty({ type: Boolean }) @IsBoolean() favorite!: boolean;
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayMaxSize(12)
+  @IsString({ each: true })
+  @Matches(/\S/, { each: true })
+  @MaxLength(60, { each: true })
+  tags!: string[];
 }

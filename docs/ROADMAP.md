@@ -2,7 +2,7 @@
 
 ## Workspace follow-up
 
-See [progress](PROGRESS.md) for the first workspace release. Verify the interactive flows in [handoff](HANDOFF.md). Next, compare two runs, add shared organization if needed and design durable worker checkpoints before live breakpoints or stepping. Add versioned import/export with credential remapping and a template gallery. Keep server autosave separate from tab recovery and define conflict handling first.
+See [progress](PROGRESS.md) for phases 12–18. Verify the interactive flows in [handoff](HANDOFF.md). Next, add end-to-end browser coverage for cross-tab conflicts and credential remapping. Consider run stepping, user-authored templates and three-way draft merging. Keep worker execution separate from pinned preview data.
 
 ## Current node sequence
 
@@ -37,7 +37,7 @@ Quoted delimiters, reference insertion, live previews, field autocomplete and ma
 
 - Introduce real user sessions and workspace membership enforcement before shared deployments. Coordinate potential `@workflow/auth` and audit functionality with access guards, web proxy, credential resolution, run history and telemetry. Add cross-workspace denial tests and user-scoped browser drafts.
 - Evaluate a transactional outbox or safe reconciliation for unconfirmed queued rows. Define run/attempt retention, backup restoration, archive policy and recovery guidance before adding destructive UI operations. Include retention effects on retry checkpoints.
-- Consider import/export and templates with version checks, safe credential references and graph validation. [Switch](SWITCH.md) is implemented. [Loop Over Items](LOOP_OVER_ITEMS.md) supports local steps. Before supporting per-item subgraphs, define item-level retries, idempotency for external calls and nested execution history. [Join](JOIN.md) and [Append Collections](../packages/items/README.md#try-append-collections) are available. Consider composite join keys if workflows require matching multiple fields. Consider custom branch ordering with copy/paste ID remapping. Loops must not silently relax the DAG invariant.
+- [Switch](SWITCH.md) is implemented. [Loop Over Items](LOOP_OVER_ITEMS.md) supports local steps. Before supporting per-item subgraphs, define item-level retries, idempotency for external calls and nested execution history. [Join](JOIN.md) and [Append Collections](../packages/items/README.md#try-append-collections) are available. Consider composite join keys if workflows require matching multiple fields. Consider custom branch ordering with copy/paste ID remapping. Loops must not silently relax the DAG invariant.
 
 ## 5. Wait follow-up
 

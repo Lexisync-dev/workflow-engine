@@ -10,6 +10,7 @@ import {
   Query,
 } from "@nestjs/common";
 import { ApiBody, ApiQuery } from "@nestjs/swagger";
+import { ContinueDto, DebugDto } from "./dto/debug.dto";
 import { RerunDto } from "./dto/rerun.dto";
 import {
   RunHistoryQueryDto,
@@ -21,6 +22,18 @@ export class ExecutionsController {
   constructor(
     @Inject(ExecutionsService) private readonly service: ExecutionsService,
   ) {}
+  @Post("versions/:id/debug") @ApiBody({ type: DebugDto }) debug(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: DebugDto,
+  ) {
+    return this.service.enqueue(id, body.breakpoints);
+  }
+  @Post("runs/:id/continue")
+  @HttpCode(200)
+  @ApiBody({ type: ContinueDto })
+  release(@Param("id", ParseUUIDPipe) id: string, @Body() body: ContinueDto) {
+    return this.service.release(id, body.nodeKey);
+  }
   @Post("versions/:id/runs")
   async enqueue(@Param("id", ParseUUIDPipe) versionId: string) {
     return this.service.enqueue(versionId);

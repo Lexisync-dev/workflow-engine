@@ -10,7 +10,7 @@ import type { CursorPage } from "../common/pagination";
 export interface PlaygroundResult {
   executionId?: string;
   status: RunStatus;
-  wait?: { nodeKey: string; resumeAt: string };
+  wait?: { breakpoint?: boolean; nodeKey: string; resumeAt: string };
   durationMs: number;
   events: RunStatus[];
   attempts: {
@@ -31,7 +31,7 @@ export interface RunSummary {
   id: string;
   versionNo: number;
   status: RunStatus;
-  wait?: { nodeKey: string; resumeAt: string };
+  wait?: { breakpoint?: boolean; nodeKey: string; resumeAt: string };
   queuedAt: string;
   startedAt: string | null;
   finishedAt: string | null;

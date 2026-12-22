@@ -26,9 +26,20 @@ export function WorkflowMenu({
   disabled,
   localSave,
   recovery,
+  debug,
+  commands,
+  autosave,
   open,
 }: {
   disabled: boolean;
+  autosave?: {
+    enabled: boolean;
+    toggle: (on: boolean) => void;
+    copy: () => void;
+    canCopy: boolean;
+  };
+  debug?: () => void;
+  commands?: () => void;
   recovery: { enabled: boolean; toggle: (active: boolean) => void };
   localSave: () => void;
   open: (id?: string) => void;
@@ -54,6 +65,11 @@ export function WorkflowMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72">
+        {commands && (
+          <DropdownMenuItem onSelect={commands}>
+            Command palette <kbd className="ml-auto text-xs">Ctrl / ⌘ K</kbd>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onSelect={() => open("new")}>
           <FilePlus />
           New workflow
@@ -72,7 +88,25 @@ export function WorkflowMenu({
         >
           Autosave recovery copies in this tab
         </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem
+          disabled={!autosave}
+          checked={autosave?.enabled ?? false}
+          onCheckedChange={autosave?.toggle}
+        >
+          Autosave edits to server
+        </DropdownMenuCheckboxItem>
+        {autosave && (
+          <DropdownMenuItem
+            disabled={!autosave.canCopy}
+            onSelect={autosave.copy}
+          >
+            Save as new draft
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
+        <DropdownMenuItem disabled={!debug} onSelect={debug}>
+          Run with breakpoints
+        </DropdownMenuItem>
         <DropdownMenuLabel>Starter templates</DropdownMenuLabel>
         <DropdownMenuItem onSelect={() => open("order-starter")}>
           <PackageOpen />

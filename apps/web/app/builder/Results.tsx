@@ -20,6 +20,7 @@ import {
   Timer,
 } from "lucide-react";
 import { useState } from "react";
+import { ContinueRun } from "./Breakpoints";
 import s from "./builder.module.css";
 import x from "./execution.module.css";
 import { JsonBlock } from "./JsonBlock";
@@ -173,7 +174,13 @@ export function Results({
               <p className="text-sm text-destructive">{result.errorMessage}</p>
             )}
             <TabsContent value="output">
-              {result.wait ? (
+              {result.wait?.breakpoint && runId ? (
+                <ContinueRun
+                  key={runId + result.wait.nodeKey}
+                  id={runId}
+                  nodeKey={result.wait.nodeKey}
+                />
+              ) : result.wait ? (
                 <p className="text-sm">
                   Waiting until{" "}
                   <time dateTime={result.wait.resumeAt}>
