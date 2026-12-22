@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-22 on top of `72622f5`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-22 on top of `f12d7cf`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Execution panel · 2026-12-22
+
+Results (`66ce9c3`) and History (`702100b`) share compact status indicators and explicit JSON copy controls. Logs (`9722366`) filter the loaded entries by severity and text, including fallback history events. Traces (`f12d7cf`) align span start and end offsets and highlight failures. Metrics shows the queue and execution portions of elapsed time separately from per-node durations. Sorting by label or attempt count preserves the scale relative to the longest node.
 
 ## Node inspector · 2026-12-22
 

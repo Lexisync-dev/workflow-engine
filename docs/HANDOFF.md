@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-22.** Branch `frontend-builder-experience` builds on main `539adcb`. The toolbar is committed as `27f1523` and the palette as `72622f5`. This change redesigns the node inspector. Preserve the unrelated edit in `future.md`.
+**Snapshot taken 2026-12-22.** Branch `frontend-builder-experience` builds on main `539adcb`. The inspector is committed as `9d8f53c`. The execution panel redesign is complete through Traces at `f12d7cf` plus Metrics in this change. Preserve the unrelated edit in `future.md`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-The builder has a responsive toolbar, compact execution tabs, themed scrollbars and a searchable [node palette](../apps/web/app/builder/Palette.tsx). Favorites and recent additions are browser-local preferences. The [inspector](../apps/web/app/builder/Nodes.tsx) now has a fixed editable header and collapsible configuration and error handling sections. The graph and execution contracts are unchanged. The running Podman stack was not rebuilt for these redesigns.
+The builder has a responsive toolbar, compact execution tabs, themed scrollbars and a searchable [node palette](../apps/web/app/builder/Palette.tsx). Favorites and recent additions are browser-local preferences. The [inspector](../apps/web/app/builder/Nodes.tsx) now has a fixed editable header and collapsible configuration and error handling sections. The [execution panel](../apps/web/app/builder/Results.tsx) now includes copyable JSON, compact run history, searchable logs, aligned trace spans and sortable node metrics. The graph and execution contracts are unchanged. The running Podman stack was not rebuilt for these redesigns.
 
 ## Earlier milestones
 
@@ -94,6 +94,8 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
+On `f12d7cf` plus Metrics, all 170 web tests and typecheck passed. Isolated Chrome checks used synthetic data at 390, 788 and 1240 pixels in light and dark themes. The temporary fixture was removed. No live worker or telemetry service was tested for this redesign.
+
 On `72622f5` plus the inspector, web typecheck and 167 web tests passed. Isolated Chrome checks covered the 788px drawer and 1440px desktop layout, both themes, inline rename, selection changes, validation and retry settings.
 
 On `27f1523` plus the palette, web typecheck and 164 web tests passed. Isolated Chrome checks used a temporary Next.js development server for toolbar widths from 320 to 1440 px, both themes, drawer search, category collapse, favorites and recent additions after reload. No worker or database checks were required for this UI change.
@@ -102,7 +104,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Check the builder with real workflows on the next requested stack rebuild. The next engine priority is [Execute Sub-workflow](ROADMAP.md#current-node-sequence). Design child version pinning, recursion limits, cancellation and durable parent resumption before exposing it.
+On the next requested rebuild, check the five execution views with a real worker run and confirm that the selected run stays consistent when switching between diagnostics. The next engine priority is [Execute Sub-workflow](ROADMAP.md#current-node-sequence). Design child version pinning, recursion limits, cancellation and durable parent resumption before exposing it.
 
 ## Refresh this file at the next stopping point
 
