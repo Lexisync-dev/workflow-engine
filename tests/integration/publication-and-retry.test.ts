@@ -68,6 +68,12 @@ test("playground saves drafts, freezes published graphs and tracks the dispatche
     expect(await request("workflows").then((r) => r.json())).toContainEqual({
       id,
       name: draft.name,
+      revision,
+      updatedAt: expect.any(String),
+      versionNo: 1,
+      published: false,
+      activeVersionNo: null,
+      trigger: "manual",
     });
     expect((await fetch(`${url}/workflows/${id}`)).status).toBe(404);
     expect(
