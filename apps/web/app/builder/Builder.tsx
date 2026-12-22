@@ -69,6 +69,7 @@ import { Inspector } from "./Nodes";
 import { edgeStatuses, nodeStatuses } from "./node-status";
 import { orderStarter } from "./order-starter";
 import { Palette } from "./Palette";
+import { PublishReview } from "./PublishReview";
 import { availablePosition, palettePlacement } from "./palette-drop";
 import { usePalettePreferences } from "./palette-preferences";
 import { workflowKeys } from "./query-keys";
@@ -165,6 +166,7 @@ function Editor({
   const bypass = useKeyPress("Alt", { preventDefault: false });
   const host = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
+  const [review, setReview] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [menu, setMenu] = useState<MenuTarget | null>(null);
   function showMenu(
@@ -759,7 +761,7 @@ function Editor({
             disabled={
               busy || !validation.valid || !savedCurrent || version.published
             }
-            onClick={() => perform("publish")}
+            onClick={() => setReview(true)}
           >
             <CloudUpload />
             <span>{pending === "publish" ? "Publishing…" : "Publish"}</span>
@@ -879,6 +881,17 @@ function Editor({
           </ResizablePanelGroup>
         )}
       </div>
+      {review && version && (
+        <PublishReview
+          version={version}
+          draft={toDraft({ name, nodes, edges, annotations })}
+          close={() => setReview(false)}
+          publish={() => {
+            setReview(false);
+            void perform("publish");
+          }}
+        />
+      )}
       {expanded && current && (
         <NodeEditor
           node={current}
