@@ -1,6 +1,7 @@
 import {
   Button,
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -24,9 +25,11 @@ import { workflowKeys } from "./query-keys";
 export function WorkflowMenu({
   disabled,
   localSave,
+  recovery,
   open,
 }: {
   disabled: boolean;
+  recovery: { enabled: boolean; toggle: (active: boolean) => void };
   localSave: () => void;
   open: (id?: string) => void;
 }) {
@@ -63,6 +66,12 @@ export function WorkflowMenu({
           <HardDrive />
           Save a browser copy
         </DropdownMenuItem>
+        <DropdownMenuCheckboxItem
+          checked={recovery.enabled}
+          onCheckedChange={recovery.toggle}
+        >
+          Autosave recovery copies in this tab
+        </DropdownMenuCheckboxItem>
         <DropdownMenuSeparator />
         <DropdownMenuLabel>Starter templates</DropdownMenuLabel>
         <DropdownMenuItem onSelect={() => open("order-starter")}>

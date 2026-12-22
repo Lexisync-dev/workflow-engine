@@ -76,6 +76,7 @@ import { workflowKeys } from "./query-keys";
 import { Results } from "./Results";
 import { RunButton } from "./RunButton";
 import { BuilderStoreContext, useBuilderStore } from "./useBuilderStore";
+import { useDraftRecovery } from "./useDraftRecovery";
 import { useRun } from "./useRun";
 import { validateCanvas } from "./validation";
 import { WorkflowMenu } from "./WorkflowMenu";
@@ -152,12 +153,18 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
   );
   return (
     <BuilderStoreContext.Provider value={store}>
-      <Editor compact={compact} saved={saved} failed={!initial} />
+      <Editor
+        compact={compact}
+        starter={starter}
+        saved={saved}
+        failed={!initial}
+      />
     </BuilderStoreContext.Provider>
   );
 }
 
 function Editor({
+  starter,
   compact,
   saved,
   failed,
@@ -218,6 +225,7 @@ function Editor({
   const deliver = useApiMutation(retryDelivery);
   const busy = pending !== null;
   const [version, setVersion] = useState<PlaygroundVersion | undefined>(saved);
+  const recovery = useDraftRecovery(starter ?? "local", version);
   const run = useRun(saved?.runId);
   const canvasResult =
     matchesCanvas && !run.error && pending !== "run" && pending !== "test"
@@ -311,7 +319,11 @@ function Editor({
   const requiresRun =
     !!webhook || nodes.some((node) => node.data.kind === "httpRequest");
   function mayLeave() {
-    return !busy && (!dirty || window.confirm("Discard unsaved changes?"));
+    if (busy) return false;
+    if (!dirty) return true;
+    if (!window.confirm("Discard unsaved changes?")) return false;
+    recovery.clear();
+    return true;
   }
   async function perform(action: NonNullable<typeof pending>) {
     if (busy || (action === "test" && requiresRun)) return;
@@ -334,6 +346,7 @@ function Editor({
             version && { id: version.id, revision: version.revision },
           ]);
         }
+        recovery.clear();
         setVersion(response);
         markSaved(response.name);
         window.history.replaceState(
@@ -648,6 +661,7 @@ function Editor({
         </Button>
         <WorkflowMenu
           disabled={busy}
+          recovery={recovery}
           localSave={localSave}
           open={(id) => {
             if (mayLeave())

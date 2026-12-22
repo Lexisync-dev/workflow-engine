@@ -61,6 +61,7 @@ export type BuilderState = Draft & {
     select: (id: string) => void;
     setSheet: (sheet: Sheet) => void;
     setView: (view: ExecutionView) => void;
+    recover: (draft: Draft) => void;
     rename: (name: string) => void;
     markSaved: (name: string) => void;
     showExecution: () => void;
@@ -349,6 +350,20 @@ export function createBuilderStore(
         },
         setSheet: (sheet) => set({ sheet }),
         setView: (view) => set({ view }),
+        recover: (draft) => {
+          const state = get();
+          const patch = {
+            ...cleanDraft(draft),
+            annotations: draft.annotations ?? [],
+            selected: "",
+          };
+          set({
+            ...patch,
+            ...history.record(state, { ...state, ...patch }, false),
+            matchesCanvas: false,
+            preview: { source: "sample" },
+          });
+        },
         rename: (name) => {
           if (name !== get().name) edit({ name }, "name");
         },
