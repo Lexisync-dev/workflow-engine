@@ -113,6 +113,7 @@ function clearEdges(edges: Draft["edges"]) {
 export function createBuilderStore(
   initial: Draft,
   view: ExecutionView = "results",
+  onNodeAdded?: (kind: PlaygroundKind) => void,
 ) {
   const history = createEditorHistory();
   return createStore<BuilderState>()((set, get) => {
@@ -310,6 +311,7 @@ export function createBuilderStore(
           const next = splitEdge(get(), edgeId, kind, port, id);
           if (!next) return false;
           edit({ ...selectOne(next.nodes, id), edges: clearEdges(next.edges) });
+          onNodeAdded?.(kind);
           return true;
         },
         deleteEdge: (edgeId) => {
@@ -352,11 +354,12 @@ export function createBuilderStore(
         },
         addNode: (node) => {
           const { nodes } = get();
-          if (!insertionIssue(get(), { nodes: [node], edges: [] }))
-            edit({
-              ...selectOne([...nodes, node], node.id),
-              edges: clearEdges(get().edges),
-            });
+          if (insertionIssue(get(), { nodes: [node], edges: [] })) return;
+          edit({
+            ...selectOne([...nodes, node], node.id),
+            edges: clearEdges(get().edges),
+          });
+          onNodeAdded?.(node.data.kind);
         },
         updateSelected: (data) => {
           const { nodes, selected } = get();

@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-22.** Branch `workflow-error-handling` starts at `b1b4111` on main. The first three priorities are committed as `60be4bf`. Error Trigger is committed as `bc7b30a`. This commit adds Respond to Webhook. Preserve the unrelated edit in `future.md`.
+**Snapshot taken 2026-12-22.** Branch `frontend-builder-experience` builds on main `539adcb`. The toolbar is committed as `27f1523`. This change adds the node palette. Preserve the unrelated edit in `future.md`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-[Respond to Webhook](WEBHOOK_TRIGGER.md#respond-to-webhook) implements custom JSON replies on authenticated live delivery. The response node, inspector, validation, API waiter, tests and documentation are included in this commit. No additional migration or infrastructure is required. No push or stack replacement was performed. The existing local stack still runs main with Wait.
+The builder has a responsive toolbar, compact execution tabs, themed scrollbars and a searchable [node palette](../apps/web/app/builder/Palette.tsx). Favorites and recent additions are browser-local preferences. The graph and execution contracts are unchanged. The running Podman stack was not rebuilt for these two redesigns.
 
 ## Earlier milestones
 
@@ -94,11 +94,13 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
+On `27f1523` plus the palette, web typecheck and 164 web tests passed. Isolated Chrome checks used a temporary Next.js development server for toolbar widths from 320 to 1440 px, both themes, drawer search, category collapse, favorites and recent additions after reload. No worker or database checks were required for this UI change.
+
 On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concurrency 3 with disposable PostgreSQL and Redis, including 161 web and 57 integration tests. The production build passed 25 tasks with 22 cached. Boundary checks passed. A separate live API and BullMQ worker returned the same custom 201, JSON and header twice for one authenticated event with one successful workflow run. The temporary services were removed. No manual browser walkthrough was performed. Repository lint flags unrelated import ordering in `.env.webhook-demo/send.mjs`.
 
 ## First next action
 
-Review the new response node and use the [walkthrough](WEBHOOK_TRIGGER.md#respond-to-webhook) after a requested rebuild. The next priority is [Execute Sub-workflow](ROADMAP.md#current-node-sequence). Design child version pinning, recursion limits, cancellation and durable parent resumption before exposing it.
+Check the builder with real workflows on the next requested stack rebuild. The next engine priority is [Execute Sub-workflow](ROADMAP.md#current-node-sequence). Design child version pinning, recursion limits, cancellation and durable parent resumption before exposing it.
 
 ## Refresh this file at the next stopping point
 

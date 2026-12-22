@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-21 on top of `bc7b30a`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-22 on top of `27f1523`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Builder toolbar and node palette · 2026-12-22
+
+The responsive toolbar groups panel controls and keeps the run and cancel button stable. Search matches names, descriptions and categories even when sections are collapsed. The palette stores only favorite node kinds and up to three distinct recent additions under `workflow:palette:v1` in local storage. Favorites take precedence over recent rows. Failed insertions and undo or redo leave recents unchanged.
 
 ## Respond to Webhook · 2026-12-21
 

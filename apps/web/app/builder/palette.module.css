@@ -1,0 +1,179 @@
+.palette {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--card);
+  color: var(--foreground);
+  container-type: inline-size;
+}
+.head {
+  padding: 8px 12px 12px;
+}
+.heading,
+.group button,
+.group h3,
+.row {
+  display: flex;
+  align-items: center;
+}
+.heading {
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.heading button,
+.search button {
+  color: var(--muted-foreground);
+  border-radius: 6px;
+}
+.search {
+  position: relative;
+}
+.search input {
+  background: var(--background);
+  height: 34px;
+  padding-inline: 32px;
+  border-radius: 8px;
+  font-size: 13px;
+  box-shadow: none;
+}
+.search > svg,
+.search button {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.search > svg {
+  left: 10px;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+.search button {
+  right: 3px;
+  height: 26px;
+  width: 26px;
+}
+.list {
+  overflow-y: auto;
+  padding: 0 8px 14px;
+}
+.group {
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  padding-block: 4px;
+}
+.group button {
+  border-radius: 6px;
+}
+.group h3,
+.group h3 button {
+  width: 100%;
+  font-size: 12px;
+  font-weight: 600;
+  min-height: 32px;
+  color: var(--muted-foreground);
+  gap: 6px;
+}
+.group h3 button,
+.group h3:where(:not(:has(button))) {
+  padding-inline: 6px 10px;
+}
+.group h3 button:hover {
+  color: var(--foreground);
+}
+.group :where(h3) span {
+  margin-left: auto;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+.group :where([aria-expanded="true"]) > svg:where(:first-child) {
+  transform: rotate(90deg);
+}
+.row {
+  border-radius: 8px;
+}
+.row:hover,
+.row:focus-within {
+  background: var(--muted);
+}
+.choice {
+  min-width: 0;
+  flex: 1;
+  padding: 7px 0 7px 6px;
+  gap: 9px;
+  cursor: grab;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  touch-action: pan-y;
+  user-select: none;
+}
+.choice:active {
+  cursor: grabbing;
+}
+.choice > svg {
+  flex: none;
+  touch-action: none;
+}
+.choice > svg:first-child {
+  width: 26px;
+  height: 26px;
+}
+.choice > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.choice small {
+  display: block;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.star {
+  width: 30px;
+  height: 32px;
+  justify-content: center;
+  color: var(--muted-foreground);
+}
+.star:hover,
+.star[data-favorite="true"] {
+  color: var(--warning);
+}
+.choice > svg:last-child {
+  color: var(--muted-foreground);
+}
+@media (hover: hover) {
+  .row:not(:hover, :focus-within) .star[data-favorite="false"],
+  .row:not(:hover, :focus-within) .choice > svg:last-child {
+    opacity: 0;
+  }
+}
+@container (width < 270px) {
+  .choice small,
+  .choice > svg:last-child {
+    display: none;
+  }
+  .choice {
+    gap: 7px;
+    padding-block: 6px;
+  }
+  .choice > svg:first-child {
+    width: 23px;
+    height: 23px;
+  }
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 28px 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}

@@ -10,8 +10,9 @@ import {
   serialize,
   toDraft,
 } from "../app/builder/graph";
-import { Inspector, Palette } from "../app/builder/Nodes";
+import { Inspector } from "../app/builder/Nodes";
 import { orderStarter } from "../app/builder/order-starter";
+import { Palette } from "../app/builder/Palette";
 import { renderResults } from "./render-results";
 
 test("palette, inspector and execution panel render with the example", () => {

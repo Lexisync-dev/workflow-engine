@@ -14,7 +14,6 @@
 .draft,
 .heading,
 .heading h2,
-.choice,
 .summary,
 .zoom {
   display: flex;
@@ -70,9 +69,7 @@
   text-overflow: clip;
 }
 .title svg,
-.choice > svg,
-.heading button,
-.search > svg {
+.heading button {
   color: var(--muted-foreground);
   flex-shrink: 0;
 }
@@ -166,57 +163,12 @@
   font-size: 17px;
   gap: 9px;
 }
-.search {
-  position: relative;
-  margin: 2px 0 18px;
-}
-.search > svg {
-  position: absolute;
-  top: 50%;
-  left: 13px;
-  transform: translateY(-50%);
-}
-.search input {
-  padding-left: 38px;
-  border-radius: 24px;
-  height: 40px;
-  background: var(--muted);
-  border-color: transparent;
-  box-shadow: none;
-}
-.group {
-  margin-top: 21px;
-}
-.group h3,
 .settings h4 {
   color: var(--muted-foreground);
   font-size: 11px;
   letter-spacing: 1.1px;
   text-transform: uppercase;
   font-weight: 600;
-}
-.group h3 {
-  margin: 0 0 6px 2px;
-}
-.choice {
-  margin: 0 -8px;
-  width: calc(100% + 16px);
-  padding: 8px;
-  gap: 11px;
-  font-size: 14px;
-  font-weight: 500;
-  text-align: left;
-  cursor: grab;
-  touch-action: pan-y;
-  user-select: none;
-  border-radius: 12px;
-}
-.choice:hover,
-.choice:focus-visible {
-  background: var(--muted);
-}
-.choice > span {
-  flex: 1;
 }
 .settings,
 .field {
@@ -584,12 +536,6 @@
   box-shadow: 0 2px 8px #0000000c;
 }
 
-.choice > svg {
-  touch-action: none;
-}
-.choice:active {
-  cursor: grabbing;
-}
 .canvasHost [data-drop-edge] {
   display: none;
 }

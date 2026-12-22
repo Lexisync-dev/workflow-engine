@@ -1,4 +1,4 @@
-import type { PlaygroundKind, PlaygroundVersion } from "@workflow/contracts";
+import type { PlaygroundVersion } from "@workflow/contracts";
 import {
   definitions,
   hasRequestBody,
@@ -14,8 +14,8 @@ import {
   NativeSelectOption,
   Textarea,
 } from "@workflow/ui";
-import { Plus, Search, Trash2, X } from "lucide-react";
-import { useState } from "react";
+import { Trash2, X } from "lucide-react";
+
 import { AggregateSettings } from "./AggregateSettings";
 import { AppendPreview } from "./AppendPreview";
 import s from "./builder.module.css";
@@ -30,120 +30,14 @@ import { JoinSettings } from "./JoinSettings";
 import { LimitPreview } from "./LimitPreview";
 import { LoopSettings } from "./LoopSettings";
 import { Glyph } from "./NodeGlyph";
+import { descriptions } from "./node-descriptions";
 import { SchedulePanel, ScheduleSettings } from "./SchedulePanel";
 import { SortRules } from "./SortRules";
 import { SplitOutPreview } from "./SplitOutPreview";
 import { SwitchRules } from "./SwitchRules";
 import { TransformSettings } from "./TransformSettings";
-import { type PaletteDrag, usePaletteDrag } from "./usePaletteDrag";
 import v from "./validation.module.css";
 import { WebhookCredential, WebhookPanel } from "./WebhookPanel";
-
-const descriptions = {
-  httpRequest: "Call an approved API",
-  manual: "Start with JSON",
-  schedule: "Run on a schedule",
-  webhook: "Receive HTTP events",
-  set: "Set a value",
-  math: "Calculate a value",
-  splitOut: "Split an array into ordered items",
-  filter: "Keep matching collection items",
-  sort: "Order items by one or more fields",
-  limit: "Keep the first or last collection items",
-  removeDuplicates: "Deduplicate by item or matching fields",
-  loopOverItems: "Process collection items in batches",
-  groupBy: "Group rows by one or more fields",
-  flatten: "Expand arrays or flatten nested fields",
-  dateTime: "Format and shift dates in UTC",
-  text: "Clean, split or extract text",
-  aggregate:
-    "Group items and calculate count, sum, average, minimum and maximum",
-  wait: "Pause until a deadline",
-  condition: "Split by rule",
-  switch: "Route by ordered rules",
-  join: "Match rows by fields from two collections",
-  append: "Stack collection rows from multiple branches",
-  merge: "Combine object fields from branches",
-  errorTrigger: "React to another workflow failure",
-  stopAndError: "Fail with a custom message",
-  respondToWebhook: "Return JSON to the webhook caller",
-  output: "Return data",
-};
-const groups = {
-  triggers: "Triggers",
-  integrations: "Integrations",
-  transformations: "Transformations",
-  "flow-control": "Flow control",
-  outputs: "Outputs",
-};
-
-export function Palette({
-  drag,
-  add,
-  close,
-}: {
-  drag: PaletteDrag;
-  add: (kind: PlaygroundKind) => void;
-  close: () => void;
-}) {
-  const [query, setQuery] = useState("");
-  const { handlers, ghost } = usePaletteDrag(drag, add);
-  const matches = Object.values(definitions).filter(({ name, type }) =>
-    `${name} ${descriptions[type]}`
-      .toLowerCase()
-      .includes(query.trim().toLowerCase()),
-  );
-  return (
-    <section aria-label="Node palette" className={s.side}>
-      {ghost}
-      <div className={s.heading}>
-        <h2>Nodes</h2>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label="Close nodes"
-          onClick={close}
-        >
-          <X />
-        </Button>
-      </div>
-      <div className={s.search}>
-        <Search size={17} />
-        <Input
-          placeholder="Search nodes"
-          aria-label="Search nodes"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </div>
-      {Object.entries(groups).map(([key, title]) => {
-        const nodes = matches.filter((node) => node.category === key);
-        return (
-          nodes.length > 0 && (
-            <div className={s.group} key={key}>
-              <h3>{title}</h3>
-              {nodes.map(({ type, name }) => (
-                <button
-                  key={type}
-                  type="button"
-                  className={s.choice}
-                  {...handlers(type)}
-                  title={`Drag ${name} onto the canvas or click to add`}
-                  aria-label={`Add ${name}`}
-                >
-                  <Glyph kind={type} />
-                  <span>{name}</span>
-                  <Plus size={16} />
-                </button>
-              ))}
-            </div>
-          )
-        );
-      })}
-      {!matches.length && <p className={s.hint}>No matching nodes</p>}
-    </section>
-  );
-}
 
 export function Inspector({
   graph = { nodes: [], edges: [] },
