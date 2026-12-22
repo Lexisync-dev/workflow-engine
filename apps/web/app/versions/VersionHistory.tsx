@@ -4,8 +4,13 @@ import { Button } from "@workflow/ui";
 import Link from "next/link";
 import { useState } from "react";
 import { apiMessage } from "../../lib/api/query";
-import { useApiQuery } from "../../lib/api/useApi";
-import { versionHistory, versionSnapshot } from "../builder/actions";
+import { useApiMutation, useApiQuery } from "../../lib/api/useApi";
+import {
+  saveWorkflow,
+  versionHistory,
+  versionSnapshot,
+} from "../builder/actions";
+import { restoreDraft } from "./restore";
 
 export function VersionHistory({ workflowId }: { workflowId: string }) {
   const [selection, select] = useState("");
@@ -19,6 +24,10 @@ export function VersionHistory({ workflowId }: { workflowId: string }) {
     () => versionSnapshot(workflowId, selected),
     { enabled: !!selected, gcTime: 0 },
   );
+  const restore = useApiMutation(saveWorkflow, [
+    ["workflows"],
+    ["versions", workflowId],
+  ]);
   const data = snapshot.data;
   if (history.error)
     return (
@@ -48,7 +57,11 @@ export function VersionHistory({ workflowId }: { workflowId: string }) {
               type="button"
               key={v.id}
               aria-current={selected === v.id}
-              onClick={() => select(v.id)}
+              disabled={restore.isPending}
+              onClick={() => {
+                restore.reset();
+                select(v.id);
+              }}
               className="shrink-0 rounded-lg p-3 text-left text-sm hover:bg-muted aria-current:bg-secondary"
             >
               v{v.versionNo} · {v.publishedAt ? "Published" : "Draft"}
@@ -72,6 +85,51 @@ export function VersionHistory({ workflowId }: { workflowId: string }) {
                 {data.nodes.length} nodes · {data.edges.length} connections ·{" "}
                 {data.annotations?.length ?? 0} annotations
               </p>
+              {data.published &&
+                (current.revision !== data.revision ? (
+                  <p role="alert">
+                    Workflow changed. Reload this page before restoring.
+                  </p>
+                ) : (
+                  <Button
+                    size="sm"
+                    className="mb-4"
+                    disabled={restore.isPending || restore.isSuccess}
+                    onClick={() => {
+                      const message = current.published
+                        ? "Create a new draft"
+                        : "Replace the current unpublished draft";
+                      if (
+                        !window.confirm(
+                          `${message} with version ${data.versionNo}? Published versions will stay unchanged.`,
+                        )
+                      )
+                        return;
+                      restore.mutate(
+                        [
+                          restoreDraft(current, data),
+                          { id: current.id, revision: current.revision },
+                        ],
+                        {
+                          onSuccess: () =>
+                            window.location.assign(
+                              `/builder?workflow=${current.id}`,
+                            ),
+                        },
+                      );
+                    }}
+                  >
+                    {restore.isPending ? "Restoring…" : "Restore as draft"}
+                  </Button>
+                ))}
+              {restore.error && (
+                <p role="alert">
+                  {apiMessage(
+                    restore.error,
+                    "Could not restore this version. Reload to check your draft.",
+                  )}
+                </p>
+              )}
               <ul className="divide-y">
                 {data.nodes.map((n) => (
                   <li
