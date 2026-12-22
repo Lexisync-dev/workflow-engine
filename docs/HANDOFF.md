@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-22.** Local branch `frontend-node-editor` builds on `1b4c9ea`. Last verified code commit is `41f1e74`. Preserve the unrelated local edit in `future.md`. No push or Podman change.
+**Snapshot taken 2026-12-22.** Local branch `frontend-workspace` starts at `main` revision `c1e8246`. Verified code through `9cb5206`. The branch has not been pushed. Preserve unrelated `future.md`, `.agents/` and `.codex/` changes. The running application containers were left unchanged.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-[Phases 5–7](PROGRESS.md) added an expanded node editor, local pins, isolated previews, a searchable library at `/` and version inspection and restoration at `/versions?workflow=<id>`. The new GET routes require deploying the updated API alongside web. No migration is needed.
+[Workspace phases 8–11](PROGRESS.md) add shared navigation, library management, execution monitoring, recorded playback, version comparisons, publication review and opt-in recovery. Deploy web and API together for workflow metadata, rename and the workspace run feed. No migration. The builder stays full-screen. [Remaining work](ROADMAP.md) includes live debugging and portable workflows.
 
 ## Earlier milestones
 
@@ -94,7 +94,7 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-On `41f1e74`, 182 web tests and 10 API tests passed, plus both typechecks, scoped Biome, the 24-workspace boundary check and the default Next.js production build. API listener tests needed loopback access. The optional webpack build could not parse TypeScript configuration. A temporary Next dev server returned HTTP 200 for the order starter and then aborted with a Turbopack panic. Browser approval timed out during inspection. No editor interaction, live database restore or worker test was verified.
+At `9cb5206`, 194 web tests and 10 API tests passed. All 24 typecheck tasks passed (16 cached) despite sandbox warnings from the shell version manager. Boundary checks and the web production build passed. HTTP checks returned 200 on /, /executions, /credentials, /versions and /builder. The temporary preview was stopped. A targeted integration test passed 28 assertions with disposable PostgreSQL and Redis, including rename conflicts, invalid requests, scoped listing and run filters. Browser control was unavailable. No interactive walkthrough or live worker test for these changes.
 
 On `f12d7cf` plus Metrics, all 170 web tests and typecheck passed. Isolated Chrome checks used synthetic data at 390, 788 and 1240 pixels in light and dark themes. The temporary fixture was removed. No live worker or telemetry service was tested for this redesign.
 
@@ -106,7 +106,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Run the built web app with the updated API in an isolated test environment. Double-click a starter node on desktop, check the compact tabs, map a field and verify a pin clears on reload. Publish two versions of a disposable workflow, restore the first into a draft and verify publication remains unchanged. Check a conflicting save from another tab. The next engine priority remains [Execute Sub-workflow](ROADMAP.md#current-node-sequence).
+With matching web and API builds, check the responsive sidebar, library filters, duplicate, rename, publication comparison and tab recovery on a synthetic draft. Run it with workers, inspect /executions and verify playback follows the published graph after editing the draft. Check keyboard navigation and both themes at narrow and wide widths. Continue with [workspace follow-up](ROADMAP.md#workspace-follow-up).
 
 ## Refresh this file at the next stopping point
 

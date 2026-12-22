@@ -163,3 +163,9 @@ Keep socket ownership in the API. The response node computes a JSON result, whic
 ## 2026-12-22 · Keep preview fixtures local and reuse the draft write path
 
 Pins live in editor memory and clear on reload. They never replace production inputs or enter a published graph. Isolated tests send the selected fixture to the preview endpoint only on request. Version history adds read routes. Restoration uses the existing revision-checked draft save, preserving the current name and keeping published versions immutable. Replacing an unpublished draft requires explicit confirmation because it has no independent undo history. No database changes are required.
+
+## 2026-12-22 · Separate workspace preferences, recovery and execution records
+
+Folders, tags, favorites and recently opened IDs are browser-local preferences. Opt-in tab recovery stores draft graph edits keyed by source or workflow revision in session storage. It excludes execution records and preview pins. This avoids writing incomplete edits to shared drafts. Users must still explicitly save. A rename updates workflow metadata under a revision lock and leaves published graphs unchanged. Duplication uses draft creation and carries the graph's existing credential references within the workspace.
+
+Execution playback reads stored attempts and the historical version. It never dispatches a handler. The timeline orders attempt starts and is independent of worker scheduling. The feed only requests summary fields. Run payloads load when the inspector opens.

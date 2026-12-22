@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Workspace follow-up
+
+See [progress](PROGRESS.md) for the first workspace release. Verify the interactive flows in [handoff](HANDOFF.md). Next, compare two runs, add shared organization if needed and design durable worker checkpoints before live breakpoints or stepping. Add versioned import/export with credential remapping and a template gallery. Keep server autosave separate from tab recovery and define conflict handling first.
+
 ## Current node sequence
 
 [Error handling](../packages/errors/README.md), [Error Trigger](ERROR_TRIGGER.md) and [Respond to Webhook](WEBHOOK_TRIGGER.md#respond-to-webhook) cover priorities 1–5. Continue in the order below.
