@@ -5,7 +5,7 @@ import {
 import { DirectedGraph, GraphError } from "@workflow/graph";
 import type { Draft } from "./graph";
 
-function upstreamNodes(
+export function upstreamNodes(
   id: string,
   { nodes, edges }: Pick<Draft, "nodes" | "edges">,
 ) {

@@ -519,7 +519,7 @@ function Editor({
             onAction={(id, action) => {
               const node = nodes.find((n) => n.id === id);
               if (!node) return;
-              if (action === "edit") choose(id);
+              if (action === "edit") expandNode(id);
               else if (action === "duplicate") {
                 if (!duplicate(id))
                   return toast.error("This builder supports up to 40 nodes.");
@@ -566,7 +566,10 @@ function Editor({
             zoomOnDoubleClick={false}
             onNodeDoubleClick={(_, node) => expandNode(node.id)}
             onNodeClick={(event, n) => {
-              if (!event.metaKey && !event.ctrlKey) choose(n.id);
+              if (event.metaKey || event.ctrlKey) return;
+              // A drawer on the first tap intercepts the second click.
+              if (compact) expandNode(n.id);
+              else choose(n.id);
             }}
             onPaneClick={() => select("")}
             onEdgeClick={(event) => {

@@ -4,7 +4,8 @@ import {
   type PlaygroundKind,
 } from "@workflow/contracts";
 import { validateTriggerInput } from "@workflow/node-definitions";
-import type { Tile } from "./graph";
+import { upstreamNodes } from "./expression-editor";
+import { type Draft, serialize, type Tile } from "./graph";
 
 // Explicitly opt in only local, single-input nodes. The server independently
 // checks every handler against its preview registry and rolls back the run.
@@ -42,6 +43,36 @@ export function nodeTestGraph(node: Tile, value: unknown): PlaygroundGraph {
     ],
     edges: [{ source, target: node.id, sourcePort: "out" }],
   };
+  const [issue] = graphIssues(graph);
+  if (issue) throw Error(issue.message);
+  return graph;
+}
+
+// Preview the dependency graph only. Never dispatch workers or execute sibling branches.
+export function testThroughGraph(
+  id: string,
+  draft: Pick<Draft, "nodes" | "edges">,
+  sample: string,
+): PlaygroundGraph {
+  const ids = new Set([id, ...upstreamNodes(id, draft).map((n) => n.id)]);
+  const graph = serialize({
+    name: "Preview",
+    nodes: draft.nodes.filter((n) => ids.has(n.id)),
+    edges: draft.edges.filter((e) => ids.has(e.source) && ids.has(e.target)),
+  });
+  const manual = graph.nodes.find((n) => n.kind === "manual");
+  if (!manual)
+    throw Error("Testing previous steps requires a connected manual trigger.");
+  for (const n of graph.nodes) {
+    if (
+      !supported.has(n.kind) &&
+      !["manual", "merge", "join", "append"].includes(n.kind)
+    )
+      throw Error(
+        "This path contains a node that cannot run in a local preview.",
+      );
+  }
+  manual.config = { ...manual.config, json: sample };
   const [issue] = graphIssues(graph);
   if (issue) throw Error(issue.message);
   return graph;

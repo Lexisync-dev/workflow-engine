@@ -5,10 +5,10 @@ import { PreviewInput } from "./ExpressionPreview";
 import { referenceOptions } from "./expression-editor";
 import { previewSource } from "./expression-preview";
 import type { Tile } from "./graph";
-import { NodeTest } from "./NodeTest";
+
 import { useBuilderStore } from "./useBuilderStore";
 
-export function NodeInput({ node }: { node: Tile }) {
+export function useNodeInput(node: Tile) {
   const id = node.id;
   const nodes = useBuilderStore((s) => s.nodes);
   const edges = useBuilderStore((s) => s.edges);
@@ -35,6 +35,16 @@ export function NodeInput({ node }: { node: Tile }) {
   const ports = selected && snapshot?.ports?.get(selected.id);
   const value = selected ? snapshot?.outputs.get(selected.id) : input;
 
+  return { id, snapshot, data, selected, choose, available, ports, value };
+}
+
+export function NodeInput({
+  input,
+}: {
+  input: ReturnType<typeof useNodeInput>;
+}) {
+  const { id, snapshot, data, selected, choose, available, ports, value } =
+    input;
   return (
     <>
       {snapshot && (
@@ -53,7 +63,6 @@ export function NodeInput({ node }: { node: Tile }) {
         </NativeSelect>
       )}
       {!selected && <PreviewInput nodeId={id} data={data} />}
-      {value !== undefined && <NodeTest key={id} node={node} value={value} />}
       {ports && value === undefined ? (
         Object.entries(ports).map(([port, item]) => (
           <DataViewer key={port} value={item} label={port} />

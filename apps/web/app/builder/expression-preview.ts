@@ -26,7 +26,8 @@ export type PreviewSnapshot = {
   ports?: Map<string, Outputs>;
 };
 export type PreviewState = {
-  source: "sample" | "test" | "history" | "pinned";
+  source: "sample" | "test" | "history" | "pinned" | "path";
+  path?: PreviewSnapshot;
   pinned?: PreviewSnapshot;
   sample?: string;
   overrideInput?: boolean;
@@ -196,6 +197,7 @@ export function previewExpression(
 export function togglePin(
   state: PreviewState,
   id: string,
+  current = state.source === "sample" ? undefined : state[state.source],
 ): Partial<PreviewState> {
   const pins: PreviewSnapshot = {
     label: "Pinned data",
@@ -216,7 +218,6 @@ export function togglePin(
           source: state.source === "pinned" ? "sample" : state.source,
         };
   }
-  const current = state.source === "sample" ? undefined : state[state.source];
   const ports = current?.ports?.get(id);
   if (!current || !ports) return {};
   singleOutput(pins, id, ports);

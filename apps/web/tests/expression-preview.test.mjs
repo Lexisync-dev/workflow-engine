@@ -187,3 +187,30 @@ test("pinning survives newer tests without changing the recorded snapshot", asyn
   expect(next.pinned).toBeUndefined();
   expect(test.outputs.has("order")).toBe(true);
 });
+
+test("pin the isolated result and its input instead of a previous workflow output", async () => {
+  const { togglePin } = await import("../app/builder/expression-preview");
+  const isolated = testSnapshot(
+    { edges: [{ source: "sample", sourcePort: "out", target: "math" }] },
+    {
+      attempts: [
+        {
+          nodeKey: "sample",
+          status: "succeeded",
+          output: { out: { total: 5 } },
+        },
+        {
+          nodeKey: "math",
+          status: "succeeded",
+          output: { out: { total: 10 } },
+        },
+      ],
+    },
+  );
+  const state = { source: "sample", sample: '{"total":5}' };
+  const { pinned } = togglePin(state, "math", isolated);
+  expect(pinned.inputs.get("math")).toEqual({ total: 5 });
+  expect(pinned.ports.get("math")).toEqual({ out: { total: 10 } });
+  expect(pinned.outputs.has("sample")).toBe(false);
+  expect(state.pinned).toBeUndefined();
+});

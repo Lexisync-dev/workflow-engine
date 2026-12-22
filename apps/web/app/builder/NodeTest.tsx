@@ -1,51 +1,79 @@
 import { Button } from "@workflow/ui";
 import { FlaskConical } from "lucide-react";
+import { useState } from "react";
 import { apiMessage } from "../../lib/api/query";
 import { useApiMutation } from "../../lib/api/useApi";
 import { testWorkflow } from "./actions";
-import { DataViewer } from "./DataViewer";
+import { testSnapshot } from "./expression-preview";
 import type { Tile } from "./graph";
-import { nodeTestGraph } from "./node-test";
+import { nodeTestGraph, testThroughGraph } from "./node-test";
+import { useBuilderStore } from "./useBuilderStore";
 
-export function NodeTest({ node, value }: { node: Tile; value: unknown }) {
+export function useNodeTest(
+  node: Tile,
+  value: unknown,
+  through: boolean,
+  sample: string,
+  showOutput: () => void,
+) {
+  const nodes = useBuilderStore((s) => s.nodes);
+  const edges = useBuilderStore((s) => s.edges);
+  const source = useBuilderStore((s) => s.preview.source);
+  const setPreview = useBuilderStore((s) => s.actions.setPreview);
+  const [testedSource, setTestedSource] = useState<string>();
   const test = useApiMutation(testWorkflow);
   let graph: ReturnType<typeof nodeTestGraph>;
   try {
-    graph = nodeTestGraph(node, value);
+    if (through) graph = testThroughGraph(node.id, { nodes, edges }, sample);
+    else if (value === undefined)
+      throw Error("Select a single input to test this node.");
+    else graph = nodeTestGraph(node, value);
   } catch (error) {
-    return (
-      <p className="my-2 text-xs">
-        {error instanceof Error ? error.message : "Check test input."}
-      </p>
-    );
+    return {
+      reason: error instanceof Error ? error.message : "Check test input.",
+    };
   }
   const matches =
     test.variables &&
-    JSON.stringify(test.variables[0]) === JSON.stringify(graph);
+    JSON.stringify(test.variables[0]) === JSON.stringify(graph) &&
+    testedSource === (through ? "through" : source);
   const data = matches ? test.data : undefined;
-  const result = data?.attempts.find((a) => a.nodeKey === node.id);
+  const snapshot = data && testSnapshot(graph, data);
+  if (snapshot) snapshot.label = through ? "Path test" : "Isolated test";
+  return {
+    through,
+    pending: test.isPending,
+    run: () => {
+      setTestedSource(through ? "through" : source);
+      test.mutate([graph], {
+        onSuccess(result) {
+          if (!through) return;
+          const path = testSnapshot(graph, result);
+          path.label = `Test through ${node.data.label || node.id}`;
+          setPreview({ source: "path", path });
+        },
+      });
+      showOutput();
+    },
+    snapshot,
+    data,
+    error:
+      matches && test.error
+        ? apiMessage(test.error, "Node test failed.")
+        : undefined,
+  };
+}
+
+export function NodeTest({ test }: { test: ReturnType<typeof useNodeTest> }) {
+  if (test.reason) return <p className="my-2 text-xs">{test.reason}</p>;
   return (
-    <div className="my-3 space-y-2">
-      <Button
-        size="sm"
-        disabled={test.isPending}
-        onClick={() => test.mutate([graph])}
-      >
-        <FlaskConical />
-        {test.isPending ? "Testing…" : "Test node"}
-      </Button>
-      {matches && test.error && (
-        <p role="alert">{apiMessage(test.error, "Node test failed.")}</p>
-      )}
-      {data && (
-        <p role="status">
-          Isolated test · {data.status} · {data.durationMs} ms
-        </p>
-      )}
-      {data?.errorMessage && <p role="alert">{data.errorMessage}</p>}
-      {result?.output && (
-        <DataViewer value={result.output} label="Test output" />
-      )}
-    </div>
+    <Button size="sm" disabled={test.pending} onClick={test.run}>
+      <FlaskConical />
+      {test.pending
+        ? "Testing…"
+        : test.through
+          ? "Test through node"
+          : "Test node"}
+    </Button>
   );
 }

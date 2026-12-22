@@ -18,7 +18,8 @@ import { PreviewSourceSelect } from "./ExpressionPreview";
 import { togglePin } from "./expression-preview";
 import type { Tile } from "./graph";
 import { MappingTarget } from "./MappingTarget";
-import { NodeInput } from "./NodeInput";
+import { NodeInput, useNodeInput } from "./NodeInput";
+import { NodeTest, useNodeTest } from "./NodeTest";
 import s from "./node-editor.module.css";
 import { useBuilderStore } from "./useBuilderStore";
 
@@ -36,8 +37,21 @@ export function NodeEditor({
   const [target, setTarget] = useState<HTMLDivElement | null>(null);
   const [tab, setTab] = useState("Parameters");
   const preview = useBuilderStore((s) => s.preview);
-  const snapshot =
-    preview.source === "sample" ? undefined : preview[preview.source];
+  const input = useNodeInput(node);
+  const [isolated, setIsolated] = useState(false);
+  const manual = useBuilderStore((s) =>
+    s.nodes.some((n) => n.data.kind === "manual"),
+  );
+  const canRunPath =
+    manual &&
+    !input.selected &&
+    !preview.overrideInput &&
+    (preview.source === "sample" || preview.source === "path");
+  const through = canRunPath && !isolated;
+  const test = useNodeTest(node, input.value, through, input.data.sample, () =>
+    setTab("Output"),
+  );
+  const snapshot = test.snapshot ?? input.snapshot;
 
   const output = snapshot?.ports?.get(node.id);
   const setPreview = useBuilderStore((s) => s.actions.setPreview);
@@ -48,7 +62,24 @@ export function NodeEditor({
       content: (
         <>
           {!compact && <div ref={setTarget} />}
-          <NodeInput node={node} />
+          {canRunPath && (
+            <label className="mb-3 flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={isolated}
+                disabled={test.pending}
+                onChange={(e) => setIsolated(e.target.checked)}
+              />
+              Test only this node with the displayed input
+            </label>
+          )}
+          {through && (
+            <p className="mb-2">
+              Test through node runs previous steps from the manual trigger
+              sample.
+            </p>
+          )}
+          <NodeInput input={input} />
         </>
       ),
     },
@@ -64,26 +95,54 @@ export function NodeEditor({
       title: "Output",
       content: (
         <>
-          {(pinned || output) && (
-            <Button
-              variant="outline"
-              size="sm"
-              title="Pinned data stays in this tab and is never published"
-              onClick={() => setPreview(togglePin(preview, node.id))}
-            >
-              {pinned ? <PinOff /> : <Pin />}
-              {pinned ? "Unpin output" : "Pin output"}
-            </Button>
-          )}
-          {output === undefined ? (
-            "Test the workflow or choose Use for previews in History."
+          {(!compact || test.reason) && <NodeTest test={test} />}
+          {test.pending ? (
+            <p role="status">Testing…</p>
+          ) : test.error ? (
+            <p role="alert">{test.error}</p>
           ) : (
             <>
-              <p>{snapshot?.label} · Recorded output</p>
-              {Object.entries(output).map(([port, value]) => (
-                <DataViewer key={port} value={value} label={port} />
-              ))}
-              {!Object.keys(output).length && <p>No ports emitted data.</p>}
+              {test.data && (
+                <p role="status">
+                  {test.through ? "Path test" : "Isolated test"} ·{" "}
+                  {test.data.status} · {test.data.durationMs} ms
+                </p>
+              )}
+              {test.data?.errorMessage && (
+                <p role="alert">{test.data.errorMessage}</p>
+              )}
+              {(pinned || output) && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  title="Pinned data stays in this tab and is never published"
+                  onClick={() =>
+                    setPreview(togglePin(preview, node.id, snapshot))
+                  }
+                >
+                  {pinned ? <PinOff /> : <Pin />}
+                  {pinned ? "Unpin output" : "Pin output"}
+                </Button>
+              )}
+              {output === undefined ? (
+                test.data ? (
+                  test.data.status === "succeeded" ? (
+                    <p>This node was skipped. Check the upstream branch.</p>
+                  ) : null
+                ) : (
+                  <p>
+                    Test the workflow or choose Use for previews in History.
+                  </p>
+                )
+              ) : (
+                <>
+                  {!test.data && <p>{snapshot?.label} · Recorded output</p>}
+                  {Object.entries(output).map(([port, value]) => (
+                    <DataViewer key={port} value={value} label={port} />
+                  ))}
+                  {!Object.keys(output).length && <p>No ports emitted data.</p>}
+                </>
+              )}
             </>
           )}
         </>
@@ -103,6 +162,7 @@ export function NodeEditor({
           <DialogDescription className="sr-only">
             Changes apply directly to the workflow draft.
           </DialogDescription>
+
           <PreviewSourceSelect />
           <Button size="sm" onClick={close}>
             Done
@@ -110,6 +170,11 @@ export function NodeEditor({
         </div>
         {compact ? (
           <Tabs value={tab} onValueChange={setTab} className={s.mobile}>
+            {!test.reason && (
+              <div className="self-center">
+                <NodeTest test={test} />
+              </div>
+            )}
             <TabsList aria-label="Node editor views">
               {panes.map((p) => (
                 <TabsTrigger value={p.title} key={p.title}>

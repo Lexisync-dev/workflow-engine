@@ -38,6 +38,7 @@ export function ExpressionPreview({
         <strong>Live preview</strong>
         {preview.type && <span className={s.type}>{preview.type}</span>}
         {(state.test ||
+          state.path ||
           state.history ||
           state.pinned ||
           state.sample !== undefined) && (
@@ -84,6 +85,9 @@ export function PreviewSourceSelect() {
       }
     >
       <NativeSelectOption value="sample">Sample input</NativeSelectOption>
+      {state.path && (
+        <NativeSelectOption value="path">{state.path.label}</NativeSelectOption>
+      )}
       {state.pinned && (
         <NativeSelectOption value="pinned">Pinned data</NativeSelectOption>
       )}

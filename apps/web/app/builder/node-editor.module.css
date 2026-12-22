@@ -73,5 +73,12 @@
   .bar {
     gap: 6px;
     padding: 8px;
+    flex-wrap: wrap;
+  }
+  .bar h2 {
+    flex-basis: 100%;
+  }
+  .bar select {
+    max-width: 34vw;
   }
 }
