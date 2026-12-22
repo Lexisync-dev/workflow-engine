@@ -10,4 +10,38 @@
     color: var(--foreground);
     font-family: "Roboto Variable", system-ui, sans-serif;
   }
+
+  /* Keep the drag target stable while the visible thumb grows on hover. */
+  @media (forced-colors: none) {
+    ::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-button {
+      display: none;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      border: 4px solid transparent;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--foreground) 38%, transparent)
+        padding-box;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      border-width: 3px;
+      background-color: color-mix(in srgb, var(--foreground) 58%, transparent);
+    }
+
+    ::-webkit-scrollbar-thumb:active {
+      border-width: 2px;
+      background-color: color-mix(in srgb, var(--foreground) 75%, transparent);
+    }
+  }
 }

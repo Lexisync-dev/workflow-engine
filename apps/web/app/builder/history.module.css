@@ -21,7 +21,9 @@
   flex-direction: column;
   background: var(--card);
   border-right: 1px solid var(--line);
-  scrollbar-width: thin;
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+  }
 }
 .row {
   display: grid;
