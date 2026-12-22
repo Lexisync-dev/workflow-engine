@@ -108,3 +108,30 @@ test("canvas status and inspector present the same live validation results", () 
     renderToStaticMarkup(createElement(Inspector, { node: nodes[1], issues })),
   ).toContain("Connect this node");
 });
+
+test("connection preview marks pending, allowed and blocked drops without intercepting pointer events", async () => {
+  const { ConnectionPreview } = await import(
+    "../app/builder/ConnectionPreview"
+  );
+  for (const connectionStatus of [null, "valid", "invalid"]) {
+    const html = renderToStaticMarkup(
+      createElement(
+        "svg",
+        null,
+        createElement(ConnectionPreview, {
+          fromX: 5,
+          fromY: 25,
+          fromPosition: "right",
+          toX: 300,
+          toY: 90,
+          toPosition: "left",
+          connectionStatus,
+        }),
+      ),
+    );
+    expect(html).toContain(`data-validity="${connectionStatus ?? "pending"}"`);
+    expect(html).toContain('pointer-events="none"');
+    expect(html).toContain('cx="300"');
+    expect(html).not.toContain("NaN");
+  }
+});

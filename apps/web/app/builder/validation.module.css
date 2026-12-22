@@ -28,9 +28,20 @@
   background: var(--card);
 }
 .feedback {
-  bottom: 72px;
+  bottom: 62px;
+  height: auto;
+  overflow-wrap: anywhere;
   max-width: calc(100% - 32px);
   pointer-events: none;
+}
+.feedback svg {
+  flex: none;
+}
+.feedback[data-validity="invalid"] {
+  color: var(--destructive);
+}
+.feedback[data-validity="valid"] {
+  color: var(--success);
 }
 .panel {
   max-width: calc(100vw - 24px);

@@ -50,6 +50,7 @@ import { AlignmentGuides } from "./AlignmentControls";
 import { AnnotationsLayer, useFitCanvas } from "./AnnotationsLayer";
 import { portHeight } from "./alignment";
 import s from "./builder.module.css";
+import { ConnectionPreview } from "./ConnectionPreview";
 import { ExecutionEdge } from "./ExecutionEdge";
 import type { Tile } from "./graph";
 import { ActionContext, type NodeAction, NodeActions } from "./NodeActions";
@@ -360,6 +361,7 @@ export function Canvas({
           <StatusContext.Provider value={states}>
             <ReactFlow<Tile>
               {...props}
+              connectionLineComponent={ConnectionPreview}
               isValidConnection={({
                 source,
                 target,

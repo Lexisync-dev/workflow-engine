@@ -421,6 +421,14 @@
   --tone: var(--success);
 }
 
+.tile :global(.react-flow__handle.connectingfrom) {
+  background: var(--primary);
+  border-color: var(--card);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 25%, transparent);
+}
+:global(.react-flow__edge:hover) .wire {
+  filter: drop-shadow(0 0 2px var(--edge));
+}
 .insert {
   display: none;
   overflow: visible;
@@ -435,7 +443,7 @@
   place-items: center;
   width: 26px;
   height: 26px;
-  border-radius: 50%;
+  border-radius: 7px;
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--foreground);
