@@ -1,6 +1,18 @@
 # Implementation progress
 
-Last reviewed 2026-12-21 on top of `c94bb8b`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-21 on top of `bc7b30a`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Respond to Webhook · 2026-12-21
+
+[Respond to Webhook](WEBHOOK_TRIGGER.md#respond-to-webhook) returns fixed or expression-based JSON, a validated status and restricted headers. A live worker check verified two matching responses for one execution.
+
+## Error Trigger · 2026-12-21
+
+[Error Trigger](ERROR_TRIGGER.md) adds explicit activation, atomic handler admission, unique failed-run lineage, restart-safe dispatch and recursion prevention. A real worker and scheduler completed a queued handler after a worker restart on temporary services.
+
+## Error handling · 2026-12-21
+
+[Stop and Error, node failure routing and bounded retries](../packages/errors/README.md) are implemented on `workflow-error-handling`. The worker reuses persisted waits for retry backoff. External requests support error routing only. The initial milestone was committed as `60be4bf`.
 
 ## Durable Wait · 2026-12-21
 

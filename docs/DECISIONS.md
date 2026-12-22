@@ -147,3 +147,15 @@ Text and Date & Time explicitly select one object or a collection to avoid mista
 ## 2026-12-21 · Suspend the run at a durable Wait
 
 The existing sequential scheduler makes a whole-run pause safe between attempts. PostgreSQL owns the deadline so a lost queue message or restarted process cannot erase it. The worker rechecks eligibility under lock and restores committed outputs on the same version. A normal wake consumes no crash recovery budget. The [Wait guide](WAIT.md) explains lease loss, preview behavior and timing limits.
+
+## 2026-12-21 · Retry before routing errors
+
+A retry delay uses the durable waiting state so the worker can release its slot. Only explicitly eligible local operations opt into automatic retries. An external request may already have produced a side effect. Handled errors produce a sanitized, reusable output checkpoint. Only an intentional Stop and Error can expose a matching author-configured message. This keeps arbitrary handler exceptions out of execution history. See [the policy contract](../packages/errors/README.md).
+
+## 2026-12-21 · Pin one error handler per source
+
+Failure and handler admission share a transaction to remove the gap between recording failure and dispatch. The scheduler can recover queued handler runs using their unique source reference. The failure payload omits raw data and free-form messages. Error Trigger versions never recursively raise handler runs. See [Error Trigger](ERROR_TRIGGER.md).
+
+## 2026-12-21 · Return committed responses at authenticated ingress
+
+Keep socket ownership in the API. The response node computes a JSON result, which the normal attempt checkpoint persists. Only the authenticated live caller can receive that result through webhook delivery. A bounded wait outside the admission transaction avoids holding database locks while workers run. Existing graphs retain immediate acknowledgement. See [response limits](WEBHOOK_TRIGGER.md#respond-to-webhook).

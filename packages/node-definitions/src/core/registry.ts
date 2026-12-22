@@ -1,3 +1,4 @@
+import { policyDefaults, readPolicy, supportsPolicy } from "@workflow/errors";
 import type {
   OutputPort,
   PlaygroundKind,
@@ -15,6 +16,8 @@ import {
   validateHttpDraft,
 } from "../integrations/http-request";
 import { outputDefinition } from "../outputs/output";
+import { respondToWebhookDefinition } from "../outputs/respond-to-webhook";
+import { stopAndErrorDefinition } from "../outputs/stop-and-error";
 import { aggregateDefinition, metricRules } from "../transformations/aggregate";
 import { dateTimeDefinition } from "../transformations/date-time";
 import { filterDefinition, filterRules } from "../transformations/filter";
@@ -27,6 +30,7 @@ import { setDefinition } from "../transformations/set";
 import { sortDefinition, sortRules } from "../transformations/sort";
 import { splitOutDefinition } from "../transformations/split-out";
 import { textDefinition } from "../transformations/text";
+import { errorTriggerDefinition } from "../triggers/error-trigger";
 import { manualDefinition } from "../triggers/manual";
 import { scheduleDefinition } from "../triggers/schedule";
 import { validateWebhook, webhookDefinition } from "../triggers/webhook";
@@ -35,6 +39,7 @@ import { checkJson, invalid, object } from "./validation";
 export const definitions = {
   manual: manualDefinition,
   schedule: scheduleDefinition,
+  errorTrigger: errorTriggerDefinition,
   webhook: webhookDefinition,
   httpRequest: httpRequestDefinition,
   set: setDefinition,
@@ -56,6 +61,8 @@ export const definitions = {
   join: joinDefinition,
   append: appendDefinition,
   merge: mergeDefinition,
+  stopAndError: stopAndErrorDefinition,
+  respondToWebhook: respondToWebhookDefinition,
   output: outputDefinition,
 } satisfies Record<PlaygroundKind, NodeDefinition>;
 export function inputPorts(kind: PlaygroundKind): readonly InputPort[] {
@@ -68,6 +75,11 @@ export function outputPorts(
   config: Record<string, string> = definitions[kind].defaults,
 ): OutputPort[] {
   const definition: NodeDefinition = definitions[kind];
+  if (supportsPolicy(kind) && config.onError === "route")
+    return [
+      { id: "out", label: "Success" },
+      { id: "error", label: "Error", color: "var(--destructive)" },
+    ];
   return (
     definition.resolvePorts?.(config) ??
     definition.ports.map((id) => ({ id, label: id }))
@@ -98,13 +110,20 @@ export function validateNode(
     config = { ...config, valueMode: "fixed" };
   if (
     !object(config) ||
-    Object.keys(config).length !==
-      Object.keys(definitions[kind].defaults).length ||
+    Object.keys(config).some(
+      (k) =>
+        !Object.hasOwn(definitions[kind].defaults, k) &&
+        !(supportsPolicy(kind) && Object.hasOwn(policyDefaults, k)),
+    ) ||
     Object.keys(definitions[kind].defaults).some(
       (k) => typeof config[k] !== "string",
     )
   )
     invalid(`Invalid settings for ${kind}.`);
+  if (supportsPolicy(kind) && !readPolicy(kind, config))
+    invalid(
+      "Choose a valid error policy, 0–5 local retries and a 0–3600 second delay.",
+    );
   checkJson(config);
   if (kind === "webhook" && draft) validateWebhook(config, true);
   if (kind === "httpRequest") validateHttpDraft(config);
@@ -122,5 +141,10 @@ export function validateNode(
 }
 
 export function isTrigger(kind: string) {
-  return kind === "manual" || kind === "webhook" || kind === "schedule";
+  return (
+    kind === "errorTrigger" ||
+    kind === "manual" ||
+    kind === "webhook" ||
+    kind === "schedule"
+  );
 }

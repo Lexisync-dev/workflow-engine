@@ -6,6 +6,7 @@ import { WorkflowRunTransitionEntity } from "./entities/run-transition.entity";
 import { UserEntity } from "./entities/user.entity";
 import { WorkflowEntity } from "./entities/workflow.entity";
 import { WorkflowEdgeEntity } from "./entities/workflow-edge.entity";
+import { WorkflowErrorHandlerEntity } from "./entities/workflow-error-handler.entity";
 import { WorkflowNodeEntity } from "./entities/workflow-node.entity";
 import { WorkflowRunEntity } from "./entities/workflow-run.entity";
 import {
@@ -30,6 +31,7 @@ import { Webhooks1797520000000 } from "./migrations/1797520000000-webhooks";
 import { Schedules1797530000000 } from "./migrations/1797530000000-schedules";
 import { LoopBatches1797540000000 } from "./migrations/1797540000000-loop-batches";
 import { DurableWait1797550000000 } from "./migrations/1797550000000-durable-wait";
+import { ErrorHandlers1797560000000 } from "./migrations/1797560000000-error-handlers";
 export function databaseOptions() {
   return {
     ...postgresConfig(),
@@ -47,6 +49,7 @@ export function databaseOptions() {
       WorkflowTriggerEventEntity,
       WorkspaceMemberEntity,
       WorkflowEntity,
+      WorkflowErrorHandlerEntity,
       WorkflowVersionEntity,
       WorkflowNodeEntity,
       WorkflowEdgeEntity,
@@ -70,6 +73,7 @@ export function databaseOptions() {
       Schedules1797530000000,
       LoopBatches1797540000000,
       DurableWait1797550000000,
+      ErrorHandlers1797560000000,
     ],
     migrationsRun: true,
   };

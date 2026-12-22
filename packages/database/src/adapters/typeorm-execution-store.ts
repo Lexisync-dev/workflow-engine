@@ -8,6 +8,7 @@ import { NodeAttemptEntity } from "../entities/node-attempt.entity";
 import { WorkflowRunTransitionEntity } from "../entities/run-transition.entity";
 import { WorkflowNodeEntity } from "../entities/workflow-node.entity";
 import { WorkflowRunEntity } from "../entities/workflow-run.entity";
+import { enqueueFailureHandler } from "../repositories/error-handler.repository";
 
 import { reusedAttempts } from "./retry-outputs";
 
@@ -137,6 +138,8 @@ export class TypeOrmExecutionStore
           }
           await manager.save(run);
           await manager.save(WorkflowRunTransitionEntity, change);
+          if (change.toStatus === "failed")
+            await enqueueFailureHandler(manager, change);
         },
       });
     });

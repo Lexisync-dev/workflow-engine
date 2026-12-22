@@ -20,6 +20,8 @@ import { AggregateSettings } from "./AggregateSettings";
 import { AppendPreview } from "./AppendPreview";
 import s from "./builder.module.css";
 import { DuplicatePreview } from "./DuplicatePreview";
+import { ErrorSettings } from "./ErrorSettings";
+import { ErrorTriggerPanel, FailureSource } from "./ErrorTriggerPanel";
 import { ExpressionField } from "./ExpressionField";
 import { FilterRules } from "./FilterRules";
 import type { Draft, Tile } from "./graph";
@@ -62,6 +64,9 @@ const descriptions = {
   join: "Match rows by fields from two collections",
   append: "Stack collection rows from multiple branches",
   merge: "Combine object fields from branches",
+  errorTrigger: "React to another workflow failure",
+  stopAndError: "Fail with a custom message",
+  respondToWebhook: "Return JSON to the webhook caller",
   output: "Return data",
 };
 const groups = {
@@ -212,11 +217,13 @@ export function Inspector({
                 value={data.kind}
                 onChange={(event) => {
                   const kind =
-                    event.target.value === "schedule"
-                      ? "schedule"
-                      : event.target.value === "webhook"
-                        ? "webhook"
-                        : "manual";
+                    event.target.value === "errorTrigger"
+                      ? "errorTrigger"
+                      : event.target.value === "schedule"
+                        ? "schedule"
+                        : event.target.value === "webhook"
+                          ? "webhook"
+                          : "manual";
                   update({
                     kind,
                     label:
@@ -230,6 +237,9 @@ export function Inspector({
                 <NativeSelectOption value="manual">
                   Manual trigger
                 </NativeSelectOption>
+                <NativeSelectOption value="errorTrigger">
+                  Error Trigger
+                </NativeSelectOption>
                 <NativeSelectOption value="schedule">
                   Schedule Trigger
                 </NativeSelectOption>
@@ -238,6 +248,22 @@ export function Inspector({
                 </NativeSelectOption>
               </NativeSelect>
             </div>
+          )}
+          {data.kind === "errorTrigger" && (
+            <FailureSource
+              workflowId={version?.id}
+              value={data.config.sourceWorkflowId}
+              change={(sourceWorkflowId) =>
+                update({ ...data, config: { sourceWorkflowId } })
+              }
+            />
+          )}
+          {data.kind === "webhook" && (
+            <p className={s.hint}>
+              {graph.nodes.some((n) => n.data.kind === "respondToWebhook")
+                ? "Live requests wait up to 10 seconds for Respond to Webhook."
+                : "Live requests return 202 immediately. Add Respond to Webhook to customize the response."}
+            </p>
           )}
           {data.kind === "schedule" && (
             <ScheduleSettings
@@ -277,7 +303,8 @@ export function Inspector({
                   change={(config) => update({ ...data, config })}
                 />
               ) : null;
-            if (data.kind === "schedule") return null;
+            if (data.kind === "schedule" || data.kind === "errorTrigger")
+              return null;
             if (data.kind === "loopOverItems" && key === "steps" && node)
               return (
                 <LoopSettings
@@ -397,7 +424,8 @@ export function Inspector({
                       update({ ...data, config: { ...data.config, value } })
                     }
                   />
-                ) : (data.kind === "wait" && key === "amount") ||
+                ) : (data.kind === "respondToWebhook" && key === "status") ||
+                  (data.kind === "wait" && key === "amount") ||
                   (data.kind === "limit" && key === "count") ||
                   key === "batchSize" ? (
                   <Input {...props} inputMode="numeric" pattern="[0-9]*" />
@@ -419,8 +447,18 @@ export function Inspector({
             <SplitOutPreview node={node} graph={graph} />
           )}
           <p className={s.hint}>{definition.hint}</p>
+          <ErrorSettings
+            kind={data.kind}
+            config={data.config}
+            change={(config) => update({ ...data, config })}
+          />
           {isTrigger(data.kind) && version && (
             <>
+              <ErrorTriggerPanel
+                version={version}
+                saved={!!savedCurrent}
+                failure={data.kind === "errorTrigger"}
+              />
               <SchedulePanel
                 version={version}
                 saved={!!savedCurrent}

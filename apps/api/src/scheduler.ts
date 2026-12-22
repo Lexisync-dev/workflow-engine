@@ -4,7 +4,7 @@ import { executionConfig } from "@workflow/config";
 import { databaseOptions, dispatchDueWaits } from "@workflow/database";
 import { createLogger } from "@workflow/logger";
 import { RunPublisher } from "@workflow/queue";
-import { Schedules } from "@workflow/triggers";
+import { ErrorTriggers, Schedules } from "@workflow/triggers";
 import { DataSource } from "typeorm";
 
 const log = createLogger("scheduler");
@@ -16,6 +16,7 @@ async function main() {
   }).initialize();
   const publisher = new RunPublisher();
   const schedules = new Schedules(db);
+  const failures = new ErrorTriggers(db);
   const stop = new AbortController();
   for (const signal of ["SIGINT", "SIGTERM"] as const)
     process.once(signal, () => stop.abort());
@@ -26,6 +27,10 @@ async function main() {
         await dispatchDueWaits(db, (id) => publisher.dispatch(id)).catch(() =>
           log.error("wait.dispatch_failed"),
         );
+      if (!local)
+        await failures
+          .dispatchPending((id) => publisher.dispatch(id))
+          .catch(() => log.error("error_trigger.dispatch_failed"));
       await schedules
         .admitDue()
         .catch(() => log.error("schedule.admission_failed"));

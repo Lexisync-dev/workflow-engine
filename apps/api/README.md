@@ -52,7 +52,7 @@ See [key setup and rotation](../../packages/credentials/README.md). Local access
 
 See [setup and example requests](../../docs/WEBHOOK_TRIGGER.md) and the [delivery contract](../../packages/triggers/README.md#api-and-delivery-semantics). Manage a saved workflow with GET and POST on `/playground/workflows/:id/webhook`. The [action contract](../../packages/contracts/src/webhooks.ts) requires the latest revision and observed active version. Use listen or stop for a test sample and activate or deactivate for production delivery. Publish before activating.
 
-Only the two webhook ingress methods use `X-Webhook-Secret` instead of the platform bearer token. GET and POST on `/webhooks/:scope/:id` accept the configured method with `scope` equal to test or live. Live delivery also requires `X-Event-Id`. The API returns 202 and never waits for the worker output. In production set `WORKFLOW_WEBHOOK_BASE_URL` to the externally reachable HTTPS API base. Webhook workflows reject direct version runs and temporary execution previews. Explicit reruns remain available.
+Only the two webhook ingress methods use `X-Webhook-Secret` instead of the platform bearer token. GET and POST on `/webhooks/:scope/:id` accept the configured method with `scope` equal to test or live. Live delivery also requires `X-Event-Id`. The default response is 202. A live workflow with [Respond to Webhook](../../docs/WEBHOOK_TRIGGER.md#respond-to-webhook) waits up to 10 seconds after dispatch for a custom JSON reply. In production set `WORKFLOW_WEBHOOK_BASE_URL` to the externally reachable HTTPS API base. Webhook workflows reject direct version runs and temporary execution previews. Explicit reruns remain available.
 
 ## Schedule Trigger
 

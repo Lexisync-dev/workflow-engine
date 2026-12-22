@@ -1,5 +1,7 @@
 # @workflow/triggers
 
+[Error Trigger](../../docs/ERROR_TRIGGER.md) binds a published handler to a source workflow and redispatches pending failure runs.
+
 Server-side webhook activation, sample capture and durable event admission for the single workspace. The [controller](../../apps/api/src/modules/webhooks/webhooks.controller.ts) handles HTTP and dispatch. The [service](src/webhooks.ts) stores the run and event together. A webhook execution uses the normal worker, execution history, cancellation and rerun paths.
 
 ## Try a webhook
@@ -57,6 +59,8 @@ Send exactly three fields. For example, to start listening on revision 4 with no
 Listening and activation require a Webhook Trigger with an active `webhook` credential. The version pins the method and credential ID. Replacing a secret changes the accepted value immediately. Saving or publishing invalidates the previous revision's test listener and leaves the live version unchanged. Every minute the API clears expired samples from `workflow_triggers`.
 
 ### Receive events
+
+The table shows the default acknowledgement. A live [Respond to Webhook](../../docs/WEBHOOK_TRIGGER.md#respond-to-webhook) workflow can reply with its committed node output. The [bounded waiter](src/webhook-replies.ts) polls after admission without holding the transaction open.
 
 Use the configured GET or POST method. Both routes require `X-Webhook-Secret` in every environment. A platform bearer token cannot replace it. Use a dedicated random secret of 32–4096 printable non-space ASCII characters. See [credential storage](../credentials/README.md#inbound-webhooks).
 

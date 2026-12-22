@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import {
   CredentialEntity,
+  findWorkflow,
   readGraph,
   WorkflowVersionEntity,
 } from "@workflow/database";
@@ -31,6 +32,15 @@ export class WorkflowPublicationService {
         throw new ConflictException("Already published.");
       const graph = await readGraph(manager, version.id);
       validateGraph(graph);
+      const source = graph.nodes.find((n) => n.kind === "errorTrigger")?.config
+        .sourceWorkflowId;
+      if (
+        source &&
+        (source === workflowId || !(await findWorkflow(manager, source, false)))
+      )
+        throw new BadRequestException(
+          "Choose another workflow as the failure source.",
+        );
       const webhook = graph.nodes.find((n) => n.kind === "webhook");
       if (webhook)
         await requireWebhookCredential(

@@ -1,6 +1,7 @@
 export type PlaygroundKind =
   | "manual"
   | "webhook"
+  | "errorTrigger"
   | "schedule"
   | "set"
   | "math"
@@ -21,6 +22,8 @@ export type PlaygroundKind =
   | "join"
   | "append"
   | "merge"
+  | "stopAndError"
+  | "respondToWebhook"
   | "output"
   | "httpRequest";
 

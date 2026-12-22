@@ -1,6 +1,14 @@
 # Development roadmap
 
-Baseline `c1c821f`. The original restructuring and initial expressions package are merged. See [progress](PROGRESS.md) for existing functionality and [decisions](DECISIONS.md) for constraints. This is a prioritized proposal, not an instruction to build every package or start a deployment. No next implementation has been assigned. Follow the next user request first.
+## Current node sequence
+
+[Error handling](../packages/errors/README.md), [Error Trigger](ERROR_TRIGGER.md) and [Respond to Webhook](WEBHOOK_TRIGGER.md#respond-to-webhook) cover priorities 1–5. Continue in the order below.
+
+6. **Execute Sub-workflow** — pin child versions, enforce depth and cycle limits, persist parent/child lineage and define cancellation and output mapping.
+7. **Wait for Webhook** — authenticate one-time callbacks and make expiry and cancellation races atomic.
+8. **Human Approval** — record the authorized approver and decision, handle rejection and expiry, and enforce membership before shared use.
+9. **Code node** — isolate user code outside the worker with resource, network and filesystem limits. Keep expression evaluation separate.
+10. **Integration SDK** — version node registration, credentials, validation, capabilities and compatibility tests.
 
 ## 1. Evaluate further expression editing needs
 

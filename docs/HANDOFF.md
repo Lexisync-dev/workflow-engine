@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-21.** Branch `workflow-wait-node` starts at `c94bb8b` on main. This branch implements durable Wait. Preserve the unrelated local edit in `future.md`.
+**Snapshot taken 2026-12-22.** Branch `workflow-error-handling` starts at `b1b4111` on main. The first three priorities are committed as `60be4bf`. Error Trigger is committed as `bc7b30a`. This commit adds Respond to Webhook. Preserve the unrelated edit in `future.md`.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-[Durable Wait](WAIT.md) is implemented across the run FSM, migration, engine, leased execution, scheduler, local runner, API and builder. Preview skips delays. The existing Podman stack was left unchanged. No deployment was performed.
+[Respond to Webhook](WEBHOOK_TRIGGER.md#respond-to-webhook) implements custom JSON replies on authenticated live delivery. The response node, inspector, validation, API waiter, tests and documentation are included in this commit. No additional migration or infrastructure is required. No push or stack replacement was performed. The existing local stack still runs main with Wait.
 
 ## Earlier milestones
 
@@ -94,13 +94,11 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-On `c94bb8b` plus the Wait changes, 37/37 Turbo test tasks passed uncached with disposable PostgreSQL and Redis, including 54 integration and 157 web tests. Type checking passed for 23 workspaces. The build passed 24 tasks with 21 cached. Boundary checks and changed-file Biome checks passed. Repository lint flags import order in the unrelated local `.env.webhook-demo/send.mjs`.
-
-A temporary API published Manual → Wait → Output. An actual BullMQ worker suspended the run and stopped. The run remained waiting past its deadline. A replacement worker and scheduler completed the same run with three attempts. Temporary services were removed. No browser walkthrough or separate in-process smoke test was performed.
+On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concurrency 3 with disposable PostgreSQL and Redis, including 161 web and 57 integration tests. The production build passed 25 tasks with 22 cached. Boundary checks passed. A separate live API and BullMQ worker returned the same custom 201, JSON and header twice for one authenticated event with one successful workflow run. The temporary services were removed. No manual browser walkthrough was performed. Repository lint flags unrelated import ordering in `.env.webhook-demo/send.mjs`.
 
 ## First next action
 
-Review the Wait changes, then when requested rebuild the local stack and follow [Try it](WAIT.md#try-it). Confirm cancellation, the canvas badge and History deadline in the browser.
+Review the new response node and use the [walkthrough](WEBHOOK_TRIGGER.md#respond-to-webhook) after a requested rebuild. The next priority is [Execute Sub-workflow](ROADMAP.md#current-node-sequence). Design child version pinning, recursion limits, cancellation and durable parent resumption before exposing it.
 
 ## Refresh this file at the next stopping point
 

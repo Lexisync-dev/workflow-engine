@@ -1,8 +1,17 @@
-import { Ban, Check, Clock3, LoaderCircle, SkipForward, X } from "lucide-react";
+import {
+  Ban,
+  Check,
+  Clock3,
+  LoaderCircle,
+  SkipForward,
+  TriangleAlert,
+  X,
+} from "lucide-react";
 import n from "./node.module.css";
 import type { NodeStatus } from "./node-status";
 
 const icons = {
+  handled: TriangleAlert,
   waiting: Clock3,
   pending: Clock3,
   running: LoaderCircle,

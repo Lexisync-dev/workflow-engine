@@ -200,7 +200,7 @@ export function Results({
                   <summary className="cursor-pointer">
                     {nodes.find((node) => node.id === attempt.nodeKey)?.data
                       .label || attempt.nodeKey}{" "}
-                    · {attempt.status}
+                    · {attempt.handled ? "error handled" : attempt.status}
                   </summary>
                   <pre>{JSON.stringify(attempt.output, null, 2)}</pre>
                 </details>

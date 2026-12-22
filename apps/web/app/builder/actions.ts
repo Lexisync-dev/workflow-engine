@@ -3,6 +3,7 @@
 import type {
   CancelWorkflowResponse,
   DispatchResponse,
+  ErrorTriggerStatus,
   HttpTarget,
   PlaygroundDraft,
   PlaygroundEntry,
@@ -14,6 +15,7 @@ import type {
   SavedPlayground,
   ScheduleAction,
   ScheduleStatus,
+  TriggerAction,
   WebhookAction,
   WebhookStatus,
 } from "@workflow/contracts";
@@ -148,6 +150,22 @@ export async function scheduleStatus(workflowId: string) {
 export async function changeSchedule(workflowId: string, body: ScheduleAction) {
   return request<ScheduleStatus>(
     `workflows/${id(workflowId)}/schedule`,
+    "POST",
+    body,
+  );
+}
+
+export async function errorTriggerStatus(workflowId: string) {
+  return request<ErrorTriggerStatus>(
+    `workflows/${id(workflowId)}/error-trigger`,
+  );
+}
+export async function changeErrorTrigger(
+  workflowId: string,
+  body: TriggerAction,
+) {
+  return request<ErrorTriggerStatus>(
+    `workflows/${id(workflowId)}/error-trigger`,
     "POST",
     body,
   );

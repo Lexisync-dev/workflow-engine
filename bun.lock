@@ -145,10 +145,14 @@
     "packages/engine": {
       "name": "@workflow/engine",
       "dependencies": {
+        "@workflow/errors": "workspace:*",
         "@workflow/fsm": "workspace:*",
         "@workflow/graph": "workspace:*",
         "@workflow/types": "workspace:*",
       },
+    },
+    "packages/errors": {
+      "name": "@workflow/errors",
     },
     "packages/expressions": {
       "name": "@workflow/expressions",
@@ -186,6 +190,7 @@
       "name": "@workflow/node-definitions",
       "dependencies": {
         "@workflow/conditions": "workspace:*",
+        "@workflow/errors": "workspace:*",
         "@workflow/expressions": "workspace:*",
         "@workflow/items": "workspace:*",
         "@workflow/types": "workspace:*",
@@ -197,6 +202,7 @@
       "dependencies": {
         "@workflow/conditions": "workspace:*",
         "@workflow/engine": "workspace:*",
+        "@workflow/errors": "workspace:*",
         "@workflow/expressions": "workspace:*",
         "@workflow/items": "workspace:*",
         "@workflow/node-definitions": "workspace:*",
@@ -798,6 +804,8 @@
     "@workflow/database": ["@workflow/database@workspace:packages/database"],
 
     "@workflow/engine": ["@workflow/engine@workspace:packages/engine"],
+
+    "@workflow/errors": ["@workflow/errors@workspace:packages/errors"],
 
     "@workflow/expressions": ["@workflow/expressions@workspace:packages/expressions"],
 

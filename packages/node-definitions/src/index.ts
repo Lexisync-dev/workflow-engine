@@ -1,3 +1,8 @@
+export {
+  policyDefaults,
+  supportsPolicy,
+  supportsRetry,
+} from "@workflow/errors";
 export type { InputPort, NodeDefinition } from "./core/node-definition";
 export type { NodePort } from "./core/node-port";
 export type { NodeProperty } from "./core/node-property";
@@ -34,6 +39,11 @@ export {
   httpMethods,
   validHttpUrl,
 } from "./integrations/http-request";
+export {
+  responseBody,
+  responseHeaders,
+  responseStatus,
+} from "./outputs/respond-to-webhook";
 export {
   aggregateOptions,
   defaultMetric,

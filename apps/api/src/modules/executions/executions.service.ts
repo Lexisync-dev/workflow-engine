@@ -62,6 +62,15 @@ export class ExecutionsService {
       throw new ConflictException(
         "Send an event to the active webhook to start this workflow.",
       );
+    if (
+      await this.dataSource.manager.existsBy(WorkflowNodeEntity, {
+        versionId,
+        kind: "errorTrigger",
+      })
+    )
+      throw new ConflictException(
+        "Activate the error trigger and run its source workflow.",
+      );
     try {
       const timer = await this.dataSource.manager.findOneBy(
         WorkflowNodeEntity,

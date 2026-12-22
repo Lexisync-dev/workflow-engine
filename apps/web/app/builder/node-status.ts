@@ -4,6 +4,7 @@ import { isActiveStatus } from "./run-state";
 
 export type NodeStatus =
   | PlaygroundResult["attempts"][number]["status"]
+  | "handled"
   | "waiting"
   | "pending"
   | "skipped";
@@ -23,7 +24,9 @@ export function nodeStatuses(
       id,
       result.wait?.nodeKey === id
         ? "waiting"
-        : (attempt?.status ?? (active ? "pending" : "skipped")),
+        : attempt?.handled
+          ? "handled"
+          : (attempt?.status ?? (active ? "pending" : "skipped")),
     );
   }
   if (!active) return states;

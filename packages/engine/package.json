@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@workflow/errors": "workspace:*",
     "@workflow/fsm": "workspace:*",
     "@workflow/graph": "workspace:*",
     "@workflow/types": "workspace:*"

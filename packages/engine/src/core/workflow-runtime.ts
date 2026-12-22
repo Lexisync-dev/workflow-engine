@@ -1,3 +1,4 @@
+import { readPolicy, WorkflowStop } from "@workflow/errors";
 import {
   attemptMachine,
   type RunEvent,
@@ -191,7 +192,14 @@ export async function* runSteps<R extends RunRecord>(
   const { schedule } = claimed;
   const lastAttempt = (key: string) => (previous.get(key) ?? 0) + maxAttempts;
   type Step = NonNullable<ReturnType<typeof schedule.next>>;
-  type Completion = { step: Step; attempt: AttemptRecord; output?: Outputs };
+  type Completion = {
+    step: Step;
+    attempt: AttemptRecord;
+    output?: Outputs;
+    message?: string;
+    retryMs?: number;
+    code?: string;
+  };
   // Only handlers overlap. One consumer serializes all routing and store writes.
   const completed: Completion[] = [];
   let wake: (() => void) | undefined;
@@ -243,10 +251,39 @@ export async function* runSteps<R extends RunRecord>(
       if (!attempt) return started.run;
       yield { nodeKey, status: "running" };
       active++;
-      step.invoke(attemptNo).then((output) => {
-        // A failure may settle while earlier completions are still being saved.
-        if (!output && attemptNo === lastAttempt(nodeKey)) exhausted = true;
-        completed.push({ step, attempt, output });
+      step.invoke(attemptNo).then((result) => {
+        const completion: Completion = { step, attempt };
+        if (result instanceof WorkflowStop) {
+          completion.message = `${result.code}: ${result.message}`;
+          completion.code = result.code;
+        } else if (result) completion.output = result;
+        else {
+          const { kind, config } = step.node;
+          const policy = readPolicy(kind, config);
+          const limit =
+            policy && config.retries !== undefined
+              ? policy.retries + 1
+              : lastAttempt(nodeKey);
+          if (attemptNo < limit)
+            completion.retryMs = policy?.delayMs(attemptNo) ?? 0;
+          else if (policy && policy.onError !== "stop") {
+            const port = policy.onError === "route" ? "error" : "out";
+            completion.output = {
+              [port]: {
+                error: {
+                  code: "NODE_FAILED",
+                  message: "Node execution failed.",
+                  nodeKey,
+                },
+              },
+            };
+            completion.message = `Node execution failed. Error handled on ${port}.`;
+          }
+        }
+        // A terminal failure can settle while another attempt is committing.
+        if (!completion.output && completion.retryMs === undefined)
+          exhausted = true;
+        completed.push(completion);
         wake?.();
       });
     }
@@ -257,7 +294,8 @@ export async function* runSteps<R extends RunRecord>(
         wake = resolve;
       });
     wake = undefined;
-    const { step, attempt, output } = completed.shift() as Completion;
+    const { step, attempt, output, message, code, retryMs } =
+      completed.shift() as Completion;
     active--;
     const { nodeKey } = step;
     const runOutput = output && step.complete(output);
@@ -270,11 +308,28 @@ export async function* runSteps<R extends RunRecord>(
         transitionAttempt(attempt, output ? "succeed" : "fail", at),
       );
       attempt.output = output ? structuredClone(output) : null;
-      attempt.errorMessage = output ? null : "Node execution failed.";
+      attempt.errorMessage =
+        message ?? (output ? null : "Node execution failed.");
       await tx.saveAttempt(attempt);
-      if (!output && attempt.attempt === lastAttempt(nodeKey)) {
-        run.errorMessage = `Node execution failed at ${nodeKey}.`;
-        return change(tx, "fail", { nodeKey }, at);
+      if (!output && retryMs === undefined) {
+        run.errorMessage = message ?? `Node execution failed at ${nodeKey}.`;
+        return change(tx, "fail", code ? { nodeKey, code } : { nodeKey }, at);
+      }
+      // A leased run checkpoints a delayed retry in the same transaction as the failed attempt.
+      if (retryMs && suspendUntil) {
+        const now = tx.lockedAt ?? at;
+        run.waitNode = nodeKey;
+        run.resumeAt = new Date(now.getTime() + retryMs);
+        return change(
+          tx,
+          "suspend",
+          {
+            nodeKey,
+            resumeAt: run.resumeAt.toISOString(),
+            retryAttempt: attempt.attempt + 1,
+          },
+          now,
+        );
       }
       if (runOutput) {
         run.output = runOutput;
@@ -282,7 +337,7 @@ export async function* runSteps<R extends RunRecord>(
       }
       return run;
     });
-    if (run.status === "cancelled") return run;
+    if (run.status === "cancelled" || run.status === "waiting") return run;
     if (output)
       yield {
         nodeKey,

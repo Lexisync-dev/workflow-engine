@@ -15,6 +15,7 @@ export interface PlaygroundResult {
   events: RunStatus[];
   attempts: {
     nodeKey: string;
+    handled?: boolean;
     status: AttemptStatus;
     output: Outputs | null;
   }[];
@@ -23,6 +24,7 @@ export interface PlaygroundResult {
 }
 
 export interface RunSummary {
+  errorOf?: string;
   rerunOf: string | null;
   retryOf: string | null;
   retryNode: string | null;

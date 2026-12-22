@@ -16,6 +16,34 @@ import { useTestDatabase } from "./fixtures/database";
 useTestDatabase();
 const random = () => randomBytes(32).toString("hex");
 
+function client(root: string, secret: string, write: string) {
+  async function request(
+    path: string,
+    status: number,
+    body?: unknown,
+    headers: Record<string, string> = {},
+    method = body === undefined ? "GET" : "POST",
+  ) {
+    const response = await fetch(new URL(path, root), {
+      method,
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(body),
+    });
+    const text = await response.text();
+    expect(text.includes(secret)).toBe(false);
+    if (response.status !== status)
+      throw Error(
+        `${method} ${path.split("/")[1]} returned ${response.status}, expected ${status}`,
+      );
+    return JSON.parse(text);
+  }
+  const api = (path: string, status: number, body?: unknown, token = write) =>
+    request(`/playground/${path}`, status, body, {
+      Authorization: `Bearer ${token}`,
+    });
+  return { request, api };
+}
+
 test("webhook lifecycle, authenticated sample, pinned delivery, dedup and replay", async () => {
   const original = process.env.WORKFLOW_CREDENTIAL_KEYS;
   process.env.WORKFLOW_CREDENTIAL_KEYS = `test:${random()}`;
@@ -36,30 +64,7 @@ test("webhook lifecycle, authenticated sample, pinned delivery, dedup and replay
     app.get(RunQueueService).dispatch = async () => {
       if (offline) throw new Error("offline");
     };
-    async function request(
-      path: string,
-      status: number,
-      body?: unknown,
-      headers: Record<string, string> = {},
-      method = body === undefined ? "GET" : "POST",
-    ) {
-      const response = await fetch(new URL(path, root), {
-        method,
-        headers: { "Content-Type": "application/json", ...headers },
-        body: JSON.stringify(body),
-      });
-      const text = await response.text();
-      expect(text.includes(secret)).toBe(false);
-      if (response.status !== status)
-        throw Error(
-          `${method} ${path.split("/")[1]} returned ${response.status}, expected ${status}`,
-        );
-      return JSON.parse(text);
-    }
-    const api = (path: string, status: number, body?: unknown, token = write) =>
-      request(`/playground/${path}`, status, body, {
-        Authorization: `Bearer ${token}`,
-      });
+    const { request, api } = client(root, secret, write);
     const { id: credentialId } = await api("credentials", 201, {
       kind: "webhook",
       name: "Test",
@@ -212,6 +217,114 @@ test("webhook lifecycle, authenticated sample, pinned delivery, dedup and replay
     expect(await db.getRepository(WorkflowTriggerEventEntity).count()).toBe(3);
     await api(`credentials/${credentialId}/revoke`, 200, { revision: 1 });
     await request(url, 401, undefined, headers);
+  } finally {
+    if (original === undefined) delete process.env.WORKFLOW_CREDENTIAL_KEYS;
+    else process.env.WORKFLOW_CREDENTIAL_KEYS = original;
+    await app.close();
+  }
+}, 20000);
+
+test("live webhook replies use committed output, retry safely and fall back on suspension", async () => {
+  const original = process.env.WORKFLOW_CREDENTIAL_KEYS;
+  process.env.WORKFLOW_CREDENTIAL_KEYS = `test:${random()}`;
+  const secret = random(),
+    write = random(),
+    read = random();
+  const app = await NestFactory.create<Parameters<typeof configureHttp>[0]>(
+    AppModule,
+    { bodyParser: false, logger: false, abortOnError: false },
+  );
+  try {
+    configureHttp(app, { production: true, write, read });
+    await app.listen(0, "127.0.0.1");
+    const root = await app.getUrl();
+    const db = app.get(DataSource);
+    const runs = db.getRepository(WorkflowRunEntity);
+    const deliveries: Promise<unknown>[] = [];
+    app.get(RunQueueService).dispatch = async (runId: string) => {
+      deliveries.push(executeLeased(runs, runId, executors));
+    };
+    const { request, api } = client(root, secret, write);
+    const { id: credentialId } = await api("credentials", 201, {
+      kind: "webhook",
+      name: "Test",
+      secret,
+    });
+    const respond = {
+      id: "reply",
+      label: "Reply",
+      x: 400,
+      y: 0,
+      kind: "respondToWebhook",
+      config: {
+        status: "201",
+        valueMode: "expression",
+        value: "{{ $json.body }}",
+        headers: '{"X-Workflow-Result":"created"}',
+      },
+    };
+    async function activate(pause = false) {
+      const hook = {
+        id: "hook",
+        label: "Hook",
+        x: 0,
+        y: 0,
+        kind: "webhook",
+        config: { method: "POST", credentialId },
+      };
+      const wait = {
+        id: "pause",
+        label: "Pause",
+        x: 200,
+        y: 0,
+        kind: "wait",
+        config: { mode: "duration", amount: "1", unit: "hours", until: "" },
+      };
+      const nodes = pause ? [hook, wait, respond] : [hook, respond];
+      const edges = nodes.slice(1).map((node, i) => ({
+        source: nodes[i].id,
+        target: node.id,
+        sourcePort: "out",
+      }));
+      const { id, revision } = await api("workflows", 201, {
+        name: "Live JSON",
+        nodes,
+        edges,
+      });
+      const pub = await api(`workflows/${id}/publish`, 201, { revision });
+      const state = await api(`workflows/${id}/webhook`, 200, {
+        action: "activate",
+        revision: pub.revision,
+        activeVersionId: null,
+      });
+      return new URL(state.liveUrl).pathname;
+    }
+    const path = await activate();
+    const headers = {
+      "x-event-id": "example",
+      "x-webhook-secret": secret,
+      "Content-Type": "application/json",
+    };
+    const body = { order: 123 };
+    await request(path, 401, body, { "x-event-id": "example" });
+    for (let i = 0; i < 2; i++) {
+      const res = await fetch(new URL(path, root), {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+      });
+      expect(res.status).toBe(201);
+      expect(res.headers.get("x-workflow-result")).toBe("created");
+      expect(res.headers.get("cache-control")).toBe("no-store");
+      expect(await res.json()).toEqual(body);
+    }
+    expect(deliveries).toHaveLength(1);
+    await request(path, 409, { order: 124 }, headers);
+    const waiting = await request(await activate(true), 202, body, headers);
+    expect((await runs.findOneByOrFail({ id: waiting.runId })).status).toBe(
+      "waiting",
+    );
+    await Promise.all(deliveries);
   } finally {
     if (original === undefined) delete process.env.WORKFLOW_CREDENTIAL_KEYS;
     else process.env.WORKFLOW_CREDENTIAL_KEYS = original;

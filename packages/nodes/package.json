@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@workflow/errors": "workspace:*",
     "@workflow/conditions": "workspace:*",
     "@workflow/engine": "workspace:*",
     "@workflow/node-definitions": "workspace:*",

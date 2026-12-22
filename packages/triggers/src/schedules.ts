@@ -3,6 +3,7 @@ import {
   findWorkflow,
   latestVersion,
   ScheduleOccurrenceEntity,
+  WorkflowErrorHandlerEntity,
   WorkflowNodeEntity,
   WorkflowRunEntity,
   WorkflowScheduleEntity,
@@ -86,6 +87,8 @@ export class Schedules {
         row.nextAt = null;
         row.activeVersionId = null;
       } else {
+        if (await manager.existsBy(WorkflowErrorHandlerEntity, { workflowId }))
+          throw new TriggerError(409, "Deactivate the error trigger first.");
         const version = await latestVersion(manager, workflowId, true);
         if (!version.publishedAt)
           throw new TriggerError(409, "Publish before activating.");

@@ -147,9 +147,20 @@ export function graphIssues(
   }
   if (draft) return issues;
   const triggers = graph.nodes.filter((n) => isTrigger(n.kind));
+  const responses = graph.nodes.filter(
+    (node) => node.kind === "respondToWebhook",
+  );
+  for (const [i, node] of responses.entries()) {
+    if (triggers[0]?.kind !== "webhook" || i > 0)
+      issues.push({
+        nodeId: node.id,
+        message: "Use one Respond to Webhook node with a Webhook Trigger.",
+        blocksSave: false,
+      });
+  }
   if (triggers.length !== 1)
     issues.push({
-      message: "Add exactly one manual, webhook or schedule trigger.",
+      message: "Add exactly one manual, webhook, schedule or error trigger.",
       blocksSave: false,
     });
   for (const node of nodes.values()) {
@@ -170,6 +181,17 @@ export function graphIssues(
         });
     try {
       validateNode(node, false);
+      if (
+        node.config.onError === "route" &&
+        !edges.some(
+          (edge) => edge.source === node.id && edge.sourcePort === "error",
+        )
+      )
+        issues.push({
+          nodeId: node.id,
+          message: "Connect the Error output or change the error policy.",
+          blocksSave: false,
+        });
       if (node.config.valueMode === "expression")
         isExpression(node.config, dag.ancestors(node.id));
     } catch (error) {

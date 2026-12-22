@@ -64,9 +64,21 @@ export class WorkflowPreviewService {
       const runs = manager.getRepository(WorkflowRunEntity);
       const engine = new ExecutionEngineService(runs);
       const timer = body.nodes.find((node) => node.kind === "schedule");
+      const failure = body.nodes.find((node) => node.kind === "errorTrigger");
       const { id } = await engine.enqueue(
         versionId,
-        timer ? scheduleInput(timer.config, now, "preview") : null,
+        timer
+          ? scheduleInput(timer.config, now, "preview")
+          : failure
+            ? {
+                workflowId: failure.config.sourceWorkflowId,
+                runId: crypto.randomUUID(),
+                versionId: crypto.randomUUID(),
+                nodeKey: "example",
+                failedAt: now.toISOString(),
+                code: "WORKFLOW_FAILED",
+              }
+            : null,
       );
       const run = await engine.execute(id, previewHandlers);
       return await mapExecutionResult(manager, run);
