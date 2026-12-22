@@ -16,8 +16,9 @@ import { Copy, Ellipsis, Pencil } from "lucide-react";
 import { useState } from "react";
 import { apiMessage } from "../lib/api/query";
 import { useApiMutation } from "../lib/api/useApi";
-import { manageWorkflow } from "./builder/actions";
+import { loadWorkflow, manageWorkflow } from "./builder/actions";
 import { workflowKeys } from "./builder/query-keys";
+import { portable } from "./transfer";
 
 export function WorkflowActions({ entry }: { entry: PlaygroundEntry }) {
   const [edit, setEdit] = useState<{
@@ -25,6 +26,7 @@ export function WorkflowActions({ entry }: { entry: PlaygroundEntry }) {
     revision: number;
     name: string;
   }>();
+  const download = useApiMutation(loadWorkflow);
   const mutation = useApiMutation(manageWorkflow, [
     workflowKeys.list,
     ["versions", entry.id],
@@ -42,6 +44,33 @@ export function WorkflowActions({ entry }: { entry: PlaygroundEntry }) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem
+            disabled={download.isPending}
+            onSelect={() => {
+              if (
+                !window.confirm(
+                  "Export configuration, sample data and notes? Review any sensitive literals before sharing. Credential references are removed.",
+                )
+              )
+                return;
+              download.mutate([entry.id], {
+                onSuccess: (w) => {
+                  const link = document.createElement("a");
+                  link.href = URL.createObjectURL(
+                    new Blob([JSON.stringify(portable(w), null, 2)], {
+                      type: "application/json",
+                    }),
+                  );
+                  link.download = `${w.name}.json`;
+                  link.click();
+                  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+                },
+                onError: () => toast.error("Export failed. Try again."),
+              });
+            }}
+          >
+            Export JSON
+          </DropdownMenuItem>
           {(["Rename", "Duplicate"] as const).map((action) => (
             <DropdownMenuItem
               key={action}

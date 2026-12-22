@@ -19,6 +19,7 @@ import { useApiQuery } from "../lib/api/useApi";
 import { listWorkflows } from "./builder/actions";
 import { Glyph } from "./builder/NodeGlyph";
 import { workflowKeys } from "./builder/query-keys";
+import { ImportWorkflow } from "./ImportWorkflow";
 import { libraryRows, personalRows } from "./library";
 import { Organize, useOrganization } from "./Organization";
 import { WorkflowActions } from "./WorkflowActions";
@@ -44,6 +45,7 @@ export default function Home() {
         <h1 className="mr-auto text-3xl font-medium tracking-tight">
           Workflows
         </h1>
+        <ImportWorkflow />
         <Button asChild variant="outline">
           <Link href="/builder">Resume local draft</Link>
         </Button>
