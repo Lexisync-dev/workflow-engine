@@ -342,6 +342,9 @@ test("Traces opens on the current run and renders expandable span details", asyn
     "failed",
     "workflow-worker",
     "Start +2 ms",
+    "End +7 ms",
+    'aria-label="failed"',
+    "5 ms",
     "width:50%",
     "left:20%",
   ])
