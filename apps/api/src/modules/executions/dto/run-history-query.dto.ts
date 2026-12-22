@@ -19,3 +19,8 @@ export class WorkspaceRunsDto extends RunHistoryQueryDto {
   @IsISO8601({ strict: true })
   until?: string;
 }
+
+export class AnalyticsDto {
+  @IsISO8601({ strict: true }) from!: string;
+  @IsISO8601({ strict: true }) until!: string;
+}

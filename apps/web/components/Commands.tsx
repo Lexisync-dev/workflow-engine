@@ -24,6 +24,7 @@ const destinations = [
   ["New workflow", "/builder?workflow=new"],
   ["Workflows", "/"],
   ["Executions", "/executions"],
+  ["Analytics", "/analytics"],
   ["Credentials", "/credentials"],
   ["Templates", "/templates"],
   ["Design system", "/design-system"],

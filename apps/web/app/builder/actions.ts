@@ -12,6 +12,7 @@ import type {
   PlaygroundGraph,
   PlaygroundResult,
   PlaygroundVersion,
+  RunAnalytics,
   RunDetail,
   RunPage,
   SavedPlayground,
@@ -250,4 +251,9 @@ export async function releaseBreakpoint(
 }
 export async function deliveries(workflow: string) {
   return request<Delivery[]>(`workflows/${id(workflow)}/deliveries`);
+}
+export async function analytics(from: string, until: string) {
+  return request<RunAnalytics>(
+    `analytics?${new URLSearchParams({ from, until })}`,
+  );
 }

@@ -10,6 +10,7 @@ import {
 import {
   Activity,
   BookOpen,
+  ChartColumn,
   ChevronRight,
   KeyRound,
   Layers3,
@@ -27,6 +28,7 @@ const navigation = [
   { href: "/", label: "Workflows", icon: Workflow },
   { href: "/templates", label: "Templates", icon: BookOpen },
   { href: "/executions", label: "Executions", icon: Activity },
+  { href: "/analytics", label: "Analytics", icon: ChartColumn },
   { href: "/credentials", label: "Credentials", icon: KeyRound },
 ];
 function Navigation({

@@ -99,3 +99,15 @@ export interface Delivery {
   queuedAt: string;
   version: number;
 }
+export interface RunAnalytics {
+  days: {
+    day: string;
+    total: number;
+    succeeded: number;
+    failed: number;
+    cancelled: number;
+    duration: number | null;
+  }[];
+  workflows: { name: string; id: string; total: number; failed: number }[];
+  nodes: { kind: string; duration: number; attempts: number; failed: number }[];
+}

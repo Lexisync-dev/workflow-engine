@@ -13,6 +13,7 @@ import { ApiBody, ApiQuery } from "@nestjs/swagger";
 import { ContinueDto, DebugDto } from "./dto/debug.dto";
 import { RerunDto } from "./dto/rerun.dto";
 import {
+  AnalyticsDto,
   RunHistoryQueryDto,
   WorkspaceRunsDto,
 } from "./dto/run-history-query.dto";
@@ -37,6 +38,11 @@ export class ExecutionsController {
   @Post("versions/:id/runs")
   async enqueue(@Param("id", ParseUUIDPipe) versionId: string) {
     return this.service.enqueue(versionId);
+  }
+  @Get("analytics") @ApiQuery({ type: AnalyticsDto }) analytics(
+    @Query() query: AnalyticsDto,
+  ) {
+    return this.service.analytics(query.from, query.until);
   }
   @Get("runs")
   @ApiQuery({ type: WorkspaceRunsDto })
