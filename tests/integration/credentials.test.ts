@@ -121,6 +121,7 @@ test("metadata-only credentials, scoped leased access, rotation and irreversible
     );
     expect(stored.ciphertext.includes(secret)).toBe(false);
     const node = await leasedFixture(db, LOCAL_WORKSPACE_ID, id);
+    expect(await call("GET", "/usage", 200, undefined, read)).toEqual([]);
     const [other] = await db.query(
       "INSERT INTO workspaces(name) VALUES('other') RETURNING id",
     );
