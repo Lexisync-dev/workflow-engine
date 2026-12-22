@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-22.** Local branch `frontend-workspace` starts at `main` revision `c1e8246`. Verified code through `9cb5206`. The branch has not been pushed. Preserve unrelated `future.md`, `.agents/` and `.codex/` changes. The running application containers were left unchanged.
+**Snapshot taken 2026-12-22.** Local branch `frontend-execution-comparison` starts at `0ffe010` on main. Code through `0cc6712`. No push or running stack replacement. Preserve unrelated future.md, .agents/ and .codex/ changes.
 
 ## Resume in five minutes
 
@@ -18,7 +18,9 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-[Workspace phases 8–11](PROGRESS.md) add shared navigation, library management, execution monitoring, recorded playback, version comparisons, publication review and opt-in recovery. Deploy web and API together for workflow metadata, rename and the workspace run feed. No migration. The builder stays full-screen. [Remaining work](ROADMAP.md) includes live debugging and portable workflows.
+[Workspace phases 12–18](PROGRESS.md) are committed. Deploy API migrations 1797570000000 and 1797580000000 and update workers, scheduler and web together before trying organization and breakpoints. Do not roll back with active debug holds.
+
+First interactive check in a development stack: use Templates to create Project cost. Publish and choose Run with breakpoints on Apply hourly rate. Check the previous attempt, reload while paused, continue and verify the result is 1200 without repeating the first steps. Compare with a normal run. Test server autosave from two tabs and preserve the stale edit with Save as new draft. Round-trip a synthetic HTTP draft using an approved test credential. Verify shared favorites in a second browser.
 
 ## Earlier milestones
 
@@ -93,6 +95,8 @@ Four branches were renamed locally and on GitHub without changing their tips. Th
 The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/builder/NodeGlyph.tsx) use the catalog colors across the editor and history. Below 60% zoom the canvas simplifies captions. Open the zoom percentage menu for presets, actual size, selection focus or workflow fit. Stored coordinates and port IDs are unchanged.
 
 ## Verification
+
+At `0cc6712`, 203 web tests passed and 24 typecheck tasks succeeded (22 cached). The non-integration Turbo run passed 36 tasks (20 cached) before the final comparison refinement. All 57 integration tests passed with disposable PostgreSQL and Redis, including direct leased execution and migration round trips. Boundaries and tracked-file Biome passed. Root lint also includes unrelated local skill and demo files with formatting errors. Host Turbopack could not bind a port. A clean Podman production build passed and a temporary web container in local access mode returned HTTP 200 on /, /builder, /templates, /executions, /credentials and /versions. Interactive browser testing and live scheduler-to-worker delivery remain unverified.
 
 At `9cb5206`, 194 web tests and 10 API tests passed. All 24 typecheck tasks passed (16 cached) despite sandbox warnings from the shell version manager. Boundary checks and the web production build passed. HTTP checks returned 200 on /, /executions, /credentials, /versions and /builder. The temporary preview was stopped. A targeted integration test passed 28 assertions with disposable PostgreSQL and Redis, including rename conflicts, invalid requests, scoped listing and run filters. Browser control was unavailable. No interactive walkthrough or live worker test for these changes.
 
