@@ -180,3 +180,24 @@ export async function versionSnapshot(workflowId: string, versionId: string) {
     `workflows/${id(workflowId)}/versions/${id(versionId)}`,
   );
 }
+
+export async function manageWorkflow(
+  workflowId: string,
+  revision: number,
+  name: string,
+  action: "Rename" | "Duplicate",
+) {
+  if (action === "Rename")
+    return request<PlaygroundVersion>(
+      `workflows/${id(workflowId)}/name`,
+      "PUT",
+      { revision, name },
+    );
+  if (action !== "Duplicate") throw Error("Unknown workflow action");
+  const original = await loadWorkflow(workflowId);
+  if ("error" in original) return original;
+  if (original.revision !== revision)
+    return { error: "Workflow changed. Refresh before duplicating." };
+  const { nodes, edges, annotations } = original;
+  return saveWorkflow({ name, nodes, edges, annotations });
+}

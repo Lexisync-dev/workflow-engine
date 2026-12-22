@@ -1,0 +1,135 @@
+import type { PlaygroundEntry } from "@workflow/contracts";
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Input,
+  toast,
+} from "@workflow/ui";
+import { Copy, Ellipsis, Pencil } from "lucide-react";
+import { useState } from "react";
+import { apiMessage } from "../lib/api/query";
+import { useApiMutation } from "../lib/api/useApi";
+import { manageWorkflow } from "./builder/actions";
+import { workflowKeys } from "./builder/query-keys";
+
+export function WorkflowActions({ entry }: { entry: PlaygroundEntry }) {
+  const [edit, setEdit] = useState<{
+    action: "Rename" | "Duplicate";
+    revision: number;
+    name: string;
+  }>();
+  const mutation = useApiMutation(manageWorkflow, [
+    workflowKeys.list,
+    ["versions", entry.id],
+  ]);
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={`Manage ${entry.name}`}
+          >
+            <Ellipsis />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {(["Rename", "Duplicate"] as const).map((action) => (
+            <DropdownMenuItem
+              key={action}
+              onSelect={() => {
+                mutation.reset();
+                setEdit({
+                  action,
+                  revision: entry.revision,
+                  name:
+                    action === "Rename"
+                      ? entry.name
+                      : `${entry.name.slice(0, 113)} (copy)`,
+                });
+              }}
+            >
+              {action === "Rename" ? <Pencil /> : <Copy />}
+              {action}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Dialog
+        open={!!edit}
+        onOpenChange={(open) => {
+          if (!open && !mutation.isPending) setEdit(undefined);
+        }}
+      >
+        {edit && (
+          <DialogContent showCloseButton={false}>
+            <DialogTitle>{edit.action} workflow</DialogTitle>
+            <DialogDescription>
+              {edit.action === "Duplicate"
+                ? "The copy starts as a draft without runs or active triggers."
+                : "The workflow keeps its versions and execution history."}
+            </DialogDescription>
+            <form
+              className="space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!edit.name.trim() || mutation.isPending) return;
+                mutation.mutate(
+                  [entry.id, edit.revision, edit.name.trim(), edit.action],
+                  {
+                    onSuccess: () => {
+                      toast.success(
+                        edit.action === "Rename"
+                          ? "Workflow renamed"
+                          : "Draft created",
+                      );
+                      setEdit(undefined);
+                    },
+                  },
+                );
+              }}
+            >
+              <Input
+                aria-label="Workflow name"
+                required
+                maxLength={120}
+                value={edit.name}
+                disabled={mutation.isPending}
+                onChange={(e) => setEdit({ ...edit, name: e.target.value })}
+              />
+              {mutation.error && (
+                <p role="alert">
+                  {apiMessage(
+                    mutation.error,
+                    "Refresh to check the workflow before trying again.",
+                  )}
+                </p>
+              )}
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={mutation.isPending}
+                  onClick={() => setEdit(undefined)}
+                >
+                  Cancel
+                </Button>
+                <Button disabled={mutation.isPending || !edit.name.trim()}>
+                  {edit.action}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        )}
+      </Dialog>
+    </>
+  );
+}

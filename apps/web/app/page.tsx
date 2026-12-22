@@ -20,6 +20,7 @@ import { listWorkflows } from "./builder/actions";
 import { Glyph } from "./builder/NodeGlyph";
 import { workflowKeys } from "./builder/query-keys";
 import { libraryRows } from "./library";
+import { WorkflowActions } from "./WorkflowActions";
 
 export default function Home() {
   const [search, setSearch] = useState("");
@@ -181,6 +182,7 @@ export default function Home() {
                   Versions
                 </Link>
               </Button>
+              <WorkflowActions entry={entry} />
             </li>
           ))}
           {!rows.length && (

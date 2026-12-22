@@ -11,7 +11,7 @@ import {
 import { ApiBody } from "@nestjs/swagger";
 import type { SavedPlayground } from "@workflow/contracts";
 import { httpTargets } from "@workflow/orchestrator";
-import { DraftDto, SaveDraftDto } from "./dto/draft.dto";
+import { DraftDto, type RenameDto, SaveDraftDto } from "./dto/draft.dto";
 import { PublishDto } from "./dto/publish.dto";
 import { WorkflowsService } from "./workflows.service";
 
@@ -49,6 +49,10 @@ export class WorkflowsController {
   @ApiBody({ type: DraftDto })
   create(@Body() body: DraftDto) {
     return this.service.create(body);
+  }
+  @Put("workflows/:id/name")
+  rename(@Param("id", ParseUUIDPipe) id: string, @Body() body: RenameDto) {
+    return this.service.rename(id, body.name, body.revision);
   }
   @Put("workflows/:id")
   @ApiBody({ type: SaveDraftDto })

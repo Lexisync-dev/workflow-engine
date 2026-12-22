@@ -129,6 +129,20 @@ export class WorkflowsService {
     });
   }
 
+  rename(id: string, name: string, revision: number) {
+    return this.dataSource.transaction(async (manager) => {
+      const { workflow, version } = await getCurrentWorkflowVersion(
+        manager,
+        id,
+        { revision },
+      );
+      workflow.name = name.trim();
+      workflow.updatedAt = new Date();
+      workflow.revision++;
+      await manager.save(workflow);
+      return mapWorkflowVersion(workflow, version);
+    });
+  }
   create(body: PlaygroundDraft) {
     return this.drafts.create(body);
   }

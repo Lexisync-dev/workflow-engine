@@ -112,6 +112,20 @@ test("canvas metadata survives saves and publication without entering execution 
     });
     expect(next.status).toBe(200);
     expect((await load()).annotations).toEqual([]);
+    const entries = await (await fetch(url)).json();
+    expect(entries).toContainEqual(
+      expect.objectContaining({
+        id,
+        trigger: "manual",
+        versionNo: 2,
+        published: false,
+        activeVersionNo: null,
+      }),
+    );
+    const body = { name: "New name", revision: (await load()).revision };
+    expect((await send("PUT", `/${id}/name`, body)).status).toBe(200);
+    expect((await send("PUT", `/${id}/name`, body)).status).toBe(409);
+    expect(await load()).toMatchObject({ name: "New name", versionNo: 2 });
     expect(
       (
         await db
