@@ -1,17 +1,10 @@
 "use client";
 
 import { Button, Input } from "@workflow/ui";
-import {
-  ArrowUpRight,
-  KeyRound,
-  Plus,
-  RefreshCw,
-  Search,
-  Workflow,
-} from "lucide-react";
+import { ArrowUpRight, Plus, RefreshCw, Search, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { ThemeToggle } from "../components/ThemeToggle";
+import { WorkspaceShell } from "../components/WorkspaceShell";
 import { apiMessage } from "../lib/api/query";
 import { useApiQuery } from "../lib/api/useApi";
 import { listWorkflows } from "./builder/actions";
@@ -24,21 +17,8 @@ export default function Home() {
     entry.name.toLowerCase().includes(search.trim().toLowerCase()),
   );
   return (
-    <main className="mx-auto max-w-5xl px-5 pb-16 sm:px-10">
-      <header className="flex flex-wrap items-center gap-3 border-b py-5">
-        <span className="mr-auto flex items-center gap-2 font-medium">
-          <Workflow size={20} />
-          Workflow Engine
-        </span>
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/credentials">
-            <KeyRound />
-            Credentials
-          </Link>
-        </Button>
-        <ThemeToggle />
-      </header>
-      <section className="my-10 flex flex-wrap items-center gap-3">
+    <WorkspaceShell page="Workflows">
+      <section className="mb-7 flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-3xl font-medium tracking-tight">
           Workflows
         </h1>
@@ -129,10 +109,7 @@ export default function Home() {
         >
           Try the order fulfillment template <ArrowUpRight size={15} />
         </Link>
-        <Link href="/design-system" className="hover:underline">
-          Design system
-        </Link>
       </footer>
-    </main>
+    </WorkspaceShell>
   );
 }
