@@ -9,6 +9,7 @@ import {
 } from "@workflow/ui";
 import {
   Activity,
+  BookOpen,
   ChevronRight,
   KeyRound,
   Layers3,
@@ -23,6 +24,7 @@ import { ThemeToggle } from "./ThemeToggle";
 
 const navigation = [
   { href: "/", label: "Workflows", icon: Workflow },
+  { href: "/templates", label: "Templates", icon: BookOpen },
   { href: "/executions", label: "Executions", icon: Activity },
   { href: "/credentials", label: "Credentials", icon: KeyRound },
 ];
