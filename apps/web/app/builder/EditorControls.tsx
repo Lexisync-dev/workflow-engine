@@ -227,6 +227,7 @@ export function EditorControls({
       {entries.slice(0, 3).map(([id, label, Icon]) => (
         <Button
           key={id}
+          data-divider={id === "autoLayout" ? "" : undefined}
           variant="ghost"
           size="icon-sm"
           disabled={disabled || !enabled[id]}
@@ -260,6 +261,7 @@ export function EditorControls({
             variant="ghost"
             size="icon-sm"
             aria-label="Editor shortcuts"
+            data-divider=""
             title="Editor shortcuts"
             disabled={disabled}
           >

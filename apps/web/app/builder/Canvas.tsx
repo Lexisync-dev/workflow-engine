@@ -6,7 +6,15 @@ import {
   outputPorts,
   portPosition,
 } from "@workflow/node-definitions";
-import { Button, toast } from "@workflow/ui";
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  toast,
+} from "@workflow/ui";
 import {
   Background,
   Handle,
@@ -21,7 +29,15 @@ import {
   useViewport,
   useViewportStore,
 } from "@xyflow/react";
-import { Maximize, Minus, Plus, TriangleAlert } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Focus,
+  Maximize,
+  Minus,
+  Plus,
+  TriangleAlert,
+} from "lucide-react";
 import {
   type CSSProperties,
   createContext,
@@ -196,38 +212,78 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
 const edgeTypes = { execution: ExecutionEdge };
 const nodeTypes = { workflow: TileView };
 export const fitOptions = { padding: "9%" as const, maxZoom: 1.22 };
-function Zoom() {
+const minZoom = 0.02;
+const maxZoom = 2;
+function Zoom({ hasSelection }: { hasSelection: boolean }) {
   const fitCanvas = useFitCanvas();
   const { zoom } = useViewport();
   const flow = useReactFlow();
   return (
-    <div className={s.zoom}>
+    <fieldset className={s.zoom} aria-label="Canvas zoom">
       <Button
         variant="ghost"
         size="icon-sm"
         aria-label="Zoom out"
+        title="Zoom out"
+        disabled={zoom <= minZoom}
         onClick={() => flow.zoomOut()}
       >
         <Minus />
       </Button>
-      <Button
-        variant="ghost"
-        size="sm"
-        title="Actual size"
-        aria-label="Zoom to actual size"
-        onClick={() => {
-          const selected = flow.getNodes().filter((node) => node.selected);
-          if (selected.length)
-            void flow.fitView({ nodes: selected, minZoom: 1, maxZoom: 1 });
-          else void flow.zoomTo(1);
-        }}
-      >
-        {Math.round(zoom * 100)}%
-      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={s.scale}
+            title="Zoom options"
+            aria-label={`Zoom options, ${Math.round(zoom * 100)}%`}
+          >
+            {Math.round(zoom * 100)}% <ChevronDown />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          side="top"
+          align="start"
+          className="min-w-40"
+          aria-label="Zoom options"
+        >
+          {[25, 50, 75, 100, 150, 200].map((percent) => (
+            <DropdownMenuItem
+              key={percent}
+              onSelect={() => void flow.zoomTo(percent / 100)}
+            >
+              {percent}%{percent === 100 ? " · Actual size" : ""}
+              {Math.round(zoom * 100) === percent && (
+                <Check className="ml-auto" />
+              )}
+            </DropdownMenuItem>
+          ))}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            disabled={!hasSelection}
+            onSelect={() =>
+              void flow.fitView({
+                ...fitOptions,
+                nodes: flow.getNodes().filter((n) => n.selected),
+              })
+            }
+          >
+            <Focus />
+            Focus selection
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={fitCanvas}>
+            <Maximize />
+            Fit workflow
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <Button
         variant="ghost"
         size="icon-sm"
         aria-label="Zoom in"
+        title="Zoom in"
+        disabled={zoom >= maxZoom}
         onClick={() => flow.zoomIn()}
       >
         <Plus />
@@ -236,11 +292,12 @@ function Zoom() {
         variant="ghost"
         size="icon-sm"
         aria-label="Fit workflow"
+        title="Fit workflow"
         onClick={fitCanvas}
       >
         <Maximize />
       </Button>
-    </div>
+    </fieldset>
   );
 }
 export function Canvas({
@@ -373,8 +430,8 @@ export function Canvas({
               })}
               edgeTypes={edgeTypes}
               nodeTypes={nodeTypes}
-              minZoom={0.02}
-              maxZoom={2}
+              minZoom={minZoom}
+              maxZoom={maxZoom}
               fitView
               fitViewOptions={fitOptions}
               deleteKeyCode={null}
@@ -400,7 +457,7 @@ export function Canvas({
       {!nodes.length && (
         <p className={s.blank}>Add a trigger from Nodes to start.</p>
       )}
-      <Zoom />
+      <Zoom hasSelection={selectedCount > 0} />
     </div>
   );
 }
