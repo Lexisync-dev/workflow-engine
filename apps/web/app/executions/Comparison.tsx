@@ -8,12 +8,50 @@ import {
 } from "@workflow/ui";
 import { useState } from "react";
 import { useApiQuery } from "../../lib/api/useApi";
-import { inspectRun } from "../builder/actions";
+import { inspectRun, versionSnapshot } from "../builder/actions";
 import { JsonBlock } from "../builder/JsonBlock";
 import { workflowKeys } from "../builder/query-keys";
+import { Changes } from "../versions/Changes";
 import { compareNodes, recorded } from "./compare";
 import { Playback } from "./Playback";
 
+function useGraph(run: WorkspaceRun) {
+  return useApiQuery(
+    ["playback", run.workflowId, run.versionId],
+    () => versionSnapshot(run.workflowId, run.versionId),
+    { gcTime: 0, staleTime: Infinity },
+  );
+}
+function GraphChanges({ a, b }: { a: WorkspaceRun; b: WorkspaceRun }) {
+  const before = useGraph(a),
+    after = useGraph(b);
+  return (
+    <section className="border-y py-2">
+      <strong>
+        Published graph · v{a.versionNo} → v{b.versionNo}
+      </strong>
+      {before.data && after.data ? (
+        <Changes before={before.data} after={after.data} />
+      ) : before.error || after.error ? (
+        <p role="alert">
+          Graph comparison unavailable.{" "}
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              void before.refetch();
+              void after.refetch();
+            }}
+          >
+            Retry
+          </Button>
+        </p>
+      ) : (
+        <p>Loading versions…</p>
+      )}
+    </section>
+  );
+}
 function useDetail(run: WorkspaceRun) {
   return useApiQuery(
     workflowKeys.detail(run.workflowId, run.id),
@@ -100,6 +138,7 @@ export function Comparison({
                 </section>
               ))}
             </div>
+            {a.versionId !== b.versionId && <GraphChanges a={a} b={b} />}
             <div className="flex flex-wrap justify-between border-b pb-3">
               <strong>
                 {rows.filter((r) => r.fields.length).length} changed nodes ·{" "}
