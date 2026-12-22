@@ -9,12 +9,16 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.4",
     "@fontsource-variable/roboto": "^5.3.1",
     "@tanstack/react-query": "^5.108.9",
     "@workflow/contracts": "workspace:*",
-    "@workflow/items": "workspace:*",
     "@workflow/expressions": "workspace:*",
     "@workflow/graph": "workspace:*",
+    "@workflow/items": "workspace:*",
     "@workflow/node-definitions": "workspace:*",
     "@workflow/ui": "workspace:*",
     "@xyflow/react": "^13.1.0",

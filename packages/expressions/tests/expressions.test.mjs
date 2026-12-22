@@ -99,3 +99,21 @@ test("quoted path keys can contain delimiters without changing adjacent referenc
     expect(() => validateExpression(source)).toThrow(ExpressionError);
   }
 });
+test("bounded functions accept a single path and preserve source checks", () => {
+  const ctx = {
+    json: { title: "  hello ", list: [1, 2] },
+    execution: { id: "abc" },
+  };
+  expect(evaluateExpression("{{ trim($json.title) }}", ctx)).toBe("hello");
+  expect(evaluateExpression("{{ upper($execution.id) }}", ctx)).toBe("ABC");
+  expect(evaluateExpression("{{ length($json.list) }}", ctx)).toBe(2);
+  for (const exp of [
+    "unknown($json)",
+    "trim(trim($json.title))",
+    "lower($json.list)",
+  ])
+    expect(() => evaluateExpression(`{{ ${exp} }}`, ctx)).toThrow();
+  expect(() =>
+    validateExpression("{{ lower($node['other'].json.name) }}", []),
+  ).toThrow();
+});
