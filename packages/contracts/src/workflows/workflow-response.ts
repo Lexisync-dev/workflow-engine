@@ -10,7 +10,14 @@ export interface PlaygroundDraft extends WorkflowDefinition {
   annotations?: CanvasAnnotation[];
 }
 export type PlaygroundVersion = WorkflowVersion;
-export type PlaygroundEntry = WorkflowIdentity;
+export interface PlaygroundEntry extends WorkflowIdentity {
+  updatedAt: string;
+  revision: number;
+  versionNo: number;
+  published: boolean;
+  activeVersionNo: number | null;
+  trigger: "manual" | "webhook" | "schedule" | "errorTrigger" | null;
+}
 export interface SavedPlayground extends PlaygroundVersion, PlaygroundDraft {
   runId: RunId | null;
 }

@@ -1,6 +1,7 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type {
   PlaygroundDraft,
+  PlaygroundEntry,
   Revision,
   SavedPlayground,
   WorkflowHistory,
@@ -26,12 +27,41 @@ export class WorkflowsService {
     @Inject(WorkflowPublicationService)
     private readonly publication: WorkflowPublicationService,
   ) {}
-  list() {
-    return this.dataSource.manager.find(WorkflowEntity, {
-      select: { id: true, name: true },
-      where: localPlayground,
-      order: { updatedAt: "DESC", id: "ASC" },
-    });
+  async list(): Promise<PlaygroundEntry[]> {
+    const rows = await this.dataSource.manager
+      .createQueryBuilder(WorkflowEntity, "w")
+      .innerJoin(
+        WorkflowVersionEntity,
+        "v",
+        "v.workflow_id=w.id AND v.version_no=(SELECT max(latest.version_no) FROM workflow_versions latest WHERE latest.workflow_id=w.id)",
+      )
+      .leftJoin("workflow_triggers", "t", "t.workflow_id=w.id")
+      .leftJoin("workflow_schedules", "s", "s.workflow_id=w.id")
+      .leftJoin("workflow_error_handlers", "h", "h.workflow_id=w.id")
+      .leftJoin(
+        WorkflowVersionEntity,
+        "a",
+        "a.workflow_id=w.id AND a.id=COALESCE(t.active_version_id,s.active_version_id,h.active_version_id)",
+      )
+      .where(localPlayground)
+      .select("w.id", "id")
+      .addSelect("w.name", "name")
+      .addSelect("w.revision", "revision")
+      .addSelect("w.updatedAt", "updatedAt")
+      .addSelect("v.versionNo", "versionNo")
+      .addSelect("v.published", "published")
+      .addSelect("a.versionNo", "activeVersionNo")
+      .addSelect(
+        "(SELECT n.kind FROM workflow_nodes n WHERE n.version_id=v.id AND n.kind IN ('manual','webhook','schedule','errorTrigger') ORDER BY n.node_key LIMIT 1)",
+        "trigger",
+      )
+      .orderBy("w.updatedAt", "DESC")
+      .addOrderBy("w.id", "ASC")
+      .getRawMany<Omit<PlaygroundEntry, "updatedAt"> & { updatedAt: Date }>();
+    return rows.map((row) => ({
+      ...row,
+      updatedAt: row.updatedAt.toISOString(),
+    }));
   }
 
   load(workflowId: string): Promise<SavedPlayground> {
