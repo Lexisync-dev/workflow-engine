@@ -15,6 +15,7 @@ import { type ReactNode, useState } from "react";
 import { DataViewer } from "./DataViewer";
 import { PreviewSourceSelect } from "./ExpressionPreview";
 import type { Tile } from "./graph";
+import { MappingTarget } from "./MappingTarget";
 import { NodeInput } from "./NodeInput";
 import s from "./node-editor.module.css";
 import { useBuilderStore } from "./useBuilderStore";
@@ -30,6 +31,7 @@ export function NodeEditor({
   compact: boolean;
   close: () => void;
 }) {
+  const [target, setTarget] = useState<HTMLDivElement | null>(null);
   const [tab, setTab] = useState("Parameters");
   const preview = useBuilderStore((s) => s.preview);
   const snapshot =
@@ -39,9 +41,21 @@ export function NodeEditor({
   const panes = [
     {
       title: "Input",
-      content: <NodeInput id={node.id} />,
+      content: (
+        <>
+          {!compact && <div ref={setTarget} />}
+          <NodeInput id={node.id} />
+        </>
+      ),
     },
-    { title: "Parameters", content: children },
+    {
+      title: "Parameters",
+      content: (
+        <MappingTarget.Provider value={compact ? null : target}>
+          {children}
+        </MappingTarget.Provider>
+      ),
+    },
     {
       title: "Output",
       content:
