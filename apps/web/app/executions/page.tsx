@@ -16,10 +16,14 @@ import { apiMessage, unwrap } from "../../lib/api/query";
 import { useApiQuery } from "../../lib/api/useApi";
 import { listWorkflows, workspaceRuns } from "../builder/actions";
 import { workflowKeys } from "../builder/query-keys";
+import { isActiveStatus } from "../builder/run-state";
+import { Comparison } from "./Comparison";
 import { ExecutionDetails } from "./ExecutionDetails";
 import { dateRange, statistics } from "./feed";
 
 export default function Executions() {
+  const [baseline, pick] = useState<WorkspaceRun>();
+  const [other, compare] = useState<WorkspaceRun>();
   const [selected, select] = useState<WorkspaceRun>();
   const workflows = useApiQuery(workflowKeys.list, listWorkflows);
   const [workflowId, filter] = useState("");
@@ -137,10 +141,37 @@ export default function Executions() {
           </Link>
         </p>
       )}
+      {baseline && (
+        <div className="flex items-center justify-between bg-muted p-2 text-sm">
+          Compare {baseline.id.slice(0, 8)} with another completed run of{" "}
+          {baseline.workflowName}
+          <Button variant="ghost" onClick={() => pick(undefined)}>
+            Cancel
+          </Button>
+        </div>
+      )}
+      {baseline && other && (
+        <Comparison a={baseline} b={other} close={() => compare(undefined)} />
+      )}
       <ul className="divide-y">
         {rows.map((run) => (
-          <li key={run.id}>
-            <ExecutionRow run={run} open={() => select(run)} />
+          <li key={run.id} className="flex flex-wrap items-center gap-2">
+            <div className="flex-1">
+              <ExecutionRow run={run} open={() => select(run)} />
+            </div>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={
+                isActiveStatus(run.status) ||
+                (!!baseline &&
+                  (baseline.workflowId !== run.workflowId ||
+                    baseline.id === run.id))
+              }
+              onClick={() => (baseline ? compare(run) : pick(run))}
+            >
+              {baseline?.id === run.id ? "Baseline" : "Compare"}
+            </Button>
           </li>
         ))}
       </ul>
