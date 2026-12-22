@@ -103,6 +103,14 @@ export default function Home() {
                 />
                 <span className="truncate">{entry.name}</span>
               </Link>
+              <Button variant="ghost" size="sm" asChild>
+                <Link
+                  href={`/versions?workflow=${entry.id}`}
+                  aria-label={`Versions of ${entry.name}`}
+                >
+                  Versions
+                </Link>
+              </Button>
             </li>
           ))}
           {!rows.length && (

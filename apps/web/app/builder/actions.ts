@@ -18,6 +18,7 @@ import type {
   TriggerAction,
   WebhookAction,
   WebhookStatus,
+  WorkflowHistory,
 } from "@workflow/contracts";
 import { request } from "../../lib/api/client";
 import { rerunRequest } from "./rerun-input";
@@ -168,5 +169,14 @@ export async function changeErrorTrigger(
     `workflows/${id(workflowId)}/error-trigger`,
     "POST",
     body,
+  );
+}
+
+export async function versionHistory(workflowId: string) {
+  return request<WorkflowHistory>(`workflows/${id(workflowId)}/versions`);
+}
+export async function versionSnapshot(workflowId: string, versionId: string) {
+  return request<SavedPlayground>(
+    `workflows/${id(workflowId)}/versions/${id(versionId)}`,
   );
 }
