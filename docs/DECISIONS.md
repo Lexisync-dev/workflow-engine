@@ -159,3 +159,7 @@ Failure and handler admission share a transaction to remove the gap between reco
 ## 2026-12-21 · Return committed responses at authenticated ingress
 
 Keep socket ownership in the API. The response node computes a JSON result, which the normal attempt checkpoint persists. Only the authenticated live caller can receive that result through webhook delivery. A bounded wait outside the admission transaction avoids holding database locks while workers run. Existing graphs retain immediate acknowledgement. See [response limits](WEBHOOK_TRIGGER.md#respond-to-webhook).
+
+## 2026-12-22 · Keep preview fixtures local and reuse the draft write path
+
+Pins live in editor memory and clear on reload. They never replace production inputs or enter a published graph. Isolated tests send the selected fixture to the preview endpoint only on request. Version history adds read routes. Restoration uses the existing revision-checked draft save, preserving the current name and keeping published versions immutable. Replacing an unpublished draft requires explicit confirmation because it has no independent undo history. No database changes are required.
