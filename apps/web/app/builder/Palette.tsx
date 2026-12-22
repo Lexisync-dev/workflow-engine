@@ -4,25 +4,11 @@ import { Button, Input } from "@workflow/ui";
 import { ChevronRight, Clock3, Plus, Search, Star, X } from "lucide-react";
 import { type RefObject, useEffect, useState } from "react";
 import { Glyph } from "./NodeGlyph";
+import { catalog } from "./node-catalog";
 import { descriptions } from "./node-descriptions";
 import s from "./palette.module.css";
 import { usePalettePreferences } from "./palette-preferences";
 import { type PaletteDrag, usePaletteDrag } from "./usePaletteDrag";
-
-const categories = {
-  triggers: "Triggers",
-  integrations: "Integrations",
-  transformations: "Transformations",
-  "flow-control": "Flow control",
-  outputs: "Outputs",
-};
-const catalog = Object.entries(categories).map(([key, title]) => ({
-  title,
-  kinds: Object.values(definitions)
-    .filter((node) => node.category === key)
-    .map((node) => node.type),
-}));
-
 export function Palette({
   search,
   drag,

@@ -1,0 +1,51 @@
+.menu {
+  width: min(230px, calc(100vw - 16px));
+  max-height: min(
+    420px,
+    var(--radix-dropdown-menu-content-available-height, 85vh)
+  );
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  border-radius: 10px;
+  box-shadow: 0 4px 14px #0002;
+}
+.menu [role="menuitem"] {
+  min-height: 32px;
+  gap: 9px;
+  font-size: 13px;
+  border-radius: 6px;
+  padding: 5px 9px;
+  cursor: pointer;
+}
+.menu [data-slot="dropdown-menu-shortcut"] {
+  font-size: 11px;
+  letter-spacing: 0;
+}
+.menu [data-slot="dropdown-menu-label"] {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  font-weight: 500;
+  padding: 6px 9px;
+}
+.menu svg[data-kind] {
+  width: 18px;
+  height: 18px;
+}
+.menu .subject {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border-bottom: 1px solid var(--line, var(--border));
+  margin-bottom: 4px;
+}
+.subject span,
+.route {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.route {
+  margin: 0 9px 6px;
+  font-size: 12px;
+}
