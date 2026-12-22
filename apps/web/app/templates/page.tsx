@@ -11,6 +11,7 @@ import { JsonBlock } from "../builder/JsonBlock";
 import { Glyph } from "../builder/NodeGlyph";
 import { workflowKeys } from "../builder/query-keys";
 import { templates } from "./catalog";
+import { Shared } from "./Shared";
 
 export default function Gallery() {
   const [search, set] = useState("");
@@ -36,9 +37,10 @@ export default function Gallery() {
           onChange={(e) => set(e.target.value)}
         />
       </header>
+      <Shared search={search} />
       {!matches.length && (
         <p className="py-6">
-          No matching templates.{" "}
+          No matching built-in templates.{" "}
           <Button variant="ghost" onClick={() => set("")}>
             Clear search
           </Button>

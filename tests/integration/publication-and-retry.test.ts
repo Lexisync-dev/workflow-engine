@@ -65,6 +65,27 @@ test("playground saves drafts, freezes published graphs and tracks the dispatche
     expect(created.status).toBe(201);
     const { id, revision, versionId } = await created.json();
     const path = `workflows/${id}`;
+    const template = await (
+      await request(`${path}/templates`, "POST", {
+        name: "Starter",
+        category: "Sales",
+        revision,
+      })
+    ).json();
+    expect(await (await request("templates")).json()).toContainEqual({
+      name: "Starter",
+      id: template.id,
+      category: "Sales",
+      credentials: 0,
+      nodes: 2,
+    });
+    expect(
+      (await (await request(`templates/${template.id}`)).json()).draft.name,
+    ).toBe("Starter");
+    expect(
+      (await request(`templates/${template.id}/remove`, "POST")).status,
+    ).toBe(201);
+    expect((await request(`templates/${template.id}`)).status).toBe(404);
     expect(await request("workflows").then((r) => r.json())).toContainEqual({
       id,
       name: draft.name,

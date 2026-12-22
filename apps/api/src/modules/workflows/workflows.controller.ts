@@ -16,6 +16,7 @@ import {
   OrganizationDto,
   RenameDto,
   SaveDraftDto,
+  TemplateDto,
 } from "./dto/draft.dto";
 import { PublishDto } from "./dto/publish.dto";
 import { WorkflowsService } from "./workflows.service";
@@ -25,6 +26,25 @@ export class WorkflowsController {
   constructor(
     @Inject(WorkflowsService) private readonly service: WorkflowsService,
   ) {}
+  @Get("templates") templates() {
+    return this.service.templates();
+  }
+  @Get("templates/:id") template(@Param("id", ParseUUIDPipe) id: string) {
+    return this.service.template(id);
+  }
+  @Post("templates/:id/remove") removeTemplate(
+    @Param("id", ParseUUIDPipe) id: string,
+  ) {
+    return this.service.removeTemplate(id);
+  }
+  @Post("workflows/:id/templates")
+  @ApiBody({ type: TemplateDto })
+  createTemplate(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: TemplateDto,
+  ) {
+    return this.service.createTemplate(id, body);
+  }
   @Get("http-targets")
   targets() {
     return { targets: httpTargets() };

@@ -13,6 +13,7 @@ import type {
   WorkflowHistory,
   WorkflowOrganization,
 } from "@workflow/contracts";
+import { portable, type TemplateEntry } from "@workflow/contracts";
 import {
   findWorkflow,
   localPlayground,
@@ -35,6 +36,45 @@ export class WorkflowsService {
     @Inject(WorkflowPublicationService)
     private readonly publication: WorkflowPublicationService,
   ) {}
+  templates(): Promise<TemplateEntry[]> {
+    return this.dataSource.query(
+      `SELECT id,category,snapshot#>>'{draft,name}' AS name,jsonb_array_length(snapshot#>'{draft,nodes}') AS nodes,(SELECT count(*)::int FROM jsonb_array_elements(snapshot#>'{draft,nodes}') n WHERE n#>>'{config,credentialId}'='@choose') AS credentials FROM workflow_templates WHERE workspace_id=$1 ORDER BY created_at DESC,id`,
+      [localPlayground.workspaceId],
+    );
+  }
+  async template(id: string) {
+    const [row] = await this.dataSource.query(
+      "SELECT snapshot FROM workflow_templates WHERE workspace_id=$1 AND id=$2",
+      [localPlayground.workspaceId, id],
+    );
+    if (!row) throw new NotFoundException();
+    return row.snapshot;
+  }
+  async removeTemplate(id: string) {
+    const [row] = await this.dataSource.query(
+      "WITH removed AS (DELETE FROM workflow_templates WHERE workspace_id=$1 AND id=$2 RETURNING id) SELECT id FROM removed",
+      [localPlayground.workspaceId, id],
+    );
+    if (!row) throw new NotFoundException();
+    return row;
+  }
+  async createTemplate(
+    id: string,
+    body: { revision: number; name: string; category: string },
+  ) {
+    const saved = await this.load(id);
+    if (saved.revision !== body.revision)
+      throw new ConflictException("Workflow changed. Refresh first.");
+    const [row] = await this.dataSource.query(
+      "INSERT INTO workflow_templates(workspace_id,category,snapshot) VALUES ($1,$2,$3) RETURNING id",
+      [
+        localPlayground.workspaceId,
+        body.category.trim(),
+        portable({ ...saved, name: body.name.trim() }),
+      ],
+    );
+    return row;
+  }
   async deliveries(id: string): Promise<Delivery[]> {
     if (!(await findWorkflow(this.dataSource.manager, id, false)))
       throw new NotFoundException("Workflow not found.");

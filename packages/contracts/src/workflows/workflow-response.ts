@@ -35,3 +35,27 @@ export interface WorkflowHistory {
     publishedAt: string | null;
   }[];
 }
+
+export interface TemplateEntry {
+  id: string;
+  name: string;
+  category: string;
+  nodes: number;
+  credentials: number;
+}
+export function portable({ name, nodes, edges, annotations }: PlaygroundDraft) {
+  return {
+    format: "workflow/v1",
+    draft: {
+      name,
+      edges,
+      annotations,
+      nodes: nodes.map((n) => {
+        const config = { ...n.config };
+        if (config.credentialId) config.credentialId = "@choose";
+        if (config.sourceWorkflowId) config.sourceWorkflowId = "";
+        return { ...n, config };
+      }),
+    },
+  };
+}

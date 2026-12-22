@@ -16,7 +16,11 @@ import { Copy, Ellipsis, Pencil } from "lucide-react";
 import { useState } from "react";
 import { apiMessage } from "../lib/api/query";
 import { useApiMutation } from "../lib/api/useApi";
-import { loadWorkflow, manageWorkflow } from "./builder/actions";
+import {
+  createTemplate,
+  loadWorkflow,
+  manageWorkflow,
+} from "./builder/actions";
 import { workflowKeys } from "./builder/query-keys";
 import { portable } from "./transfer";
 
@@ -26,6 +30,8 @@ export function WorkflowActions({ entry }: { entry: PlaygroundEntry }) {
     revision: number;
     name: string;
   }>();
+  const [template, show] = useState(false);
+  const create = useApiMutation(createTemplate, [["templates"]]);
   const download = useApiMutation(loadWorkflow);
   const mutation = useApiMutation(manageWorkflow, [
     workflowKeys.list,
@@ -44,6 +50,9 @@ export function WorkflowActions({ entry }: { entry: PlaygroundEntry }) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => show(true)}>
+            Save as template
+          </DropdownMenuItem>
           <DropdownMenuItem
             disabled={download.isPending}
             onSelect={() => {
@@ -92,6 +101,55 @@ export function WorkflowActions({ entry }: { entry: PlaygroundEntry }) {
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
+      <Dialog open={template} onOpenChange={show}>
+        <DialogContent>
+          <DialogTitle>Save as template</DialogTitle>
+          <DialogDescription>
+            Share the saved graph, notes and sample data with the workspace.
+            Check for sensitive literals first. Credential bindings and error
+            workflow links are removed.
+          </DialogDescription>
+          <form
+            className="grid gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const data = new FormData(e.currentTarget);
+              create.mutate(
+                [
+                  entry.id,
+                  entry.revision,
+                  String(data.get("name")),
+                  String(data.get("category")),
+                ],
+                {
+                  onSuccess: () => {
+                    show(false);
+                    toast.success("Template saved");
+                  },
+                  onError: (e) =>
+                    toast.error(apiMessage(e, "Could not save template.")),
+                },
+              );
+            }}
+          >
+            <Input
+              aria-label="Template name"
+              name="name"
+              defaultValue={entry.name}
+              maxLength={120}
+              required
+            />
+            <Input
+              name="category"
+              aria-label="Category"
+              placeholder="Category"
+              maxLength={60}
+              required
+            />
+            <Button disabled={create.isPending}>Save template</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
       <Dialog
         open={!!edit}
         onOpenChange={(open) => {
