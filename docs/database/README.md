@@ -135,3 +135,5 @@ The [rerun migration](../../packages/database/src/migrations/1797490000000-run-r
 ## Loop checkpoints
 
 [LoopBatches1797540000000](../../packages/database/src/migrations/1797540000000-loop-batches.ts) adds `loop_batches`. Let the upgraded API apply migrations before starting updated workers. Each row stores a completed batch of item data, subject to the same access and retention precautions as node output. The primary key spans run ID, node key and batch number. A cascading foreign key records the attempt that produced the batch. Recovery can span multiple attempts. Stop writers and drain active loops before rollback. Downgrading drops all saved batches and progress.
+
+The organization migration adds nullable workflows.organization JSONB. PUT /playground/workflows/:id/organization takes folder (60 characters), tags (up to 12 of 60 characters), favorite and revision (start at zero). A row lock protects this independent counter. Stale writes return 409. GET /playground/workflows includes organization or null. Downgrade discards shared preferences.

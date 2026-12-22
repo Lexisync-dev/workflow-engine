@@ -20,6 +20,7 @@ import type {
   WebhookAction,
   WebhookStatus,
   WorkflowHistory,
+  WorkflowOrganization,
   WorkspaceRunPage,
 } from "@workflow/contracts";
 import { request } from "../../lib/api/client";
@@ -218,4 +219,15 @@ export async function workspaceRuns({
   if (from) query.set("from", from);
   if (until) query.set("until", until);
   return request<WorkspaceRunPage>(`runs?${query}`);
+}
+
+export async function organizeWorkflow(
+  workflowId: string,
+  body: WorkflowOrganization,
+) {
+  return request<WorkflowOrganization>(
+    `workflows/${id(workflowId)}/organization`,
+    "PUT",
+    body,
+  );
 }

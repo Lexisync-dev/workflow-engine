@@ -1,3 +1,4 @@
+import type { PlaygroundEntry } from "@workflow/contracts";
 import {
   Button,
   Dialog,
@@ -11,6 +12,10 @@ import {
 import { FolderInput, Star } from "lucide-react";
 import { useState } from "react";
 import { create } from "zustand";
+import { apiMessage } from "../lib/api/query";
+import { useApiMutation } from "../lib/api/useApi";
+import { organizeWorkflow } from "./builder/actions";
+import { workflowKeys } from "./builder/query-keys";
 import { type Organization, tags } from "./library";
 
 const key = "workflow:library:v1";
@@ -56,10 +61,31 @@ export const useOrganization = create<{
   },
 }));
 
-export function Organize({ id, name }: { id: string; name: string }) {
-  const [open, setOpen] = useState(false);
-  const item = useOrganization((s) => s.items[id]);
-  const patch = useOrganization((s) => s.patch);
+export function Organize({ entry }: { entry: PlaygroundEntry }) {
+  const { id, name } = entry;
+  const local = useOrganization((s) => s.items[id]);
+  const item = entry.organization ?? local;
+  const [editing, edit] = useState<number>();
+  const save = useApiMutation(organizeWorkflow, [workflowKeys.list]);
+  function update(revision: number, changes: Organization) {
+    save.mutate(
+      [
+        id,
+        {
+          revision,
+          folder: item?.folder ?? "",
+          tags: item?.tags ?? [],
+          favorite: !!item?.favorite,
+          ...changes,
+        },
+      ],
+      {
+        onSuccess: () => edit(undefined),
+        onError: (e) =>
+          toast.error(apiMessage(e, "Could not save organization.")),
+      },
+    );
+  }
   return (
     <>
       <Button
@@ -67,11 +93,21 @@ export function Organize({ id, name }: { id: string; name: string }) {
         aria-pressed={!!item?.favorite}
         variant="ghost"
         size="icon-sm"
-        onClick={() => patch(id, { favorite: !item?.favorite })}
+        disabled={save.isPending}
+        onClick={() =>
+          update(entry.organization?.revision ?? 0, {
+            favorite: !item?.favorite,
+          })
+        }
       >
         <Star fill={item?.favorite ? "currentColor" : "none"} />
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={editing !== undefined}
+        onOpenChange={(open) =>
+          edit(open ? (entry.organization?.revision ?? 0) : undefined)
+        }
+      >
         <DialogTrigger asChild>
           <Button
             aria-label={`Organize ${name}`}
@@ -85,19 +121,18 @@ export function Organize({ id, name }: { id: string; name: string }) {
         <DialogContent>
           <DialogTitle>Organize {name}</DialogTitle>
           <DialogDescription>
-            Folders, tags, favorites and recently opened workflows are saved in
-            this browser.
+            Folders, tags and favorites are shared across this workspace.
           </DialogDescription>
           <form
             className="grid gap-4"
             onSubmit={(e) => {
               e.preventDefault();
               const data = new FormData(e.currentTarget);
-              patch(id, {
+              if (editing === undefined) return;
+              update(editing, {
                 folder: String(data.get("folder")).trim(),
                 tags: tags(String(data.get("tags"))),
               });
-              setOpen(false);
             }}
           >
             <label htmlFor="library-folder">
@@ -119,7 +154,7 @@ export function Organize({ id, name }: { id: string; name: string }) {
                 placeholder="Up to 12, separated by commas"
               />
             </label>
-            <Button>Save</Button>
+            <Button disabled={save.isPending}>Save</Button>
           </form>
         </DialogContent>
       </Dialog>

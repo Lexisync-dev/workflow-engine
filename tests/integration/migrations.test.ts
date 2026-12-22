@@ -20,6 +20,7 @@ import {
   WorkerLeases1797460000000,
   WorkflowEntity,
   WorkflowGraph1797438000000,
+  WorkflowOrganization1797570000000,
   WorkspaceEntity,
 } from "@workflow/database";
 import { DataSource } from "typeorm";
@@ -91,6 +92,10 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
     await waits.up(runner);
     await waits.down(runner);
     await waits.up(runner);
+    const organization = new WorkflowOrganization1797570000000();
+    await organization.up(runner);
+    await organization.down(runner);
+    await organization.up(runner);
     const handlers = new ErrorHandlers1797560000000();
     await handlers.up(runner);
     await handlers.down(runner);

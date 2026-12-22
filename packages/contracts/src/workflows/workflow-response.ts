@@ -1,8 +1,11 @@
+export type { WorkflowOrganization } from "@workflow/types";
+
 import type {
   CanvasAnnotation,
   RunId,
   WorkflowDefinition,
   WorkflowIdentity,
+  WorkflowOrganization,
   WorkflowVersion,
 } from "@workflow/types";
 export interface PlaygroundDraft extends WorkflowDefinition {
@@ -11,6 +14,7 @@ export interface PlaygroundDraft extends WorkflowDefinition {
 }
 export type PlaygroundVersion = WorkflowVersion;
 export interface PlaygroundEntry extends WorkflowIdentity {
+  organization: WorkflowOrganization | null;
   updatedAt: string;
   revision: number;
   versionNo: number;

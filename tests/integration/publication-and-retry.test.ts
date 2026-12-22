@@ -70,10 +70,34 @@ test("playground saves drafts, freezes published graphs and tracks the dispatche
       name: draft.name,
       revision,
       updatedAt: expect.any(String),
+      organization: null,
       versionNo: 1,
       published: false,
       activeVersionNo: null,
       trigger: "manual",
+    });
+    const organization = {
+      folder: "Sales",
+      tags: ["orders", "orders"],
+      favorite: true,
+      revision: 0,
+    };
+    const organize = (body: unknown) =>
+      request(`${path}/organization`, "PUT", body);
+    expect((await organize({ ...organization, tags: [" "] })).status).toBe(400);
+    expect(await (await organize(organization)).json()).toEqual({
+      ...organization,
+      tags: ["orders"],
+      revision: 1,
+    });
+    expect((await organize(organization)).status).toBe(409);
+    expect(
+      (await (await request("workflows")).json()).find(
+        (w: { id: string }) => w.id === id,
+      ),
+    ).toMatchObject({
+      revision,
+      organization: { folder: "Sales", favorite: true },
     });
     expect((await fetch(`${url}/workflows/${id}`)).status).toBe(404);
     expect(
