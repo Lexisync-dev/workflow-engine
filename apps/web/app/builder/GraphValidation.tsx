@@ -1,7 +1,7 @@
 import { definitions } from "@workflow/node-definitions";
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@workflow/ui";
 import { useConnection } from "@xyflow/react";
-import { ChevronRight, CircleCheck, TriangleAlert } from "lucide-react";
+import { Cable, ChevronRight, CircleCheck, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import type { Tile } from "./graph";
 import { type CanvasValidation, handleIssue } from "./validation";
@@ -26,10 +26,20 @@ export function GraphValidation({
         : "Drag to an output";
     return handleIssue(graph, c.fromHandle, c.toHandle) ?? "Release to connect";
   });
+  const verdict = useConnection((c) =>
+    !c.inProgress || !c.toHandle ? "pending" : c.isValid ? "valid" : "invalid",
+  );
   const count = issues.length;
   if (feedback)
     return (
-      <div className={s.feedback} role="status">
+      <div className={s.feedback} role="status" data-validity={verdict}>
+        {verdict === "pending" ? (
+          <Cable size={15} />
+        ) : verdict === "valid" ? (
+          <CircleCheck size={15} />
+        ) : (
+          <TriangleAlert size={15} />
+        )}
         {feedback}
       </div>
     );

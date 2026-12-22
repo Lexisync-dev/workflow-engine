@@ -2,6 +2,7 @@ import type { PlaygroundResult } from "@workflow/contracts";
 import {
   Button,
   Spinner,
+  StatusBadge,
   Tabs,
   TabsContent,
   TabsList,
@@ -11,15 +12,29 @@ import {
   ChartColumn,
   ChartGantt,
   ChevronDown,
+  ChevronRight,
   History,
   RefreshCw,
   ScrollText,
   SquareTerminal,
+  Timer,
 } from "lucide-react";
 import { useState } from "react";
 import s from "./builder.module.css";
+import x from "./execution.module.css";
+import { JsonBlock } from "./JsonBlock";
+import { Glyph } from "./NodeGlyph";
 import { type HistoryDispatch, RunHistory } from "./RunHistory";
 import { useBuilderStore } from "./useBuilderStore";
+
+const executionViews = [
+  { value: "results", label: "Execution results", Icon: SquareTerminal },
+  { value: "history", label: "History", Icon: History },
+  { value: "logs", label: "Logs", Icon: ScrollText },
+  { value: "traces", label: "Traces", Icon: ChartGantt },
+  { value: "metrics", label: "Metrics", Icon: ChartColumn },
+] as const;
+
 export function Results({
   onHistoryDispatch,
   workflowId,
@@ -53,15 +68,9 @@ export function Results({
     <Tabs
       className={s.results}
       value={view}
-      onValueChange={(value) => {
-        if (
-          value !== "results" &&
-          value !== "history" &&
-          value !== "logs" &&
-          value !== "traces" &&
-          value !== "metrics"
-        )
-          return;
+      onValueChange={(next) => {
+        const value = executionViews.find((view) => view.value === next)?.value;
+        if (!value) return;
         if (value !== "results" && !historyKey) {
           setHistoryKey(1);
           onFirstHistoryOpen();
@@ -75,26 +84,17 @@ export function Results({
           aria-label="Execution views"
           className={s.views}
         >
-          <TabsTrigger value="results">
-            <SquareTerminal />
-            Execution results
-          </TabsTrigger>
-          <TabsTrigger value="history">
-            <History />
-            History
-          </TabsTrigger>
-          <TabsTrigger value="logs">
-            <ScrollText />
-            Logs
-          </TabsTrigger>
-          <TabsTrigger value="traces">
-            <ChartGantt />
-            Traces
-          </TabsTrigger>
-          <TabsTrigger value="metrics">
-            <ChartColumn />
-            Metrics
-          </TabsTrigger>
+          {executionViews.map(({ value, label, Icon }) => (
+            <TabsTrigger
+              key={value}
+              value={value}
+              title={label}
+              aria-label={label}
+            >
+              <Icon />
+              {label}
+            </TabsTrigger>
+          ))}
         </TabsList>
         {view === "history" && workflowId && (
           <Button
@@ -142,21 +142,24 @@ export function Results({
             Checking worker run…
           </div>
         ) : result ? (
-          <Tabs defaultValue="output" className="px-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <TabsList variant="line">
+          <Tabs defaultValue="output" className={x.results}>
+            <div className={x.bar}>
+              <TabsList aria-label="Result views" className={x.switcher}>
                 <TabsTrigger value="output">Output</TabsTrigger>
                 <TabsTrigger value="steps">
                   Steps ({result.attempts.length})
                 </TabsTrigger>
               </TabsList>
-              <span
-                className="text-sm capitalize"
-                title={runId ?? "Temporary preview"}
-              >
-                {runId ? `Run ${runId.slice(0, 8)}` : "Preview"} ·{" "}
-                {result.status} · {result.durationMs} ms
-              </span>
+              <div className={x.summary}>
+                <span title={runId ?? "Temporary preview"}>
+                  {runId ? `Run ${runId.slice(0, 8)}` : "Preview"}
+                </span>
+                <StatusBadge className={x.status} status={result.status} />
+                <span>
+                  <Timer size={13} />
+                  {result.durationMs} ms
+                </span>
+              </div>
             </div>
             {retry && (
               <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -190,26 +193,45 @@ export function Results({
                 <p className="text-sm text-muted-foreground">
                   Run cancelled. Open History to inspect recorded steps.
                 </p>
+              ) : result.output === null ? (
+                <p className={x.muted}>No output recorded.</p>
               ) : (
-                <pre>{JSON.stringify(result.output, null, 2)}</pre>
+                <JsonBlock value={result.output} label="workflow output" />
               )}
             </TabsContent>
             <TabsContent value="steps">
-              {result.attempts.map((attempt) => (
-                <details className="mb-2 text-sm" key={attempt.nodeKey}>
-                  <summary className="cursor-pointer">
-                    {nodes.find((node) => node.id === attempt.nodeKey)?.data
-                      .label || attempt.nodeKey}{" "}
-                    · {attempt.handled ? "error handled" : attempt.status}
-                  </summary>
-                  <pre>{JSON.stringify(attempt.output, null, 2)}</pre>
-                </details>
-              ))}
+              {!result.attempts.length && (
+                <p className={x.muted}>No steps recorded yet.</p>
+              )}
+              {result.attempts.map((attempt) => {
+                const node = nodes.find((n) => n.id === attempt.nodeKey);
+                const label = node?.data.label || attempt.nodeKey;
+                return (
+                  <details className={x.step} key={attempt.nodeKey}>
+                    <summary>
+                      <ChevronRight size={14} />
+                      {node && <Glyph kind={node.data.kind} />}
+                      <span title={label}>{label}</span>
+                      <StatusBadge
+                        className={x.status}
+                        status={
+                          attempt.handled ? "error handled" : attempt.status
+                        }
+                      />
+                    </summary>
+                    {attempt.output === null ? (
+                      <p className={x.muted}>No recorded output</p>
+                    ) : (
+                      <JsonBlock value={attempt.output} label={label} />
+                    )}
+                  </details>
+                );
+              })}
             </TabsContent>
           </Tabs>
         ) : (
           <div className={s.empty}>
-            <SquareTerminal size={28} />
+            <SquareTerminal size={21} />
             <strong>No results yet</strong>
             <span>
               Test a draft or run a published workflow to see results.

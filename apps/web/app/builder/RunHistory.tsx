@@ -27,8 +27,10 @@ import {
   retryFailedRun,
   runHistory,
 } from "./actions";
+import x from "./execution.module.css";
 import { historySnapshot } from "./expression-preview";
 import s from "./history.module.css";
+import { JsonBlock } from "./JsonBlock";
 import { Glyph } from "./NodeGlyph";
 import { workflowKeys } from "./query-keys";
 import { RerunForm } from "./RerunForm";
@@ -417,10 +419,11 @@ export function RunInspector({
   return (
     <section hidden={hidden} className={s.detail} aria-label="Run details">
       <div className={s.line}>
-        <h3>
-          Version {run.versionNo} · Run {run.id.slice(0, 8)}
+        <h3 title={run.id}>
+          Run {run.id.slice(0, 8)}{" "}
+          <span className={s.meta}>Version {run.versionNo}</span>
         </h3>
-        <StatusBadge status={run.status} className={s.status} />
+        <StatusBadge status={run.status} className={x.status} />
       </div>
       <p className={s.meta}>
         Queued {timestamp(run.queuedAt)}
@@ -552,7 +555,7 @@ export function RunInspector({
       )}
       <details className={s.trigger}>
         <summary>Workflow input</summary>
-        <pre>{JSON.stringify(run.input, null, 2)}</pre>
+        <JsonBlock value={run.input} label="workflow input" />
       </details>
       {run.nodes.map((node) => {
         const open = expanded === node.id;
@@ -595,7 +598,12 @@ export function RunInspector({
                     : null}
                 </small>
               </span>
-              <StatusBadge className={s.status} status={status} />
+              {latest?.finishedAt && (
+                <span className={s.elapsed} title="Latest attempt duration">
+                  {duration(latest.startedAt, latest.finishedAt)}
+                </span>
+              )}
+              <StatusBadge className={x.status} status={status} />
               <ChevronDown size={16} />
             </button>
             {open && (
@@ -636,7 +644,10 @@ export function RunInspector({
                                   ? `${label || source} · ${branch}`
                                   : "Trigger"}
                               </p>
-                              <pre>{JSON.stringify(value, null, 2)}</pre>
+                              <JsonBlock
+                                value={value}
+                                label={`${node.label || node.id} input from ${label || source || "trigger"} · ${branch}`}
+                              />
                             </div>
                           );
                         },
@@ -665,7 +676,10 @@ export function RunInspector({
                           {a.output === null ? (
                             <p>No recorded output</p>
                           ) : (
-                            <pre>{JSON.stringify(a.output, null, 2)}</pre>
+                            <JsonBlock
+                              value={a.output}
+                              label={`${node.label || node.id} attempt ${a.attempt} output`}
+                            />
                           )}
                         </div>
                       ))}

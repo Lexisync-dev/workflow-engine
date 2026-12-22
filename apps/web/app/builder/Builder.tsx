@@ -29,6 +29,7 @@ import {
   PanelRight,
   Pencil,
   Save,
+  Settings2,
 } from "lucide-react";
 import Link from "next/link";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -63,10 +64,12 @@ import {
   tile,
   toDraft,
 } from "./graph";
-import { Inspector, Palette } from "./Nodes";
+import { Inspector } from "./Nodes";
 import { edgeStatuses, nodeStatuses } from "./node-status";
 import { orderStarter } from "./order-starter";
+import { Palette } from "./Palette";
 import { availablePosition, palettePlacement } from "./palette-drop";
+import { usePalettePreferences } from "./palette-preferences";
 import { workflowKeys } from "./query-keys";
 import { Results } from "./Results";
 import { RunButton } from "./RunButton";
@@ -138,7 +141,13 @@ function Workspace({ compact, saved, starter }: { compact: boolean } & Source) {
     }
     return example();
   });
-  const [store] = useState(() => createBuilderStore(initial ?? example()));
+  const [store] = useState(() =>
+    createBuilderStore(
+      initial ?? example(),
+      "results",
+      usePalettePreferences.getState().record,
+    ),
+  );
   return (
     <BuilderStoreContext.Provider value={store}>
       <Editor compact={compact} saved={saved} failed={!initial} />
@@ -287,6 +296,7 @@ function Editor({
   const canSave = !savedCurrent && !!name.trim() && validation.canSave;
   const webhook = nodes.find((n) => n.data.kind === "webhook");
   const failure = nodes.find((n) => n.data.kind === "errorTrigger");
+  const settingsTrigger = failure ?? webhook;
   const canRun =
     !webhook &&
     !failure &&
@@ -380,8 +390,10 @@ function Editor({
       setPending(null);
     }
   }
+  const paletteSearch = useRef<HTMLInputElement>(null);
   const left = (
     <Palette
+      search={paletteSearch}
       drag={{
         host,
         graph: { nodes, edges },
@@ -622,34 +634,37 @@ function Editor({
               );
           }}
         />
-        <label className={s.title}>
-          <input
-            aria-label="Workflow name"
-            disabled={busy}
-            value={name}
-            maxLength={120}
-            placeholder="Untitled workflow"
-            onChange={(e) => {
-              rename(e.target.value);
-              clearInactiveRun();
-            }}
-          />
-          <Pencil size={14} />
-        </label>
-        <span
-          className={s.draft}
-          data-published={savedCurrent && version.published}
-          aria-live="polite"
-        >
-          {dirty
-            ? "Unsaved changes"
-            : version
-              ? `v${version.versionNo} · ${version.published ? "Published" : "Draft"}`
-              : recoveryFailed
-                ? "Recovery failed"
-                : "Local draft"}
-        </span>
-        <div className={s.controls}>
+        <div className={s.identity}>
+          <label className={s.title}>
+            <input
+              aria-label="Workflow name"
+              disabled={busy}
+              value={name}
+              maxLength={120}
+              placeholder="Untitled workflow"
+              onChange={(e) => {
+                rename(e.target.value);
+                clearInactiveRun();
+              }}
+            />
+            <Pencil size={14} />
+          </label>
+          <span
+            className={s.draft}
+            data-dirty={dirty}
+            data-published={savedCurrent && version.published}
+            aria-live="polite"
+          >
+            {dirty
+              ? "Unsaved changes"
+              : version
+                ? `v${version.versionNo} · ${version.published ? "Published" : "Draft"}`
+                : recoveryFailed
+                  ? "Recovery failed"
+                  : "Local draft"}
+          </span>
+        </div>
+        <fieldset className={s.controls} aria-label="Builder panels">
           {[
             {
               label: "Nodes",
@@ -682,7 +697,7 @@ function Editor({
               <Icon className="size-[18px]" />
             </Button>
           ))}
-        </div>
+        </fieldset>
         <ThemeToggle />
         <div className={s.actions}>
           <Button
@@ -729,12 +744,17 @@ function Editor({
             <CloudUpload />
             <span>{pending === "publish" ? "Publishing…" : "Publish"}</span>
           </Button>
-          {failure && !run.activeRunId ? (
-            <Button onClick={() => choose(failure.id)}>
-              Error trigger settings
+          {settingsTrigger && !run.activeRunId ? (
+            <Button
+              title={failure ? "Error trigger settings" : "Webhook settings"}
+              aria-label={
+                failure ? "Error trigger settings" : "Webhook settings"
+              }
+              onClick={() => choose(settingsTrigger.id)}
+            >
+              <Settings2 />
+              <span>Settings</span>
             </Button>
-          ) : webhook && !run.activeRunId ? (
-            <Button onClick={() => choose(webhook.id)}>Webhook settings</Button>
           ) : (
             <RunButton
               canRun={canRun}
@@ -760,6 +780,31 @@ function Editor({
             >
               <SheetContent
                 side={sheet === "nodes" ? "left" : "right"}
+                onOpenAutoFocus={(event) => {
+                  if (
+                    sheet === "inspector" &&
+                    event.target instanceof HTMLElement
+                  ) {
+                    event.preventDefault();
+                    event.target.focus();
+                    return;
+                  }
+                  if (
+                    paletteSearch.current &&
+                    window.matchMedia("(pointer: fine)").matches
+                  ) {
+                    event.preventDefault();
+                    paletteSearch.current.focus();
+                  }
+                }}
+                onEscapeKeyDown={(event) => {
+                  // Let the search input clear before dismissing the drawer.
+                  if (
+                    paletteSearch.current?.value &&
+                    event.target === paletteSearch.current
+                  )
+                    event.preventDefault();
+                }}
                 showCloseButton={false}
                 className={`w-[min(90vw,340px)] ${dragging ? s.dragSheet : ""}`}
               >

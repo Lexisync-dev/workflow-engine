@@ -1,0 +1,15 @@
+.preview {
+  color: var(--primary);
+}
+.preview[data-validity="pending"] path {
+  stroke-dasharray: 6 5;
+}
+.preview[data-validity="valid"] {
+  color: var(--success);
+}
+.preview[data-validity="invalid"] {
+  color: var(--destructive);
+}
+.preview[data-validity="invalid"] path {
+  stroke-dasharray: 2 5;
+}

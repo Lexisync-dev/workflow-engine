@@ -15,6 +15,7 @@ export function ExecutionEdge(props: EdgeProps) {
   return (
     <>
       <BaseEdge
+        className={s.wire}
         path={path}
         markerEnd={props.markerEnd}
         style={props.style}

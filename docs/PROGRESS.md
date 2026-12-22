@@ -1,6 +1,22 @@
 # Implementation progress
 
-Last reviewed 2026-12-21 on top of `bc7b30a`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-22 on top of `8e01f75`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Canvas interactions · 2026-12-22
+
+Canvas controls group editing actions and offer 25–200% zoom presets, selection focus and workflow fit. Canvas menus share the palette categories and show the endpoints of the connection being edited. The connection preview distinguishes pending, valid and invalid targets. The multi-selection toolbar shows a count, focus and clear actions. Escape clears selected nodes and edges without editing the draft or adding undo history.
+
+## Execution panel · 2026-12-22
+
+Results (`66ce9c3`) and History (`702100b`) share compact status indicators and explicit JSON copy controls. Logs (`9722366`) filter the loaded entries by severity and text, including fallback history events. Traces (`f12d7cf`) align span start and end offsets and highlight failures. Metrics shows the queue and execution portions of elapsed time separately from per-node durations. Sorting by label or attempt count preserves the scale relative to the longest node.
+
+## Node inspector · 2026-12-22
+
+The editable node header stays visible while fields scroll. Configuration opens by default when switching nodes. Supported nodes show their failure policy and configured retry count even with error handling collapsed. Validation remains visible above the collapsible sections. Empty and multi-selection views explain the available actions.
+
+## Builder toolbar and node palette · 2026-12-22
+
+The responsive toolbar groups panel controls and keeps the run and cancel button stable. Search matches names, descriptions and categories even when sections are collapsed. The palette stores only favorite node kinds and up to three distinct recent additions under `workflow:palette:v1` in local storage. Favorites take precedence over recent rows. Failed insertions and undo or redo leave recents unchanged.
 
 ## Respond to Webhook · 2026-12-21
 

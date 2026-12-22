@@ -3,6 +3,7 @@ export const shortcuts = {
   redo: "Shift+Z",
   autoLayout: "Shift+A",
   selectAll: "A",
+  clearSelection: "Esc",
   copy: "C",
   cut: "X",
   paste: "V",
@@ -16,6 +17,7 @@ export function shortcut(event: KeyboardEvent): EditorCommand | undefined {
   if (event.defaultPrevented || event.isComposing || event.altKey) return;
   const key = event.key.toLowerCase();
   if (!event.ctrlKey && !event.metaKey) {
+    if (!event.shiftKey && key === "escape") return "clearSelection";
     if (event.shiftKey && key === "a") return "autoLayout";
     if (!event.shiftKey && (key === "delete" || key === "backspace"))
       return "delete";

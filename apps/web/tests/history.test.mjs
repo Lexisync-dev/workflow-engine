@@ -53,11 +53,16 @@ test("results and history are sibling tabs with no dialog trigger", () => {
     });
   const results = render("saved", false);
   expect(results.match(/role="tab"/g)).toHaveLength(5);
-  expect(results).toContain("Execution results");
-  expect(results).toContain("History");
-  expect(results).toContain("Logs");
-  expect(results).toContain("Traces");
-  expect(results).toContain("Metrics");
+  for (const label of [
+    "Execution results",
+    "History",
+    "Logs",
+    "Traces",
+    "Metrics",
+  ]) {
+    expect(results).toContain(`aria-label="${label}"`);
+    expect(results).toContain(`title="${label}"`);
+  }
   expect(results).not.toContain('aria-haspopup="dialog"');
   expect(results).not.toContain('aria-label="Workflow runs"');
   const history = render("saved", true);
@@ -97,6 +102,10 @@ test("history renders historical input sources, distinct attempts, output and re
   for (const text of [
     "Version 3",
     "Original rule · no",
+    "Copy workflow input JSON",
+    "Copy Merge input from Original rule · no JSON",
+    "Copy Merge attempt 2 output JSON",
+    "Latest attempt duration",
     "sourceValue",
     "other · out",
     "false",
@@ -333,6 +342,9 @@ test("Traces opens on the current run and renders expandable span details", asyn
     "failed",
     "workflow-worker",
     "Start +2 ms",
+    "End +7 ms",
+    'aria-label="failed"',
+    "5 ms",
     "width:50%",
     "left:20%",
   ])

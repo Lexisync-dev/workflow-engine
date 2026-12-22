@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MetricSummary } from "../app/builder/RunMetrics";
+import { MetricSummary, sortTimings } from "../app/builder/RunMetrics";
 import { measureRun } from "../app/builder/run-metrics";
 import { renderResults } from "./render-results";
 
@@ -120,4 +120,31 @@ test("millisecond precision preserves zero and hides reversed timestamps", () =>
     ],
   });
   expect(metrics.nodes.map((n) => n.durationMs)).toEqual([0, null]);
+});
+
+test("timing sort keeps the original duration scale and distinguishes retries from elapsed time", () => {
+  const page = measureRun({
+    ...run,
+    nodes: [
+      node("z", attempt(50, 245)),
+      node("a", attempt(50, 55, 1, "failed"), attempt(60, 65, 2)),
+    ],
+  });
+  const { nodes } = page.metrics;
+  expect(sortTimings(nodes, "attempts")[0].id).toBe("a");
+  expect(sortTimings(nodes, "name")[0].id).toBe("a");
+  expect(sortTimings(nodes, "duration")[0].id).toBe("z");
+  const html = renderToStaticMarkup(createElement(MetricSummary, { page }));
+  expect(html).toContain('aria-label="Sort node timings"');
+  expect(html).toContain("width:20%");
+  expect(html).toContain("width:80%");
+  const instant = measureRun({
+    ...run,
+    queuedAt: time(0),
+    startedAt: time(0),
+    finishedAt: time(0),
+  });
+  expect(
+    renderToStaticMarkup(createElement(MetricSummary, { page: instant })),
+  ).not.toContain("NaN");
 });

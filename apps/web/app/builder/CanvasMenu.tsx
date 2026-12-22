@@ -21,13 +21,15 @@ import {
   SlidersHorizontal,
   Trash2,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { ArrangeItems } from "./AlignmentControls";
 import { AddNote, GroupAction, useFitCanvas } from "./AnnotationsLayer";
 import { fitOptions } from "./Canvas";
+import style from "./canvas-menu.module.css";
 import { insertChoices } from "./edge-insertion";
 import { selectedGroup, type Tile } from "./graph";
 import { Glyph } from "./NodeGlyph";
+import { catalog } from "./node-catalog";
 import { centeredPosition } from "./palette-drop";
 import type { EditorCommand } from "./shortcuts";
 import { useBuilderStore } from "./useBuilderStore";
@@ -62,6 +64,39 @@ export function CanvasMenu({
   const at = centeredPosition(position);
   const full = nodes.length >= 40;
   const edgeFull = full || edges.length >= 80;
+  const hasTrigger = nodes.some((n) => isTrigger(n.data.kind));
+  const edge =
+    target.type === "edge" ? edges.find((e) => e.id === target.id) : undefined;
+  function nodeName(id: string) {
+    const node = nodes.find((n) => n.id === id);
+    return (
+      node?.data.label.trim() ||
+      (node && definitions[node.data.kind].name) ||
+      id
+    );
+  }
+  function insertItem({ kind, port, label }: (typeof insertChoices)[number]) {
+    if (target.type !== "edge") return null;
+    return (
+      <DropdownMenuItem
+        key={kind + port}
+        disabled={edgeFull}
+        onSelect={() => {
+          if (!actions.insertOnEdge(target.id, kind, port)) {
+            toast.error(
+              "Could not split this connection. Check the graph structure.",
+            );
+            return;
+          }
+          afterEdit(true);
+          inspect();
+        }}
+      >
+        <Glyph kind={kind} />
+        {label}
+      </DropdownMenuItem>
+    );
+  }
   return (
     <DropdownMenu
       open
@@ -89,7 +124,7 @@ export function CanvasMenu({
         align="start"
         sideOffset={1}
         collisionPadding={8}
-        className="w-56"
+        className={style.menu}
         onCloseAutoFocus={(e) => e.preventDefault()}
       >
         {target.type === "canvas" ? (
@@ -100,19 +135,24 @@ export function CanvasMenu({
                 Add node
               </DropdownMenuSubTrigger>
               <DropdownMenuPortal>
-                <DropdownMenuSubContent collisionPadding={8} className="w-44">
-                  {Object.values(definitions).map(({ type, name }) => (
-                    <DropdownMenuItem
-                      key={type}
-                      disabled={
-                        isTrigger(type) &&
-                        nodes.some((n) => isTrigger(n.data.kind))
-                      }
-                      onSelect={() => add(type, at)}
-                    >
-                      <Glyph kind={type} />
-                      {name}
-                    </DropdownMenuItem>
+                <DropdownMenuSubContent
+                  collisionPadding={8}
+                  className={style.menu}
+                >
+                  {catalog.map(({ title, kinds }) => (
+                    <Fragment key={title}>
+                      <DropdownMenuLabel>{title}</DropdownMenuLabel>
+                      {kinds.map((type) => (
+                        <DropdownMenuItem
+                          key={type}
+                          disabled={isTrigger(type) && hasTrigger}
+                          onSelect={() => add(type, at)}
+                        >
+                          <Glyph kind={type} />
+                          {definitions[type].name}
+                        </DropdownMenuItem>
+                      ))}
+                    </Fragment>
                   ))}
                 </DropdownMenuSubContent>
               </DropdownMenuPortal>
@@ -141,27 +181,40 @@ export function CanvasMenu({
                   ? "Continue on branch"
                   : "Insert node"}
             </DropdownMenuLabel>
-            {insertChoices
-              .filter((choice) => !target.kind || choice.kind === target.kind)
-              .map(({ kind, port, label }) => (
-                <DropdownMenuItem
-                  key={kind + port}
-                  disabled={edgeFull}
-                  onSelect={() => {
-                    if (!actions.insertOnEdge(target.id, kind, port)) {
-                      toast.error(
-                        "Could not split this connection. Check the graph structure.",
-                      );
-                      return;
-                    }
-                    afterEdit(true);
-                    inspect();
-                  }}
-                >
-                  <Glyph kind={kind} />
-                  {label}
-                </DropdownMenuItem>
-              ))}
+            {edge && (
+              <p
+                className={style.route}
+                title={`${nodeName(edge.source)} → ${nodeName(edge.target)}`}
+              >
+                {nodeName(edge.source)} → {nodeName(edge.target)}
+              </p>
+            )}
+            {target.kind
+              ? insertChoices
+                  .filter((choice) => choice.kind === target.kind)
+                  .map(insertItem)
+              : catalog.map(({ title, kinds }) => {
+                  const choices = insertChoices.filter((choice) =>
+                    kinds.includes(choice.kind),
+                  );
+                  if (!choices.length) return null;
+                  return (
+                    <DropdownMenuSub key={title}>
+                      <DropdownMenuSubTrigger disabled={edgeFull}>
+                        <Glyph kind={choices[0].kind} />
+                        {title}
+                      </DropdownMenuSubTrigger>
+                      <DropdownMenuPortal>
+                        <DropdownMenuSubContent
+                          collisionPadding={8}
+                          className={style.menu}
+                        >
+                          {choices.map(insertItem)}
+                        </DropdownMenuSubContent>
+                      </DropdownMenuPortal>
+                    </DropdownMenuSub>
+                  );
+                })}
             {!target.kind && (
               <>
                 <DropdownMenuSeparator />
@@ -181,10 +234,16 @@ export function CanvasMenu({
         ) : (
           <>
             {selection.length === 1 ? (
-              <DropdownMenuItem onSelect={inspect}>
-                <SlidersHorizontal />
-                Edit node
-              </DropdownMenuItem>
+              <>
+                <DropdownMenuLabel className={style.subject}>
+                  <Glyph kind={selection[0].data.kind} />
+                  <span>{nodeName(selection[0].id)}</span>
+                </DropdownMenuLabel>
+                <DropdownMenuItem onSelect={inspect}>
+                  <SlidersHorizontal />
+                  Edit node
+                </DropdownMenuItem>
+              </>
             ) : (
               <DropdownMenuLabel>
                 {selection.length} nodes selected
@@ -206,7 +265,10 @@ export function CanvasMenu({
                   Arrange
                 </DropdownMenuSubTrigger>
                 <DropdownMenuPortal>
-                  <DropdownMenuSubContent collisionPadding={8}>
+                  <DropdownMenuSubContent
+                    className={style.menu}
+                    collisionPadding={8}
+                  >
                     <ArrangeItems count={selection.length} />
                   </DropdownMenuSubContent>
                 </DropdownMenuPortal>

@@ -57,6 +57,7 @@ export type BuilderState = Draft & {
     moveGroup: (id: string, delta: Tile["position"]) => void;
     selectGroup: (id: string) => void;
     selectAll: () => void;
+    clearSelection: () => void;
     select: (id: string) => void;
     setSheet: (sheet: Sheet) => void;
     setView: (view: ExecutionView) => void;
@@ -113,6 +114,7 @@ function clearEdges(edges: Draft["edges"]) {
 export function createBuilderStore(
   initial: Draft,
   view: ExecutionView = "results",
+  onNodeAdded?: (kind: PlaygroundKind) => void,
 ) {
   const history = createEditorHistory();
   return createStore<BuilderState>()((set, get) => {
@@ -310,6 +312,7 @@ export function createBuilderStore(
           const next = splitEdge(get(), edgeId, kind, port, id);
           if (!next) return false;
           edit({ ...selectOne(next.nodes, id), edges: clearEdges(next.edges) });
+          onNodeAdded?.(kind);
           return true;
         },
         deleteEdge: (edgeId) => {
@@ -323,6 +326,13 @@ export function createBuilderStore(
               ? { nodes: get().nodes.filter((n) => n.id === id), edges: [] }
               : selectedGroup(get()),
           ),
+        clearSelection: () => {
+          history.finish();
+          set({
+            ...selectOne(get().nodes, ""),
+            edges: clearEdges(get().edges),
+          });
+        },
         selectAll: () => {
           history.finish();
           set({
@@ -352,11 +362,12 @@ export function createBuilderStore(
         },
         addNode: (node) => {
           const { nodes } = get();
-          if (!insertionIssue(get(), { nodes: [node], edges: [] }))
-            edit({
-              ...selectOne([...nodes, node], node.id),
-              edges: clearEdges(get().edges),
-            });
+          if (insertionIssue(get(), { nodes: [node], edges: [] })) return;
+          edit({
+            ...selectOne([...nodes, node], node.id),
+            edges: clearEdges(get().edges),
+          });
+          onNodeAdded?.(node.data.kind);
         },
         updateSelected: (data) => {
           const { nodes, selected } = get();
