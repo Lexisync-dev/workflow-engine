@@ -6,6 +6,7 @@ import {
   Textarea,
 } from "@workflow/ui";
 import { RotateCcw } from "lucide-react";
+import { useId } from "react";
 
 import {
   type PreviewState,
@@ -101,6 +102,7 @@ export function PreviewInput({
 }) {
   const state = useBuilderStore((s) => s.preview);
   const setPreview = useBuilderStore((s) => s.actions.setPreview);
+  const toggleId = useId();
   const { sample, snapshot } = data;
   return (
     <>
@@ -108,12 +110,12 @@ export function PreviewInput({
       {snapshot && (
         <div className={s.line}>
           <Switch
-            id="override-preview-input"
+            id={toggleId}
             size="sm"
             checked={!!state.overrideInput}
             onCheckedChange={(overrideInput) => setPreview({ overrideInput })}
           />
-          <label htmlFor="override-preview-input">
+          <label htmlFor={toggleId}>
             Use sample for <code>$json</code>
           </label>
         </div>

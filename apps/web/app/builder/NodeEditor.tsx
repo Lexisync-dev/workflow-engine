@@ -15,6 +15,7 @@ import { type ReactNode, useState } from "react";
 import { DataViewer } from "./DataViewer";
 import { PreviewSourceSelect } from "./ExpressionPreview";
 import type { Tile } from "./graph";
+import { NodeInput } from "./NodeInput";
 import s from "./node-editor.module.css";
 import { useBuilderStore } from "./useBuilderStore";
 
@@ -33,17 +34,12 @@ export function NodeEditor({
   const preview = useBuilderStore((s) => s.preview);
   const snapshot =
     preview.source === "sample" ? undefined : preview[preview.source];
-  const input = snapshot?.inputs.get(node.id);
+
   const output = snapshot?.outputs.get(node.id);
   const panes = [
     {
       title: "Input",
-      content:
-        input === undefined ? (
-          "Choose a test or history run with recorded input."
-        ) : (
-          <DataViewer value={input} label="node input" />
-        ),
+      content: <NodeInput id={node.id} />,
     },
     { title: "Parameters", content: children },
     {
