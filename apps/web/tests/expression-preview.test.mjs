@@ -146,3 +146,44 @@ test("sample overrides only current input while keeping run outputs and executio
     previewExpression("{{ $json }}", "new", ["order"], shot).error,
   ).toContain("No recorded input");
 });
+
+test("multi-port data is inspectable without making ambiguous references available", () => {
+  const output = { yes: { ok: true }, no: { ok: false } };
+  const test = testSnapshot(
+    { edges: [] },
+    { attempts: [{ nodeKey: "source", status: "succeeded", output }] },
+  );
+  const history = historySnapshot({
+    id: "history1",
+    versionNo: 1,
+    nodes: [
+      { id: "source", inputs: [], attempts: [{ status: "succeeded", output }] },
+    ],
+  });
+  for (const snapshot of [test, history]) {
+    expect(snapshot.ports.get("source")).toEqual(output);
+    expect(snapshot.outputs.has("source")).toBe(false);
+  }
+});
+
+test("pinning survives newer tests without changing the recorded snapshot", async () => {
+  const { togglePin } = await import("../app/builder/expression-preview");
+  const test = testSnapshot(
+    { edges: [] },
+    {
+      attempts: [
+        {
+          nodeKey: "order",
+          status: "succeeded",
+          output: { out: { total: 42 } },
+        },
+      ],
+    },
+  );
+  const { pinned } = togglePin({ source: "test", test }, "order");
+  expect(pinned.outputs.get("order")).toEqual({ total: 42 });
+  const next = togglePin({ source: "pinned", pinned }, "order");
+  expect(next.source).toBe("sample");
+  expect(next.pinned).toBeUndefined();
+  expect(test.outputs.has("order")).toBe(true);
+});

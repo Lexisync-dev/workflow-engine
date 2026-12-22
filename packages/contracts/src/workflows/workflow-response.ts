@@ -14,3 +14,13 @@ export type PlaygroundEntry = WorkflowIdentity;
 export interface SavedPlayground extends PlaygroundVersion, PlaygroundDraft {
   runId: RunId | null;
 }
+
+export interface WorkflowHistory {
+  current: PlaygroundVersion;
+  versions: {
+    id: string;
+    versionNo: number;
+    createdAt: string;
+    publishedAt: string | null;
+  }[];
+}

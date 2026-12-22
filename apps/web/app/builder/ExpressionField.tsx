@@ -10,7 +10,8 @@ import {
   Textarea,
 } from "@workflow/ui";
 import { Braces, ChevronDown, ListTree } from "lucide-react";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ExpressionPreview } from "./ExpressionPreview";
 import {
   applyCompletion,
@@ -23,6 +24,7 @@ import { FieldMapper } from "./FieldMapper";
 import m from "./field-mapper.module.css";
 import { createFieldDrag, mapField } from "./field-mapping";
 import type { Draft } from "./graph";
+import { MappingTarget } from "./MappingTarget";
 import { useBuilderStore } from "./useBuilderStore";
 
 export function ExpressionField({
@@ -36,6 +38,7 @@ export function ExpressionField({
   value: string;
   change: (value: string) => void;
 }) {
+  const destination = useContext(MappingTarget);
   const input = useRef<HTMLTextAreaElement>(null);
   const caret = useRef<number | null>(null);
   const { options, ancestors, upstream } = referenceOptions(nodeId, graph);
@@ -139,6 +142,15 @@ export function ExpressionField({
     setPosition(null);
     change(next.text);
   }
+  const mapper = (
+    <FieldMapper
+      key={data.snapshot?.executionId ?? state.source}
+      upstream={upstream}
+      snapshot={data.snapshot}
+      insert={insertField}
+      drag={drag}
+    />
+  );
   return (
     <>
       <Textarea
@@ -273,34 +285,28 @@ export function ExpressionField({
             {options.slice(2).map((option) => entry(option))}
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          aria-expanded={mapping}
-          onClick={() => {
-            setMapping(!mapping);
-            setMappingError("");
-          }}
-        >
-          <ListTree />
-          Map fields
-        </Button>
+        {!destination && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-expanded={mapping}
+            onClick={() => {
+              setMapping(!mapping);
+              setMappingError("");
+            }}
+          >
+            <ListTree />
+            Map fields
+          </Button>
+        )}
       </div>
       {mappingError && (
         <small role="alert" className="text-destructive">
           {mappingError}
         </small>
       )}
-      {mapping && (
-        <FieldMapper
-          key={data.snapshot?.executionId ?? state.source}
-          upstream={upstream}
-          snapshot={data.snapshot}
-          insert={insertField}
-          drag={drag}
-        />
-      )}
+      {destination ? createPortal(mapper, destination) : mapping && mapper}
       <ExpressionPreview
         nodeId={nodeId}
         data={data}

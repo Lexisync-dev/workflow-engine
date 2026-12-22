@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-22.** Branch `frontend-builder-experience` builds on main `539adcb`. The execution panel is committed through `8e01f75`. Phase 4 covers canvas controls, context menus, connection feedback and selection. Preserve the unrelated edit in `future.md`.
+**Snapshot taken 2026-12-22.** Local branch `frontend-node-editor` builds on `1b4c9ea`. Last verified code commit is `41f1e74`. Preserve the unrelated local edit in `future.md`. No push or Podman change.
 
 ## Resume in five minutes
 
@@ -18,7 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-The builder has a responsive toolbar, compact execution tabs, themed scrollbars and a searchable [node palette](../apps/web/app/builder/Palette.tsx). Favorites and recent additions are browser-local preferences. The [inspector](../apps/web/app/builder/Nodes.tsx) now has a fixed editable header and collapsible configuration and error handling sections. The [execution panel](../apps/web/app/builder/Results.tsx) now includes copyable JSON, compact run history, searchable logs, aligned trace spans and sortable node metrics. The graph and execution contracts are unchanged. The running Podman stack was not rebuilt for these redesigns.
+[Phases 5–7](PROGRESS.md) added an expanded node editor, local pins, isolated previews, a searchable library at `/` and version inspection and restoration at `/versions?workflow=<id>`. The new GET routes require deploying the updated API alongside web. No migration is needed.
 
 ## Earlier milestones
 
@@ -94,7 +94,7 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-On `8e01f75` plus the canvas changes, all 174 web tests, TypeScript and scoped Biome checks passed. No Phase 4 browser checks were completed. Approval for the temporary preview server timed out and the requested retry was limited to local commits.
+On `41f1e74`, 182 web tests and 10 API tests passed, plus both typechecks, scoped Biome, the 24-workspace boundary check and the default Next.js production build. API listener tests needed loopback access. The optional webpack build could not parse TypeScript configuration. A temporary Next dev server returned HTTP 200 for the order starter and then aborted with a Turbopack panic. Browser approval timed out during inspection. No editor interaction, live database restore or worker test was verified.
 
 On `f12d7cf` plus Metrics, all 170 web tests and typecheck passed. Isolated Chrome checks used synthetic data at 390, 788 and 1240 pixels in light and dark themes. The temporary fixture was removed. No live worker or telemetry service was tested for this redesign.
 
@@ -106,7 +106,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-On the next requested rebuild, verify the zoom menu, keyboard navigation through insertion categories, connection previews in both directions and Escape to deselect at desktop and phone widths. Check the five execution views with a real worker run and confirm that the selected run stays consistent when switching between diagnostics. The next engine priority is [Execute Sub-workflow](ROADMAP.md#current-node-sequence). Design child version pinning, recursion limits, cancellation and durable parent resumption before exposing it.
+Run the built web app with the updated API in an isolated test environment. Double-click a starter node on desktop, check the compact tabs, map a field and verify a pin clears on reload. Publish two versions of a disposable workflow, restore the first into a draft and verify publication remains unchanged. Check a conflicting save from another tab. The next engine priority remains [Execute Sub-workflow](ROADMAP.md#current-node-sequence).
 
 ## Refresh this file at the next stopping point
 

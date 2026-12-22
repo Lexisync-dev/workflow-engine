@@ -18,6 +18,7 @@ import {
   CircleAlert,
   Info,
   Layers,
+  Maximize2,
   MousePointer2,
   Pencil,
   SlidersHorizontal,
@@ -60,6 +61,7 @@ export function Inspector({
   issues,
   update,
   remove,
+  expand,
   close,
 }: {
   graph?: Pick<Draft, "nodes" | "edges">;
@@ -71,6 +73,7 @@ export function Inspector({
   issues?: string[];
   update: (data: Tile["data"]) => void;
   remove: () => void;
+  expand?: () => void;
   close: () => void;
 }) {
   const data = node?.data;
@@ -102,6 +105,17 @@ export function Inspector({
           </>
         ) : (
           <h2>Inspector</h2>
+        )}
+        {expand && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Expand node editor"
+            title="Expand node editor"
+            onClick={expand}
+          >
+            <Maximize2 />
+          </Button>
         )}
         <Button
           variant="ghost"

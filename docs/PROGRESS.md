@@ -1,6 +1,12 @@
 # Implementation progress
 
-Last reviewed 2026-12-22 on top of `8e01f75`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-22 through `41f1e74`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Node editor, library and versions · 2026-12-22
+
+Double-click a node or expand the inspector to open [Input, Parameters and Output](../apps/web/app/builder/NodeEditor.tsx). Desktop panels resize and compact screens use tabs. Edits update the same draft. Inspect samples, upstream outputs and recorded ports in Schema, Table or JSON. Choose a test or use a history run for previews. Map fields into expressions and pin output in editor memory. Isolated tests use the [local node allowlist](../apps/web/app/builder/node-test.ts) and the existing rollback preview. Full workflow context and external actions remain outside isolated tests.
+
+The [library](../apps/web/app/page.tsx) searches saved workflows and links to the local draft, new workflow, starter, credentials and version history. Versions lists the current draft and publications. Restore as draft copies a published graph and annotations with confirmation and a revision check. History tracks publications and one mutable draft. Individual draft saves have no separate snapshots.
 
 ## Canvas interactions · 2026-12-22
 

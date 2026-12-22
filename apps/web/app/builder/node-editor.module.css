@@ -1,0 +1,77 @@
+.editor {
+  width: min(96vw, 1550px);
+  max-width: none;
+  height: 92dvh;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--card);
+  --line: var(--border);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.bar h2 {
+  margin-right: auto;
+}
+.bar button,
+.bar select {
+  font-size: 12px;
+  height: 32px;
+  border-radius: 7px;
+  padding-block: 0;
+}
+.bar select {
+  max-width: 40vw;
+}
+.pane,
+.mobile {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.pane h3 {
+  padding: 11px 16px;
+  font-weight: 500;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+}
+.parameters,
+.data {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.data {
+  padding: 14px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.data pre {
+  color: var(--foreground);
+}
+.mobile {
+  align-items: stretch;
+  padding-top: 8px;
+}
+.mobile > [role="tablist"] {
+  align-self: center;
+}
+@media (max-width: 540px) {
+  .editor {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  .bar {
+    gap: 6px;
+    padding: 8px;
+  }
+}
