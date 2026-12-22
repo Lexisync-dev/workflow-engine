@@ -20,6 +20,7 @@ import {
 import { workflowKeys } from "../builder/query-keys";
 import { RunInspector } from "../builder/RunHistory";
 import { isActiveStatus } from "../builder/run-state";
+import { Playback } from "./Playback";
 
 export function ExecutionDetails({
   run,
@@ -105,6 +106,9 @@ export function ExecutionDetails({
         )}
         {detail.data && (
           <div>
+            {!isActiveStatus(detail.data.status) && (
+              <Playback key={`play-${id}`} run={run} detail={detail.data} />
+            )}
             <RunInspector
               key={id}
               run={detail.data}
