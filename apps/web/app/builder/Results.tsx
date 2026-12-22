@@ -22,6 +22,7 @@ import {
 import { useState } from "react";
 import { ContinueRun } from "./Breakpoints";
 import s from "./builder.module.css";
+import { DebugWatch } from "./DebugWatch";
 import x from "./execution.module.css";
 import { JsonBlock } from "./JsonBlock";
 import { Glyph } from "./NodeGlyph";
@@ -175,11 +176,21 @@ export function Results({
             )}
             <TabsContent value="output">
               {result.wait?.breakpoint && runId ? (
-                <ContinueRun
-                  key={runId + result.wait.nodeKey}
-                  id={runId}
-                  nodeKey={result.wait.nodeKey}
-                />
+                <>
+                  <ContinueRun
+                    key={runId + result.wait.nodeKey}
+                    id={runId}
+                    nodeKey={result.wait.nodeKey}
+                  />
+                  {workflowId && (
+                    <DebugWatch
+                      key={runId + result.wait.nodeKey}
+                      id={runId}
+                      workflow={workflowId}
+                      nodeKey={result.wait.nodeKey}
+                    />
+                  )}
+                </>
               ) : result.wait ? (
                 <p className="text-sm">
                   Waiting until{" "}

@@ -237,8 +237,13 @@ export async function debugWorkflow(versionId: string, breakpoints: string[]) {
     breakpoints,
   });
 }
-export async function releaseBreakpoint(runId: string, nodeKey: string) {
+export async function releaseBreakpoint(
+  runId: string,
+  nodeKey: string,
+  step = false,
+) {
   return request<{ runId: string }>(`runs/${id(runId)}/continue`, "POST", {
     nodeKey,
+    step,
   });
 }

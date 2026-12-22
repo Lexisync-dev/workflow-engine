@@ -49,6 +49,7 @@ import {
 import { AlignmentGuides } from "./AlignmentControls";
 import { AnnotationsLayer, useFitCanvas } from "./AnnotationsLayer";
 import { portHeight } from "./alignment";
+import { DebugContext } from "./Breakpoints";
 import s from "./builder.module.css";
 import { ConnectionPreview } from "./ConnectionPreview";
 import { ExecutionEdge } from "./ExecutionEdge";
@@ -124,6 +125,7 @@ const StatusContext = createContext<ReadonlyMap<string, NodeStatus>>(new Map());
 function TileView({ id, data, selected }: NodeProps<Tile>) {
   const issues = useContext(IssueContext).get(id);
   const status = useContext(StatusContext).get(id);
+  const debug = useContext(DebugContext);
   const { kind, label } = data;
   const definition = definitions[kind];
   const inputs = inputPorts(kind);
@@ -147,6 +149,7 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
         .join(" · ")}
       data-invalid={!!issues}
       data-status={status}
+      data-paused={debug?.paused === id}
       data-kind={kind}
       data-named-inputs={inputs.length > 1}
       data-active={selected}
@@ -158,6 +161,19 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
         } as CSSProperties
       }
     >
+      {debug && kind !== "wait" && (
+        <button
+          type="button"
+          className={`${n.stop} nodrag nopan`}
+          aria-label={`Breakpoint on ${label || id}`}
+          aria-pressed={debug.marks.includes(id)}
+          title="Toggle breakpoint for the next debug run"
+          onClick={(e) => {
+            e.stopPropagation();
+            debug.toggle(id);
+          }}
+        />
+      )}
       <NodeActions
         id={id}
         label={label.trim() || definition.name}

@@ -466,3 +466,29 @@
   right: auto;
   color: var(--foreground);
 }
+.tile[data-paused="true"] {
+  outline: 3px solid #d99023;
+  outline-offset: 4px;
+}
+.stop {
+  position: absolute;
+  left: 9px;
+  top: -7px;
+  height: 14px;
+  width: 14px;
+  background: var(--background);
+  border: 2px solid #d04853;
+  border-radius: 50%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 4;
+}
+:where(.tile):hover .stop,
+.stop:focus-visible,
+.stop[aria-pressed="true"] {
+  opacity: 1;
+}
+.stop[aria-pressed="true"] {
+  background: #d04853;
+  box-shadow: 0 0 0 2px var(--background);
+}

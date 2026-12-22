@@ -105,12 +105,13 @@ export class ExecutionsService {
     }
   }
 
-  async release(id: string, nodeKey: string) {
+  async release(id: string, nodeKey: string, step = false) {
     const run = await getPlaygroundRun(this.dataSource.manager, id);
     const changed = await this.dataSource.manager
       .createQueryBuilder()
       .update(WorkflowRunEntity)
       .set({
+        stepPending: step,
         breakpoints: () => "array_remove(breakpoints,:key)",
         resumeAt: () => "clock_timestamp()",
       })

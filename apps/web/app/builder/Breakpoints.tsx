@@ -5,20 +5,31 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@workflow/ui";
-import { useState } from "react";
+import { createContext, useEffect, useRef, useState } from "react";
 import { useApiMutation } from "../../lib/api/useApi";
 import { releaseBreakpoint } from "./actions";
 import { workflowKeys } from "./query-keys";
 import { useBuilderStore } from "./useBuilderStore";
+export const DebugContext = createContext<{
+  marks: string[];
+  paused?: string;
+  toggle: (id: string) => void;
+} | null>(null);
 export function Breakpoints({
   close,
   start,
+  initial = [],
 }: {
   close: () => void;
   start: (ids: string[]) => void;
+  initial?: string[];
 }) {
   const nodes = useBuilderStore((s) => s.nodes);
-  const [ids, set] = useState<string[]>([]);
+  const [ids, set] = useState(() =>
+    initial.filter((id) =>
+      nodes.some((n) => n.id === id && n.data.kind !== "wait"),
+    ),
+  );
   return (
     <Dialog
       open
@@ -73,12 +84,58 @@ export function ContinueRun({ id, nodeKey }: { id: string; nodeKey: string }) {
     ["history"],
     ["workspace-runs"],
   ]);
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    function keyboard(e: KeyboardEvent) {
+      if (
+        !e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.repeat ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        !bar.current?.getClientRects().length
+      )
+        return;
+      if (
+        e.target instanceof Element &&
+        e.target.closest("input,textarea,select,[contenteditable]")
+      )
+        return;
+      if (e.code === "F10" || e.code === "F5") {
+        e.preventDefault();
+        bar.current
+          .querySelector<HTMLButtonElement>(
+            e.code === "F10" ? "[data-step]" : "[data-resume]",
+          )
+          ?.click();
+      }
+    }
+    window.addEventListener("keydown", keyboard);
+    return () => window.removeEventListener("keydown", keyboard);
+  }, []);
+  const disabled = release.isPending || release.isSuccess;
   return (
-    <div className="flex flex-wrap items-center gap-3 text-sm">
-      Paused before {nodeKey}
+    <div
+      ref={bar}
+      className="flex flex-wrap items-center gap-2 border-b py-2 text-sm"
+    >
+      <strong className="mr-auto">Paused before {nodeKey}</strong>
       <Button
         size="sm"
-        disabled={release.isPending || release.isSuccess}
+        variant="outline"
+        data-step
+        disabled={disabled}
+        title="Step to next operation · Alt+F10"
+        onClick={() => release.mutate([id, nodeKey, true])}
+      >
+        Step over
+      </Button>
+      <Button
+        size="sm"
+        data-resume
+        disabled={disabled}
+        title="Continue · Alt+F5"
         onClick={() => release.mutate([id, nodeKey])}
       >
         {release.isSuccess ? "Resuming…" : "Continue"}

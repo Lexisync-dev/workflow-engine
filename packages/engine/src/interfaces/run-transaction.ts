@@ -13,6 +13,7 @@ export interface RunRecord extends RunState {
   resumeAt?: Date | null;
   waitNode?: string | null;
   breakpoints?: string[];
+  stepPending?: boolean;
   output: Record<string, Outputs> | null;
   errorMessage: string | null;
 }

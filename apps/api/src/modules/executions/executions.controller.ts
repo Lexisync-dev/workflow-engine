@@ -32,7 +32,7 @@ export class ExecutionsController {
   @HttpCode(200)
   @ApiBody({ type: ContinueDto })
   release(@Param("id", ParseUUIDPipe) id: string, @Body() body: ContinueDto) {
-    return this.service.release(id, body.nodeKey);
+    return this.service.release(id, body.nodeKey, body.step);
   }
   @Post("versions/:id/runs")
   async enqueue(@Param("id", ParseUUIDPipe) versionId: string) {
