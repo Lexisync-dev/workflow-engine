@@ -16,6 +16,7 @@ import {
   validateHttpDraft,
 } from "../integrations/http-request";
 import { outputDefinition } from "../outputs/output";
+import { respondToWebhookDefinition } from "../outputs/respond-to-webhook";
 import { stopAndErrorDefinition } from "../outputs/stop-and-error";
 import { aggregateDefinition, metricRules } from "../transformations/aggregate";
 import { dateTimeDefinition } from "../transformations/date-time";
@@ -61,6 +62,7 @@ export const definitions = {
   append: appendDefinition,
   merge: mergeDefinition,
   stopAndError: stopAndErrorDefinition,
+  respondToWebhook: respondToWebhookDefinition,
   output: outputDefinition,
 } satisfies Record<PlaygroundKind, NodeDefinition>;
 export function inputPorts(kind: PlaygroundKind): readonly InputPort[] {

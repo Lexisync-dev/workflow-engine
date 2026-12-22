@@ -40,6 +40,11 @@ export {
   validHttpUrl,
 } from "./integrations/http-request";
 export {
+  responseBody,
+  responseHeaders,
+  responseStatus,
+} from "./outputs/respond-to-webhook";
+export {
   aggregateOptions,
   defaultMetric,
   type MetricRule,

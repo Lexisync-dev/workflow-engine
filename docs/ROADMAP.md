@@ -2,9 +2,8 @@
 
 ## Current node sequence
 
-[Error handling](../packages/errors/README.md) and [Error Trigger](ERROR_TRIGGER.md) cover priorities 1–4. Continue in the order below.
+[Error handling](../packages/errors/README.md), [Error Trigger](ERROR_TRIGGER.md) and [Respond to Webhook](WEBHOOK_TRIGGER.md#respond-to-webhook) cover priorities 1–5. Continue in the order below.
 
-5. **Respond to Webhook** — define bounded response time, status and headers, timeouts, authentication and fallback behavior for suspended runs.
 6. **Execute Sub-workflow** — pin child versions, enforce depth and cycle limits, persist parent/child lineage and define cancellation and output mapping.
 7. **Wait for Webhook** — authenticate one-time callbacks and make expiry and cancellation races atomic.
 8. **Human Approval** — record the authorized approver and decision, handle rejection and expiry, and enforce membership before shared use.

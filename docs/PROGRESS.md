@@ -1,6 +1,10 @@
 # Implementation progress
 
-Last reviewed 2026-12-21 on top of `60be4bf`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-21 on top of `bc7b30a`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Respond to Webhook · 2026-12-21
+
+[Respond to Webhook](WEBHOOK_TRIGGER.md#respond-to-webhook) returns fixed or expression-based JSON, a validated status and restricted headers. A live worker check verified two matching responses for one execution.
 
 ## Error Trigger · 2026-12-21
 

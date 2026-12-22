@@ -1,6 +1,6 @@
 # Webhook Trigger
 
-A Webhook Trigger starts a workflow when another system sends an authenticated GET or POST request. The caller gets an acknowledgement immediately after the API accepts the delivery. Open **History** to see what the worker did.
+A Webhook Trigger starts a workflow when another system sends an authenticated GET or POST request. By default the caller gets an acknowledgement immediately after dispatch. Add [Respond to Webhook](#respond-to-webhook) for a custom JSON reply. Open **History** to see what the worker did.
 
 [Run the local demo](#run-the-local-demo) · [Set up a workflow](#set-up-a-workflow) · [Send a request](#send-a-request) · [Map the payload](#map-the-payload) · [Troubleshoot](#troubleshoot) · [API reference](../packages/triggers/README.md)
 
@@ -102,7 +102,37 @@ For the first live call, change `WEBHOOK_URL` to the Production URL. For each ne
 | First live delivery      | `{"runId":"<run-uuid>","duplicate":false}`     |
 | Matching live redelivery | `{"runId":"<same-run-uuid>","duplicate":true}` |
 
-The caller never receives the workflow's final output in this response. A sender that needs the result can pass the run ID to an authorized client of the [run detail API](../apps/api/README.md#workflow-operations).
+The default acknowledgement contains no workflow output. An authorized client can use the [run detail API](../apps/api/README.md#workflow-operations).
+
+## Respond to Webhook
+
+1. Connect **Webhook Trigger → Respond to Webhook**. Find the response node under Outputs. A workflow can contain one response node. It ends its branch.
+2. Choose status `201`. For a fixed JSON body enter `{"accepted":true}`. For a dynamic body select Expression and enter `{{ $json.body }}` to return the incoming POST body. Only map data intended for the caller.
+3. Set headers to `{"X-Workflow-Result":"created"}`. Save, publish and activate this version.
+4. Use the Production URL with a fresh event ID and the configured webhook secret. The test listener only captures a sample. Inspect the live result in History under Respond to Webhook.
+
+The node kind is `respondToWebhook`. Its configuration contains four strings. For example, the fixed example above serializes as follows.
+
+```json
+{
+  "status": "201",
+  "valueMode": "fixed",
+  "value": "{\"accepted\":true}",
+  "headers": "{\"X-Workflow-Result\":\"created\"}"
+}
+```
+
+The status may be 2xx, 4xx or 5xx except 204 and 205. The response is JSON up to 64 KiB. Provide up to eight unique static `X-Workflow-*` headers with printable ASCII values of 1–256 characters. Content type, caching and other headers stay under API control. A custom 4xx or 5xx response does not itself fail the run.
+
+The live caller receives the committed response as soon as that node succeeds. Other branches can still be executing. A matching redelivery on the same active version can read the stored response without repeating the run. A different active version cannot replay an old response. A manual rerun recomputes output only.
+
+| Situation before a response is available                                                                            | HTTP result                                                |
+| ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Suspended run, skipped response branch at completion, 10-second reply deadline or 32 active replies per API process | Default 202 acknowledgement with run ID and duplicate flag |
+| Run fails or is cancelled                                                                                           | Generic 502 without workflow failure details               |
+| Dispatch unconfirmed                                                                                                | 503. Retry the original event ID and payload               |
+
+The reply deadline starts after admission and dispatch. Disconnecting stops the wait. A timeout or disconnect leaves the workflow running. No delayed callback is sent.
 
 ## Map the payload
 

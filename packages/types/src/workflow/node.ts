@@ -23,6 +23,7 @@ export type PlaygroundKind =
   | "append"
   | "merge"
   | "stopAndError"
+  | "respondToWebhook"
   | "output"
   | "httpRequest";
 

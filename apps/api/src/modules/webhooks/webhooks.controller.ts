@@ -1,3 +1,4 @@
+import type { ServerResponse } from "node:http";
 import {
   BadRequestException,
   Body,
@@ -12,6 +13,7 @@ import {
   ParseUUIDPipe,
   Post,
   Req,
+  Res,
   ServiceUnavailableException,
   SetMetadata,
 } from "@nestjs/common";
@@ -56,8 +58,9 @@ export class WebhooksController {
     @Param("scope") scope: string,
     @Param("id", ParseUUIDPipe) id: string,
     @Req() req: HookRequest,
+    @Res() res: ServerResponse,
   ) {
-    return this.deliver(scope, id, req);
+    return this.deliver(scope, id, req, res);
   }
 
   @Post("webhooks/:scope/:id")
@@ -68,11 +71,25 @@ export class WebhooksController {
     @Param("scope") scope: string,
     @Param("id", ParseUUIDPipe) id: string,
     @Req() req: HookRequest,
+    @Res() res: ServerResponse,
   ) {
-    return this.deliver(scope, id, req);
+    return this.deliver(scope, id, req, res);
   }
 
-  private async deliver(scope: string, id: string, req: HookRequest) {
+  private async deliver(
+    scope: string,
+    id: string,
+    req: HookRequest,
+    res: ServerResponse,
+  ) {
+    function send(status: number, value: unknown) {
+      if (res.destroyed || res.writableEnded) return;
+      res.statusCode = status;
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.end(JSON.stringify(value));
+    }
     const secret = req.get("x-webhook-secret") ?? "";
     const eventId = req.get("x-event-id") ?? "";
     const requestId = req.get("x-request-id") ?? "";
@@ -90,7 +107,7 @@ export class WebhooksController {
       body,
       json: type.split(";")[0].trim().toLowerCase() === "application/json",
     });
-    if (event.test) return { captured: true };
+    if (event.test) return send(202, { captured: true });
     if (event.queued) {
       try {
         await this.queue.dispatch(event.runId);
@@ -98,6 +115,25 @@ export class WebhooksController {
         throw new ServiceUnavailableException();
       }
     }
-    return { runId: event.runId, duplicate: event.duplicate };
+    if (event.responseNode && !res.destroyed) {
+      const abort = new AbortController();
+      const stop = () => abort.abort();
+      res.once("close", stop);
+      try {
+        const reply = await this.webhooks.replies.wait(
+          event.runId,
+          event.responseNode,
+          abort.signal,
+        );
+        if (reply) {
+          for (const [name, value] of Object.entries(reply.headers))
+            res.setHeader(name, value);
+          return send(reply.status, reply.body);
+        }
+      } finally {
+        res.off("close", stop);
+      }
+    }
+    return send(202, { runId: event.runId, duplicate: event.duplicate });
   }
 }

@@ -66,6 +66,7 @@ const descriptions = {
   merge: "Combine object fields from branches",
   errorTrigger: "React to another workflow failure",
   stopAndError: "Fail with a custom message",
+  respondToWebhook: "Return JSON to the webhook caller",
   output: "Return data",
 };
 const groups = {
@@ -257,6 +258,13 @@ export function Inspector({
               }
             />
           )}
+          {data.kind === "webhook" && (
+            <p className={s.hint}>
+              {graph.nodes.some((n) => n.data.kind === "respondToWebhook")
+                ? "Live requests wait up to 10 seconds for Respond to Webhook."
+                : "Live requests return 202 immediately. Add Respond to Webhook to customize the response."}
+            </p>
+          )}
           {data.kind === "schedule" && (
             <ScheduleSettings
               config={data.config}
@@ -416,7 +424,8 @@ export function Inspector({
                       update({ ...data, config: { ...data.config, value } })
                     }
                   />
-                ) : (data.kind === "wait" && key === "amount") ||
+                ) : (data.kind === "respondToWebhook" && key === "status") ||
+                  (data.kind === "wait" && key === "amount") ||
                   (data.kind === "limit" && key === "count") ||
                   key === "batchSize" ? (
                   <Input {...props} inputMode="numeric" pattern="[0-9]*" />

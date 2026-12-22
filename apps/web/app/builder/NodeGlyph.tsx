@@ -4,6 +4,19 @@ import s from "./node.module.css";
 
 // A different silhouette for each operation, including at overview scale.
 const marks = {
+  respondToWebhook: (
+    <>
+      <path d="M4 12Q4 5 11 5H37Q44 5 44 12V31Q44 38 37 38H19L9 45V38Q4 37 4 31Z" />
+      <path
+        d="M22 14l-8 8 8 8M15 22h12q7 0 7 8"
+        fill="none"
+        stroke="white"
+        strokeWidth="3.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
   errorTrigger: (
     <>
       <circle cx="24" cy="24" r="22" />

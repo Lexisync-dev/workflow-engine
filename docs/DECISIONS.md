@@ -155,3 +155,7 @@ A retry delay uses the durable waiting state so the worker can release its slot.
 ## 2026-12-21 · Pin one error handler per source
 
 Failure and handler admission share a transaction to remove the gap between recording failure and dispatch. The scheduler can recover queued handler runs using their unique source reference. The failure payload omits raw data and free-form messages. Error Trigger versions never recursively raise handler runs. See [Error Trigger](ERROR_TRIGGER.md).
+
+## 2026-12-21 · Return committed responses at authenticated ingress
+
+Keep socket ownership in the API. The response node computes a JSON result, which the normal attempt checkpoint persists. Only the authenticated live caller can receive that result through webhook delivery. A bounded wait outside the admission transaction avoids holding database locks while workers run. Existing graphs retain immediate acknowledgement. See [response limits](WEBHOOK_TRIGGER.md#respond-to-webhook).

@@ -147,6 +147,17 @@ export function graphIssues(
   }
   if (draft) return issues;
   const triggers = graph.nodes.filter((n) => isTrigger(n.kind));
+  const responses = graph.nodes.filter(
+    (node) => node.kind === "respondToWebhook",
+  );
+  for (const [i, node] of responses.entries()) {
+    if (triggers[0]?.kind !== "webhook" || i > 0)
+      issues.push({
+        nodeId: node.id,
+        message: "Use one Respond to Webhook node with a Webhook Trigger.",
+        blocksSave: false,
+      });
+  }
   if (triggers.length !== 1)
     issues.push({
       message: "Add exactly one manual, webhook, schedule or error trigger.",

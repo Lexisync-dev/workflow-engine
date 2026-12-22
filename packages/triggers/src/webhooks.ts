@@ -24,6 +24,7 @@ import {
   Not,
 } from "typeorm";
 import { type Delivery, eventInput, WebhookError } from "./event";
+import { WebhookReplies } from "./webhook-replies";
 
 const cleared = {
   listenerId: null,
@@ -86,10 +87,12 @@ async function status(
 
 export class Webhooks {
   private readonly vault: CredentialVault;
+  readonly replies: WebhookReplies;
   constructor(
     private readonly db: DataSource,
     private readonly base: string,
   ) {
+    this.replies = new WebhookReplies(db);
     this.vault = new CredentialVault(db, LOCAL_WORKSPACE_ID);
   }
   async status(workflowId: string) {
@@ -221,6 +224,10 @@ export class Webhooks {
         await manager.save(row);
         return { test: true as const };
       }
+      const responder = await manager.findOne(WorkflowNodeEntity, {
+        where: { versionId, kind: "respondToWebhook" },
+        select: { nodeKey: true },
+      });
       const key = { triggerId: row.id, eventId: delivery.eventId };
       const prior = await manager.findOneBy(WorkflowTriggerEventEntity, key);
       if (prior) {
@@ -241,6 +248,9 @@ export class Webhooks {
           runId: run.id,
           queued: run.status === "queued",
           duplicate: true,
+          // A newly activated credential must never expose a previous version’s output.
+          responseNode:
+            run.versionId === versionId ? responder?.nodeKey : undefined,
         };
       }
       const run = await manager.save(
@@ -259,6 +269,7 @@ export class Webhooks {
         runId: run.id,
         queued: true,
         duplicate: false,
+        responseNode: responder?.nodeKey,
       };
     });
   }

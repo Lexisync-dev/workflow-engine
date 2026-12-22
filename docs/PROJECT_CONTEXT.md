@@ -14,6 +14,8 @@ The current target is a single workspace. Local development should open without 
 
 [Error Trigger](ERROR_TRIGGER.md) requires the error handler migration and an active published handler. The scheduler delivers queued error runs in queue mode.
 
+[Respond to Webhook](WEBHOOK_TRIGGER.md#respond-to-webhook) uses the existing worker and committed node attempts. Active versions without this node still acknowledge immediately. No schema change is needed.
+
 ## Workstation setup
 
 Run commands from the repository root. [Root scripts](../package.json) pin Bun 1.4.2. CI uses Node 24, PostgreSQL 17 and Redis 7. Install with `bun install --frozen-lockfile`. For a fresh environment only, copy the tracked [example](../.env.example) to an ignored root `.env` if missing and privately set a random `POSTGRES_PASSWORD`. Reuse the existing password for an existing PostgreSQL volume. Do not source or print the whole file.

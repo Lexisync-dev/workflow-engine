@@ -60,6 +60,8 @@ Listening and activation require a Webhook Trigger with an active `webhook` cred
 
 ### Receive events
 
+The table shows the default acknowledgement. A live [Respond to Webhook](../../docs/WEBHOOK_TRIGGER.md#respond-to-webhook) workflow can reply with its committed node output. The [bounded waiter](src/webhook-replies.ts) polls after admission without holding the transaction open.
+
 Use the configured GET or POST method. Both routes require `X-Webhook-Secret` in every environment. A platform bearer token cannot replace it. Use a dedicated random secret of 32–4096 printable non-space ASCII characters. See [credential storage](../credentials/README.md#inbound-webhooks).
 
 | Route                        | Successful response                        | Effect                                                                      |
