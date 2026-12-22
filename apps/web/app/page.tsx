@@ -12,14 +12,15 @@ import {
   Workflow,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { WorkspaceShell } from "../components/WorkspaceShell";
 import { apiMessage } from "../lib/api/query";
 import { useApiQuery } from "../lib/api/useApi";
 import { listWorkflows } from "./builder/actions";
 import { Glyph } from "./builder/NodeGlyph";
 import { workflowKeys } from "./builder/query-keys";
-import { libraryRows } from "./library";
+import { libraryRows, personalRows } from "./library";
+import { Organize, useOrganization } from "./Organization";
 import { WorkflowActions } from "./WorkflowActions";
 
 export default function Home() {
@@ -28,7 +29,15 @@ export default function Home() {
   const [grid, setGrid] = useState(false);
   const [status, setStatus] = useState("all");
   const [sort, setSort] = useState("recent");
-  const rows = library.data && libraryRows(library.data, search, status, sort);
+  const [group, setGroup] = useState("all");
+  const { items, patch, load } = useOrganization();
+  useEffect(load, [load]);
+  const prefs = (library.data ?? []).map((w) => items[w.id]);
+  const folders = new Set(prefs.flatMap((p) => (p?.folder ? [p.folder] : [])));
+  const labels = new Set(prefs.flatMap((p) => p?.tags ?? []));
+  const rows =
+    library.data &&
+    personalRows(libraryRows(library.data, search, status, sort), items, group);
   return (
     <WorkspaceShell page="Workflows">
       <section className="mb-7 flex flex-wrap items-center gap-3">
@@ -61,6 +70,27 @@ export default function Home() {
           />
         </div>
         <NativeSelect
+          aria-label="Collection"
+          value={group}
+          onChange={(e) => setGroup(e.target.value)}
+        >
+          <NativeSelectOption value="all">All workflows</NativeSelectOption>
+          <NativeSelectOption value="favorites">Favorites</NativeSelectOption>
+          <NativeSelectOption value="recent">
+            Recently opened
+          </NativeSelectOption>
+          {[...folders].sort().map((f) => (
+            <NativeSelectOption key={f} value={`folder:${f}`}>
+              Folder / {f}
+            </NativeSelectOption>
+          ))}
+          {[...labels].sort().map((t) => (
+            <NativeSelectOption key={t} value={`tag:${t}`}>
+              Tag / {t}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <NativeSelect
           aria-label="Workflow status"
           value={status}
           onChange={(e) => setStatus(e.target.value)}
@@ -72,6 +102,7 @@ export default function Home() {
           ))}
         </NativeSelect>
         <NativeSelect
+          disabled={group === "recent"}
           aria-label="Sort workflows"
           value={sort}
           onChange={(e) => setSort(e.target.value)}
@@ -125,8 +156,9 @@ export default function Home() {
               }
             >
               <Link
+                onClick={() => patch(entry.id, { opened: Date.now() })}
                 href={`/builder?workflow=${entry.id}`}
-                className="flex min-w-0 flex-1 items-center gap-3 p-4 font-medium"
+                className="flex min-w-44 flex-1 items-center gap-3 p-4 font-medium"
               >
                 <span className="w-8 shrink-0">
                   {entry.trigger ? (
@@ -144,6 +176,14 @@ export default function Home() {
                 >
                   <span className="block min-w-0">
                     <span className="block truncate text-sm">{entry.name}</span>
+                    <span className="block truncate text-xs font-normal text-muted-foreground">
+                      {[
+                        items[entry.id]?.folder,
+                        ...(items[entry.id]?.tags ?? []),
+                      ]
+                        .filter(Boolean)
+                        .join(" / ")}
+                    </span>
                     <span className="block text-xs font-normal text-muted-foreground">
                       {entry.trigger
                         ? definitions[entry.trigger].name
@@ -182,13 +222,14 @@ export default function Home() {
                   Versions
                 </Link>
               </Button>
+              <Organize id={entry.id} name={entry.name} />
               <WorkflowActions entry={entry} />
             </li>
           ))}
           {!rows.length && (
             <li className="p-10 text-center text-sm text-muted-foreground">
               {library.data?.length
-                ? "No matches. Try another name or clear the status filter."
+                ? "No matches. Clear your search or choose All workflows."
                 : "Create a workflow or try the order fulfillment template below."}
             </li>
           )}
