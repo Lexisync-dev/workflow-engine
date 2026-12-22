@@ -18,6 +18,7 @@ import {
 import { useState } from "react";
 import { apiMessage } from "../../lib/api/query";
 import { useApiQuery } from "../../lib/api/useApi";
+import { usePreferences } from "../../lib/preferences";
 import { listWorkflows } from "./actions";
 import { orderStarterName } from "./order-starter";
 import { workflowKeys } from "./query-keys";
@@ -44,6 +45,7 @@ export function WorkflowMenu({
   localSave: () => void;
   open: (id?: string) => void;
 }) {
+  const shortcut = usePreferences((s) => s.shortcut);
   const [visible, setVisible] = useState(false);
   const { data, error } = useApiQuery(
     workflowKeys.list,
@@ -67,7 +69,10 @@ export function WorkflowMenu({
       <DropdownMenuContent align="start" className="w-72">
         {commands && (
           <DropdownMenuItem onSelect={commands}>
-            Command palette <kbd className="ml-auto text-xs">Ctrl / ⌘ K</kbd>
+            Command palette{" "}
+            <kbd className="ml-auto text-xs">
+              Ctrl / ⌘ {shortcut.toUpperCase()}
+            </kbd>
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onSelect={() => open("new")}>

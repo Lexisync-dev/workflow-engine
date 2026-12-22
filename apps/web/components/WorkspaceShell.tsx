@@ -17,6 +17,7 @@ import {
   LayoutDashboard,
   Menu,
   PanelLeft,
+  Settings,
   Workflow,
 } from "lucide-react";
 import Link from "next/link";
@@ -30,6 +31,7 @@ const navigation = [
   { href: "/executions", label: "Executions", icon: Activity },
   { href: "/analytics", label: "Analytics", icon: ChartColumn },
   { href: "/credentials", label: "Credentials", icon: KeyRound },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
 function Navigation({
   page,

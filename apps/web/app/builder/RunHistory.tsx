@@ -19,6 +19,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiMessage, unwrap } from "../../lib/api/query";
 import { useApiMutation, useApiQuery } from "../../lib/api/useApi";
+import { usePreferences } from "../../lib/preferences";
 import {
   cancelRun,
   inspectRun,
@@ -42,6 +43,7 @@ import { useBuilderStore } from "./useBuilderStore";
 function timestamp(value: string) {
   return new Date(value).toLocaleString(undefined, {
     dateStyle: "medium",
+    timeZone: usePreferences.getState().zone || undefined,
     timeStyle: "medium",
   });
 }
@@ -79,6 +81,7 @@ export function RunRow({
   disabled: boolean;
   onSelect: (id: string) => void;
 }) {
+  const zone = usePreferences((s) => s.zone);
   const Icon = statusIcons[run.status];
   const Source = run.retryOf ? RotateCcw : run.rerunOf ? Repeat2 : null;
   const type = run.retryOf ? "Retry" : run.rerunOf ? "Rerun" : "Run";
@@ -105,7 +108,11 @@ export function RunRow({
     >
       <span className={s.rowLine}>
         <time dateTime={run.queuedAt}>
-          {shortTime.format(new Date(run.queuedAt))}
+          {zone
+            ? new Date(run.queuedAt).toLocaleString(undefined, {
+                timeZone: zone,
+              })
+            : shortTime.format(new Date(run.queuedAt))}
         </time>
         <span>{elapsed}</span>
       </span>

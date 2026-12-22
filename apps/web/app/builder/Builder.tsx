@@ -44,6 +44,7 @@ import { Commands } from "../../components/Commands";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import { apiMessage } from "../../lib/api/query";
 import { useApiMutation } from "../../lib/api/useApi";
+import { usePreferences } from "../../lib/preferences";
 import { useFitCanvas } from "./AnnotationsLayer";
 import {
   cancelRun,
@@ -320,7 +321,10 @@ function Editor({
     () => validateCanvas(nodes, edges),
     [nodes, edges],
   );
-  const [automatic, enableAutomatic] = useState(false);
+  const delay = usePreferences((s) => s.delay);
+  const [automatic, enableAutomatic] = useState(
+    () => !!saved && usePreferences.getState().automatic,
+  );
   const [paused, pause] = useState(false);
   const [writing, write] = useState(false);
   const writingRef = useRef(false);
@@ -400,11 +404,12 @@ function Editor({
       return;
     const timer = window.setTimeout(
       () => void automaticSave({ name, nodes, edges, annotations }),
-      1600,
+      delay,
     );
     return () => clearTimeout(timer);
   }, [
     automatic,
+    delay,
     version,
     canSave,
     dirty,

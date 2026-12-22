@@ -1,7 +1,9 @@
 import type { PlaygroundResult } from "@workflow/contracts";
-import { useState } from "react";
+import { toast } from "@workflow/ui";
+import { useEffect, useRef, useState } from "react";
 import { apiMessage } from "../../lib/api/query";
 import { useApiQuery } from "../../lib/api/useApi";
+import { usePreferences } from "../../lib/preferences";
 import { runResult } from "./actions";
 import { workflowKeys } from "./query-keys";
 import { isActiveStatus } from "./run-state";
@@ -55,6 +57,24 @@ export function useRun(initial?: string | null) {
     },
   );
   const result = runId ? query.data : preview;
+  const notified = useRef("");
+  const notices = usePreferences((s) => s.notices);
+  useEffect(() => {
+    if (
+      !runId ||
+      !target.submitted ||
+      !result ||
+      isActive(result) ||
+      notified.current === runId
+    )
+      return;
+    notified.current = runId;
+    if (
+      notices === "all" ||
+      (notices === "failures" && result.status === "failed")
+    )
+      toast(`Run ${runId.slice(0, 8)} · ${result.status}`);
+  }, [runId, target.submitted, result, notices]);
   const error = query.error
     ? apiMessage(query.error, "Could not check this run. Refresh its status.")
     : previewError;
