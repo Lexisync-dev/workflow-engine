@@ -14,6 +14,7 @@ export function recoveryKey(
 
 export function useDraftRecovery(scope: string, version?: PlaygroundVersion) {
   const [enabled, enable] = useState(false);
+  const cancelWrite = useRef<(() => void) | null>(null);
   const checked = useRef("");
   const key = recoveryKey(scope, version);
   const dirty = useBuilderStore((s) => s.dirty);
@@ -66,12 +67,15 @@ export function useDraftRecovery(scope: string, version?: PlaygroundVersion) {
     }
     const timer = window.setTimeout(write, 500);
     window.addEventListener("pagehide", write);
-    return () => {
+    const cancel = () => {
       clearTimeout(timer);
       window.removeEventListener("pagehide", write);
     };
+    cancelWrite.current = cancel;
+    return cancel;
   }, [enabled, dirty, key, name, nodes, edges, annotations]);
   function clear() {
+    cancelWrite.current?.();
     try {
       sessionStorage.removeItem(key);
     } catch {
