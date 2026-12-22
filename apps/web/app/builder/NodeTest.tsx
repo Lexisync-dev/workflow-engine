@@ -19,7 +19,11 @@ export function NodeTest({ node, value }: { node: Tile; value: unknown }) {
       </p>
     );
   }
-  const result = test.data?.attempts.find((a) => a.nodeKey === node.id);
+  const matches =
+    test.variables &&
+    JSON.stringify(test.variables[0]) === JSON.stringify(graph);
+  const data = matches ? test.data : undefined;
+  const result = data?.attempts.find((a) => a.nodeKey === node.id);
   return (
     <div className="my-3 space-y-2">
       <Button
@@ -30,15 +34,15 @@ export function NodeTest({ node, value }: { node: Tile; value: unknown }) {
         <FlaskConical />
         {test.isPending ? "Testing…" : "Test node"}
       </Button>
-      {test.error && (
+      {matches && test.error && (
         <p role="alert">{apiMessage(test.error, "Node test failed.")}</p>
       )}
-      {test.data && (
+      {data && (
         <p role="status">
-          Isolated test · {test.data.status} · {test.data.durationMs} ms
+          Isolated test · {data.status} · {data.durationMs} ms
         </p>
       )}
-      {test.data?.errorMessage && <p role="alert">{test.data.errorMessage}</p>}
+      {data?.errorMessage && <p role="alert">{data.errorMessage}</p>}
       {result?.output && (
         <DataViewer value={result.output} label="Test output" />
       )}

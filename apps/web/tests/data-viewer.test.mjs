@@ -19,3 +19,14 @@ test("viewer preserves null and scalar rows and escapes field text", () => {
   for (const name of ["Schema", "Table", "JSON", "&lt;script&gt;"])
     expect(html).toContain(name);
 });
+
+test("collapsed schema branches defer rendering their descendants", () => {
+  const html = renderToStaticMarkup(
+    createElement(DataViewer, {
+      value: { group: { deep: "nested-value" } },
+      label: "Sample",
+    }),
+  );
+  expect(html).toContain("group");
+  expect(html).not.toContain("nested-value");
+});

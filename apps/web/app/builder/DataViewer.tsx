@@ -27,6 +27,7 @@ function Schema({
   value: unknown;
   depth?: number;
 }) {
+  const [open, setOpen] = useState(depth === 0);
   const [limit, more] = useState(30);
   if (value === null || typeof value !== "object")
     return (
@@ -36,9 +37,12 @@ function Schema({
         <code>{JSON.stringify(value)}</code>
       </div>
     );
-  const entries = Object.entries(value);
+  const entries = open ? Object.entries(value) : [];
   return (
-    <details open={depth === 0}>
+    <details
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
       <summary>
         {name} <small>{type(value)}</small>
       </summary>
@@ -66,32 +70,36 @@ function Table({ value }: { value: unknown }) {
     Math.min(page, Math.max(0, Math.ceil(rows.length / 25) - 1)) * 25;
   const visible = rows.slice(start, start + 25);
   const columns = [...new Set(visible.flatMap((row) => Object.keys(row)))];
-  if (!columns.length) return <p>No fields to display.</p>;
+
   return (
     <>
-      <div className={s.scroll}>
-        <table>
-          <thead>
-            <tr>
-              {columns.map((key) => (
-                <th key={key}>{key}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((row, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: Read-only JSON arrays can contain identical rows.
-              <tr key={start + i}>
+      {!columns.length ? (
+        <p>No fields on this page.</p>
+      ) : (
+        <div className={s.scroll}>
+          <table>
+            <thead>
+              <tr>
                 {columns.map((key) => (
-                  <td key={key}>
-                    {Object.hasOwn(row, key) ? JSON.stringify(row[key]) : "—"}
-                  </td>
+                  <th key={key}>{key}</th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {visible.map((row, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: Read-only JSON arrays can contain identical rows.
+                <tr key={start + i}>
+                  {columns.map((key) => (
+                    <td key={key}>
+                      {Object.hasOwn(row, key) ? JSON.stringify(row[key]) : "—"}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {rows.length > 25 && (
         <div className={s.pages}>
           <Button

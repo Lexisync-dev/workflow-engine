@@ -19,7 +19,9 @@ export function NodeInput({ node }: { node: Tile }) {
   const [source, choose] = useState("");
   const { upstream } = referenceOptions(id, { nodes, edges });
   const snapshot = data.snapshot;
-  const available = upstream.filter((n) => snapshot?.outputs.has(n.id));
+  const available = upstream.filter(
+    (n) => snapshot?.ports?.has(n.id) || snapshot?.outputs.has(n.id),
+  );
   const selected = available.find((n) => n.id === source);
   const named = snapshot?.namedInputs?.get(id);
   let input: unknown = snapshot?.inputs.get(id) ?? named;
@@ -30,7 +32,9 @@ export function NodeInput({ node }: { node: Tile }) {
       input = undefined;
     }
   }
+  const ports = selected && snapshot?.ports?.get(selected.id);
   const value = selected ? snapshot?.outputs.get(selected.id) : input;
+
   return (
     <>
       {snapshot && (
@@ -49,14 +53,12 @@ export function NodeInput({ node }: { node: Tile }) {
         </NativeSelect>
       )}
       {!selected && <PreviewInput nodeId={id} data={data} />}
-      {value !== undefined && (
-        <NodeTest
-          key={JSON.stringify([node.data.kind, node.data.config, value])}
-          node={node}
-          value={value}
-        />
-      )}
-      {value === undefined ? (
+      {value !== undefined && <NodeTest key={id} node={node} value={value} />}
+      {ports && value === undefined ? (
+        Object.entries(ports).map(([port, item]) => (
+          <DataViewer key={port} value={item} label={port} />
+        ))
+      ) : value === undefined ? (
         <p>No input available. Check your sample JSON or select another run.</p>
       ) : (
         <DataViewer
