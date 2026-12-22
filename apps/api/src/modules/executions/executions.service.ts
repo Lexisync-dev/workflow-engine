@@ -47,7 +47,7 @@ export class ExecutionsService {
     @Inject(WorkflowRerunService) private readonly reruns: WorkflowRerunService,
   ) {}
 
-  async enqueue(versionId: string) {
+  async enqueue(versionId: string, breakpoints?: string[]) {
     const version = await this.dataSource.manager.findOneBy(
       WorkflowVersionEntity,
       {
@@ -76,6 +76,17 @@ export class ExecutionsService {
       throw new ConflictException(
         "Activate the error trigger and run its source workflow.",
       );
+    if (breakpoints) {
+      const nodes = await this.dataSource.manager.findBy(WorkflowNodeEntity, {
+        versionId,
+      });
+      if (
+        breakpoints.some(
+          (key) => !nodes.some((n) => n.nodeKey === key && n.kind !== "wait"),
+        )
+      )
+        throw new ConflictException("Choose existing nodes other than Wait.");
+    }
     try {
       const timer = await this.dataSource.manager.findOneBy(
         WorkflowNodeEntity,
@@ -84,6 +95,7 @@ export class ExecutionsService {
       const run = await this.queue.enqueue(
         version.id,
         timer ? scheduleInput(timer.config, new Date(), "manual") : null,
+        breakpoints,
       );
       return { runId: run.id, dispatched: true };
     } catch (error) {
@@ -93,6 +105,25 @@ export class ExecutionsService {
     }
   }
 
+  async release(id: string, nodeKey: string) {
+    const run = await getPlaygroundRun(this.dataSource.manager, id);
+    const changed = await this.dataSource.manager
+      .createQueryBuilder()
+      .update(WorkflowRunEntity)
+      .set({
+        breakpoints: () => "array_remove(breakpoints,:key)",
+        resumeAt: () => "clock_timestamp()",
+      })
+      .where(
+        "id=:id AND status='waiting' AND wait_node=:key AND :key=ANY(breakpoints)",
+        { id: run.id, key: nodeKey },
+      )
+      .execute();
+    if (changed.affected !== 1)
+      throw new ConflictException("This breakpoint is no longer active.");
+    // Only the scheduler and leased worker may perform the resume transition.
+    return { runId: id };
+  }
   workspace(filters: ExecutionFilters) {
     return listWorkspaceRuns(this.dataSource.manager, filters);
   }

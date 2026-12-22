@@ -88,8 +88,11 @@ async function change<R extends RunRecord>(
 export class WorkflowRuntime<R extends RunRecord = RunRecord> {
   constructor(private readonly store: ExecutionStore<R>) {}
 
-  enqueue(versionId: string, input: Json = null) {
-    return this.store.create(queuedRun(versionId, input));
+  enqueue(versionId: string, input: Json = null, breakpoints?: string[]) {
+    return this.store.create({
+      ...queuedRun(versionId, input),
+      ...(breakpoints?.length ? { breakpoints } : {}),
+    });
   }
 
   transition(
@@ -220,14 +223,22 @@ export async function* runSteps<R extends RunRecord>(
         // Keep the resumed key until completion so a lease takeover cannot restart its timer.
         if (suspendUntil && run.waitNode !== nodeKey) {
           const now = tx.lockedAt ?? new Date();
-          const due = suspendUntil(step.node, now);
+          // A manual hold uses a non-due deadline until the operator releases this key.
+          const paused = run.breakpoints?.includes(nodeKey);
+          const due = paused
+            ? new Date("9999-12-31T00:00:00Z")
+            : suspendUntil(step.node, now);
           if (due && due > now) {
             run.waitNode = nodeKey;
             run.resumeAt = due;
             await change(
               tx,
               "suspend",
-              { nodeKey, resumeAt: due.toISOString() },
+              {
+                nodeKey,
+                resumeAt: due.toISOString(),
+                ...(paused ? { breakpoint: true } : {}),
+              },
               now,
             );
             return { run, attempt: null };

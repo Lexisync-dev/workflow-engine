@@ -77,3 +77,46 @@ export function testThroughGraph(
   if (issue) throw Error(issue.message);
   return graph;
 }
+
+// Replace a pinned boundary in the temporary preview only. Never replay the
+// boundary handler, its ancestors or unrelated branches.
+export function pinnedPath(
+  id: string,
+  draft: Pick<Draft, "nodes" | "edges">,
+  pin: string,
+  value: unknown,
+) {
+  const path = new Set<string>();
+  let cursor = id;
+  while (cursor !== pin) {
+    const inputs = draft.edges.filter((e) => e.target === cursor);
+    if (path.has(cursor) || inputs.length !== 1)
+      throw Error("Choose a pinned predecessor on a single-input path.");
+    path.add(cursor);
+    const edge = inputs[0];
+    if (edge.source === pin && (edge.sourceHandle ?? "out") !== "out")
+      throw Error("Choose a pinned node with a default output.");
+    cursor = edge.source;
+  }
+  const trigger = draft.nodes.find((n) => n.id === pin);
+  if (!trigger || !path.size) throw Error("Choose a pinned predecessor.");
+  const sample = JSON.stringify(validateTriggerInput(value));
+  return testThroughGraph(
+    id,
+    {
+      nodes: [
+        {
+          ...trigger,
+          data: {
+            kind: "manual",
+            config: { json: sample },
+            label: "Pinned sample",
+          },
+        },
+        ...draft.nodes.filter((n) => path.has(n.id)),
+      ],
+      edges: draft.edges.filter((e) => path.has(e.target)),
+    },
+    sample,
+  );
+}

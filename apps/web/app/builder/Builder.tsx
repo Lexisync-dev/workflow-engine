@@ -39,12 +39,14 @@ import { useApiMutation } from "../../lib/api/useApi";
 import { useFitCanvas } from "./AnnotationsLayer";
 import {
   cancelRun,
+  debugWorkflow,
   executeWorkflow,
   publishWorkflow,
   retryDelivery,
   saveWorkflow,
   testWorkflow,
 } from "./actions";
+import { Breakpoints } from "./Breakpoints";
 import s from "./builder.module.css";
 import { createBuilderStore } from "./builder-store";
 import { Canvas } from "./Canvas";
@@ -220,6 +222,8 @@ function Editor({
   const save = useApiMutation(saveWorkflow, [workflowKeys.list]);
   const publish = useApiMutation(publishWorkflow, [workflowKeys.list]);
   const execute = useApiMutation(executeWorkflow);
+  const [debugging, debug] = useState(false);
+  const pausedRun = useApiMutation(debugWorkflow);
   const cancel = useApiMutation(cancelRun);
   const preview = useApiMutation(testWorkflow);
   const deliver = useApiMutation(retryDelivery);
@@ -325,7 +329,10 @@ function Editor({
     recovery.clear();
     return true;
   }
-  async function perform(action: NonNullable<typeof pending>) {
+  async function perform(
+    action: NonNullable<typeof pending>,
+    breakpoints?: string[],
+  ) {
     if (busy || (action === "test" && requiresRun)) return;
     if (
       (action === "test" || action === "publish" || action === "run") &&
@@ -388,7 +395,9 @@ function Editor({
         response = await deliver.mutateAsync([run.runId]);
       } else {
         if (!canRun) return;
-        response = await execute.mutateAsync([version.versionId]);
+        response = breakpoints
+          ? await pausedRun.mutateAsync([version.versionId, breakpoints])
+          : await execute.mutateAsync([version.versionId]);
       }
       if (action === "run") showExecution();
       run.track(response.runId, !response.dispatched);
@@ -659,7 +668,17 @@ function Editor({
             <ArrowLeft className="size-5" />
           </Link>
         </Button>
+        {debugging && canRun && (
+          <Breakpoints
+            close={() => debug(false)}
+            start={(ids) => {
+              debug(false);
+              void perform("run", ids);
+            }}
+          />
+        )}
         <WorkflowMenu
+          debug={canRun ? () => debug(true) : undefined}
           disabled={busy}
           recovery={recovery}
           localSave={localSave}

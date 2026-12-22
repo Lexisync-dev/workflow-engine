@@ -26,9 +26,11 @@ export function WorkflowMenu({
   disabled,
   localSave,
   recovery,
+  debug,
   open,
 }: {
   disabled: boolean;
+  debug?: () => void;
   recovery: { enabled: boolean; toggle: (active: boolean) => void };
   localSave: () => void;
   open: (id?: string) => void;
@@ -73,6 +75,9 @@ export function WorkflowMenu({
           Autosave recovery copies in this tab
         </DropdownMenuCheckboxItem>
         <DropdownMenuSeparator />
+        <DropdownMenuItem disabled={!debug} onSelect={debug}>
+          Run with breakpoints
+        </DropdownMenuItem>
         <DropdownMenuLabel>Starter templates</DropdownMenuLabel>
         <DropdownMenuItem onSelect={() => open("order-starter")}>
           <PackageOpen />

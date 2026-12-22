@@ -68,6 +68,31 @@ test("Wait suspends and restores one run across deliveries, lease loss and cance
     const engine = app.get(ExecutionEngineService);
     const db = app.get(DataSource);
     const runs = db.getRepository(WorkflowRunEntity);
+    app.get(RunQueueService).removeWaiting = async () => {};
+    app.get(RunQueueService).dispatch = async () => {};
+    const debug = `versions/${versionId}/debug`;
+    await api(debug, { breakpoints: ["one"] }, 409);
+    await api(debug, { breakpoints: [] }, 400);
+    const hold = await api(debug, { breakpoints: ["start", "end"] });
+    const paused = await executeLeased(runs, hold.runId, executors);
+    expect(paused.status).toBe("waiting");
+    const endpoint = `runs/${hold.runId}`;
+    expect((await api(endpoint)).wait.breakpoint).toBe(true);
+    await api(`${endpoint}/continue`, { nodeKey: "end" }, 409);
+    await api(`${endpoint}/continue`, { nodeKey: "start" }, 200);
+    await api(`${endpoint}/continue`, { nodeKey: "start" }, 409);
+    expect((await executeLeased(runs, hold.runId, executors)).waitNode).toBe(
+      "one",
+    );
+    await api(`${endpoint}/continue`, { nodeKey: "one" }, 409);
+    for (const key of ["two", "end"]) {
+      await runs.update(hold.runId, { resumeAt: new Date(0) });
+      expect((await executeLeased(runs, hold.runId, executors)).waitNode).toBe(
+        key,
+      );
+    }
+    expect((await api(endpoint)).wait.breakpoint).toBe(true);
+    await api(`${path}/runs/${hold.runId}/cancel`, {}, 200);
     const run = await engine.enqueue(versionId);
     const deliver = () => executeLeased(runs, run.id, executors);
     const first = await deliver();

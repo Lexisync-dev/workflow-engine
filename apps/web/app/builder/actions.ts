@@ -231,3 +231,14 @@ export async function organizeWorkflow(
     body,
   );
 }
+
+export async function debugWorkflow(versionId: string, breakpoints: string[]) {
+  return request<DispatchResponse>(`versions/${id(versionId)}/debug`, "POST", {
+    breakpoints,
+  });
+}
+export async function releaseBreakpoint(runId: string, nodeKey: string) {
+  return request<{ runId: string }>(`runs/${id(runId)}/continue`, "POST", {
+    nodeKey,
+  });
+}

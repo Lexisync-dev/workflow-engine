@@ -25,7 +25,13 @@ export async function mapExecutionResult(
     status: run.status,
     ...(run.resumeAt && run.waitNode
       ? {
-          wait: { nodeKey: run.waitNode, resumeAt: run.resumeAt.toISOString() },
+          wait: {
+            ...(run.breakpoints?.includes(run.waitNode)
+              ? { breakpoint: true }
+              : {}),
+            nodeKey: run.waitNode,
+            resumeAt: run.resumeAt.toISOString(),
+          },
         }
       : {}),
     errorMessage: run.errorMessage,

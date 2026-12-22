@@ -14,8 +14,8 @@ export class RunQueueService implements OnModuleDestroy {
     private readonly local?: InProcessRunnerService,
   ) {}
 
-  async enqueue(versionId: string, input: Json = null) {
-    const run = await this.engine.enqueue(versionId, input);
+  async enqueue(versionId: string, input: Json = null, breakpoints?: string[]) {
+    const run = await this.engine.enqueue(versionId, input, breakpoints);
     try {
       await this.dispatch(run.id);
     } catch {

@@ -31,6 +31,7 @@ export * from "./migrations/1797540000000-loop-batches";
 export * from "./migrations/1797550000000-durable-wait";
 export * from "./migrations/1797560000000-error-handlers";
 export * from "./migrations/1797570000000-workflow-organization";
+export * from "./migrations/1797580000000-run-breakpoints";
 export * from "./options";
 export * from "./repositories/execution.repository";
 export * from "./repositories/version.repository";

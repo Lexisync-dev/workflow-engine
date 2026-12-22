@@ -42,14 +42,24 @@ export function NodeEditor({
   const manual = useBuilderStore((s) =>
     s.nodes.some((n) => n.data.kind === "manual"),
   );
+  const pin =
+    preview.source === "pinned" && input.value !== undefined
+      ? input.selected?.id
+      : undefined;
   const canRunPath =
-    manual &&
-    !input.selected &&
-    !preview.overrideInput &&
-    (preview.source === "sample" || preview.source === "path");
+    !!pin ||
+    (manual &&
+      !input.selected &&
+      !preview.overrideInput &&
+      (preview.source === "sample" || preview.source === "path"));
   const through = canRunPath && !isolated;
-  const test = useNodeTest(node, input.value, through, input.data.sample, () =>
-    setTab("Output"),
+  const test = useNodeTest(
+    node,
+    input.value,
+    through,
+    input.data.sample,
+    () => setTab("Output"),
+    pin,
   );
   const snapshot = test.snapshot ?? input.snapshot;
 
@@ -75,8 +85,9 @@ export function NodeEditor({
           )}
           {through && (
             <p className="mb-2">
-              Test through node runs previous steps from the manual trigger
-              sample.
+              {pin
+                ? "Test from the pinned output through this node. Earlier steps are skipped."
+                : "Test through node runs previous steps from the manual trigger sample."}
             </p>
           )}
           <NodeInput input={input} />

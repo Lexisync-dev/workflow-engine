@@ -12,6 +12,7 @@ import {
   LoopBatches1797540000000,
   NodeAttemptEntity,
   Playground1797470000000,
+  RunBreakpoints1797580000000,
   RunReruns1797490000000,
   RunRetries1797480000000,
   RunTransitions1797456000000,
@@ -100,6 +101,10 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
     await handlers.up(runner);
     await handlers.down(runner);
     await handlers.up(runner);
+    const breakpoints = new RunBreakpoints1797580000000();
+    await breakpoints.up(runner);
+    await breakpoints.down(runner);
+    await breakpoints.up(runner);
     const attempts = await runner.manager.find(NodeAttemptEntity, {
       relations: { run: { version: true }, node: true },
       order: { attempt: "ASC" },

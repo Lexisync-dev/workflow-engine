@@ -38,6 +38,7 @@ import { WorkflowVersionEntity } from "./workflow-version.entity";
 @Check("status <> 'queued' OR started_at IS NULL")
 @Check("status IN ('queued','cancelled') OR started_at IS NOT NULL")
 export class WorkflowRunEntity {
+  @Column("text", { array: true, default: "{}" }) breakpoints!: string[];
   @PrimaryGeneratedColumn("uuid") id!: string;
   @Column("uuid", { name: "error_of", unique: true, nullable: true }) errorOf!:
     | string

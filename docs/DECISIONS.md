@@ -169,3 +169,9 @@ Pins live in editor memory and clear on reload. They never replace production in
 Folders, tags, favorites and recently opened IDs are browser-local preferences. Opt-in tab recovery stores draft graph edits keyed by source or workflow revision in session storage. It excludes execution records and preview pins. This avoids writing incomplete edits to shared drafts. Users must still explicitly save. A rename updates workflow metadata under a revision lock and leaves published graphs unchanged. Duplication uses draft creation and carries the graph's existing credential references within the workspace.
 
 Execution playback reads stored attempts and the historical version. It never dispatches a handler. The timeline orders attempt starts and is independent of worker scheduling. The feed only requests summary fields. Run payloads load when the inspector opens.
+
+## 2026-12-22 · Debug holds
+
+POST /playground/versions/:id/debug accepts a unique breakpoints array of 1–40 published node keys excluding Wait. These are real runs with normal side effects. The worker stores the run's remaining keys in workflow_runs.breakpoints, releases the lease via suspend before opening an attempt and uses a reserved year-9999 deadline to keep the existing scheduler and wait constraints. Clients should display wait.breakpoint instead of that date. POST /playground/runs/:id/continue with nodeKey atomically consumes that key and makes the wait due. Stale or repeated requests and timer waits return 409. The scheduler delivers and the worker restores completed attempts through the normal FSM. Cancel or drain debug runs before migration rollback. Deploy the migration and updated workers before enabling debug requests.
+
+Pinned data stays in editor memory. Preview can start after a pinned default output on a single-input path. This substitutes a temporary manual trigger and retains the preview handler allowlist. Pins never alter real worker runs.
