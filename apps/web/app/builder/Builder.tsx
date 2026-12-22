@@ -29,6 +29,7 @@ import {
   PanelRight,
   Pencil,
   Save,
+  Settings2,
 } from "lucide-react";
 import Link from "next/link";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -287,6 +288,7 @@ function Editor({
   const canSave = !savedCurrent && !!name.trim() && validation.canSave;
   const webhook = nodes.find((n) => n.data.kind === "webhook");
   const failure = nodes.find((n) => n.data.kind === "errorTrigger");
+  const settingsTrigger = failure ?? webhook;
   const canRun =
     !webhook &&
     !failure &&
@@ -622,34 +624,37 @@ function Editor({
               );
           }}
         />
-        <label className={s.title}>
-          <input
-            aria-label="Workflow name"
-            disabled={busy}
-            value={name}
-            maxLength={120}
-            placeholder="Untitled workflow"
-            onChange={(e) => {
-              rename(e.target.value);
-              clearInactiveRun();
-            }}
-          />
-          <Pencil size={14} />
-        </label>
-        <span
-          className={s.draft}
-          data-published={savedCurrent && version.published}
-          aria-live="polite"
-        >
-          {dirty
-            ? "Unsaved changes"
-            : version
-              ? `v${version.versionNo} · ${version.published ? "Published" : "Draft"}`
-              : recoveryFailed
-                ? "Recovery failed"
-                : "Local draft"}
-        </span>
-        <div className={s.controls}>
+        <div className={s.identity}>
+          <label className={s.title}>
+            <input
+              aria-label="Workflow name"
+              disabled={busy}
+              value={name}
+              maxLength={120}
+              placeholder="Untitled workflow"
+              onChange={(e) => {
+                rename(e.target.value);
+                clearInactiveRun();
+              }}
+            />
+            <Pencil size={14} />
+          </label>
+          <span
+            className={s.draft}
+            data-dirty={dirty}
+            data-published={savedCurrent && version.published}
+            aria-live="polite"
+          >
+            {dirty
+              ? "Unsaved changes"
+              : version
+                ? `v${version.versionNo} · ${version.published ? "Published" : "Draft"}`
+                : recoveryFailed
+                  ? "Recovery failed"
+                  : "Local draft"}
+          </span>
+        </div>
+        <fieldset className={s.controls} aria-label="Builder panels">
           {[
             {
               label: "Nodes",
@@ -682,7 +687,7 @@ function Editor({
               <Icon className="size-[18px]" />
             </Button>
           ))}
-        </div>
+        </fieldset>
         <ThemeToggle />
         <div className={s.actions}>
           <Button
@@ -729,12 +734,17 @@ function Editor({
             <CloudUpload />
             <span>{pending === "publish" ? "Publishing…" : "Publish"}</span>
           </Button>
-          {failure && !run.activeRunId ? (
-            <Button onClick={() => choose(failure.id)}>
-              Error trigger settings
+          {settingsTrigger && !run.activeRunId ? (
+            <Button
+              title={failure ? "Error trigger settings" : "Webhook settings"}
+              aria-label={
+                failure ? "Error trigger settings" : "Webhook settings"
+              }
+              onClick={() => choose(settingsTrigger.id)}
+            >
+              <Settings2 />
+              <span>Settings</span>
             </Button>
-          ) : webhook && !run.activeRunId ? (
-            <Button onClick={() => choose(webhook.id)}>Webhook settings</Button>
           ) : (
             <RunButton
               canRun={canRun}

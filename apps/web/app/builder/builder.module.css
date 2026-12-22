@@ -9,7 +9,6 @@
   display: flex;
   flex-direction: column;
 }
-.toolbar,
 .controls,
 .title,
 .draft,
@@ -22,9 +21,35 @@
   align-items: center;
 }
 .toolbar {
-  padding: 14px 20px;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
+  gap: 6px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--line);
+}
+.toolbar :is(button, a) {
+  height: 34px;
+  border-radius: 8px;
+  font-size: 13px;
+  gap: 6px;
+  box-shadow: none;
+}
+.toolbar > :is(button, a),
+.controls button {
+  width: 34px;
+  padding: 0;
+  color: var(--muted-foreground);
+}
+.toolbar :where(button, a) svg {
+  width: 16px;
+  height: 16px;
+}
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-inline: 14px 4px;
+  border-left: 1px solid var(--line);
 }
 .title {
   min-width: 0;
@@ -35,12 +60,15 @@
   field-sizing: content;
   width: auto;
   min-width: 0;
-  max-width: min(26vw, 320px);
-  font-size: 20px;
+  max-width: min(35vw, 480px);
+  font-size: 15px;
   font-weight: 500;
+  text-overflow: ellipsis;
   border-radius: 4px;
 }
-
+.title input:where(:focus) {
+  text-overflow: clip;
+}
 .title svg,
 .choice > svg,
 .heading button,
@@ -48,7 +76,9 @@
   color: var(--muted-foreground);
   flex-shrink: 0;
 }
-.draft,
+.title:where(:hover) svg {
+  color: var(--foreground);
+}
 .count {
   font-size: 12px;
   font-weight: 500;
@@ -59,6 +89,12 @@
   white-space: nowrap;
   gap: 6px;
 }
+.draft {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  gap: 6px;
+  white-space: nowrap;
+}
 .draft::before {
   content: "";
   width: 6px;
@@ -66,17 +102,34 @@
   border-radius: 50%;
   background: currentColor;
 }
+.draft[data-dirty="true"] {
+  color: var(--warning);
+}
+.draft[data-published="true"] {
+  color: var(--success);
+}
 .controls {
-  margin-left: auto;
-  gap: 4px;
-  padding-right: 16px;
-  border-right: 1px solid var(--line);
+  gap: 2px;
+  padding: 3px;
+  background: var(--muted);
+  border-radius: 9px;
+}
+.actions button {
+  padding-inline: 11px;
+}
+.controls button {
+  height: 28px;
+  width: 30px;
+  border-radius: 6px;
 }
 .controls [aria-pressed="true"] {
-  background: color-mix(in srgb, var(--primary) 10%, var(--card));
-  color: var(--primary);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 1px 3px #0002;
 }
-.controls button:hover {
+.controls button:where(:hover),
+.toolbar > :is(button, a):where(:hover) {
+  color: var(--foreground);
   background: var(--secondary);
 }
 .workspace {
@@ -401,13 +454,15 @@
   }
 }
 .actions {
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
 }
 /* Reserve the longest run label so status changes never shift adjacent controls. */
 .runButton {
-  width: 8.5rem;
+  width: 7rem;
   transition-property: background-color, color, box-shadow;
 }
 .runButton[aria-busy="true"] {
@@ -419,86 +474,75 @@
     transition: none;
   }
 }
-.draft[data-published="true"] {
-  color: var(--success);
-  background: color-mix(in srgb, var(--success) 9%, var(--card));
-}
-@media (max-width: 1160px) {
+@media (max-width: 1040px) {
+  .identity {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding-left: 10px;
+  }
+  .title {
+    max-width: 100%;
+  }
+  .draft {
+    font-size: 11px;
+  }
   .toolbar {
-    gap: 6px;
-    padding: 10px;
-  }
-  .controls {
-    padding-right: 6px;
-    gap: 2px;
-  }
-  .actions {
+    padding: 7px 10px;
     gap: 4px;
   }
-  .actions button {
-    padding-inline: 10px;
-  }
-  .title input {
-    font-size: 17px;
+  .actions {
+    padding-left: 8px;
+    gap: 4px;
   }
 }
-@media (max-width: 940px) {
+@media (max-width: 900px) {
+  .actions button:not(:last-child) span {
+    display: none;
+  }
+  .actions button:not(:last-child) {
+    width: 34px;
+    padding: 0;
+  }
+}
+@media (max-width: 680px) {
   .toolbar {
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
-    gap: 6px;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    row-gap: 8px;
   }
   .title input {
     max-width: 100%;
   }
   .controls {
-    grid-column: 1 / 4;
     grid-row: 2;
-    margin-left: 0;
-    border: none;
-    padding: 0;
+    grid-column: 1 / -1;
+    justify-self: start;
   }
   .actions {
     grid-row: 2;
-    grid-column: 3 / -1;
+    grid-column: 1 / -1;
     justify-self: end;
+    border: 0;
+    padding: 0;
   }
 }
-@media (max-width: 550px) {
-  .toolbar {
-    gap: 2px;
-    padding: 6px;
-  }
-  .draft {
-    font-size: 11px;
-    padding: 4px 7px;
-  }
-  .title {
-    gap: 0;
-  }
-  .title input {
-    font-size: 15px;
-  }
-  .title svg,
-  .actions button span {
-    display: none;
-  }
-  .actions button {
+@media (min-width: 535px) and (max-width: 680px) {
+  .actions button:not(:last-child) {
+    width: auto;
     padding-inline: 9px;
   }
-  .actions button:last-child span {
+  .actions button:not(:last-child) span {
     display: inline;
   }
 }
-@media (max-width: 390px) {
-  .runButton {
-    width: 2.5rem;
+@media (max-width: 360px) {
+  .actions button:last-child {
+    width: 40px;
   }
   .actions button:last-child span {
     display: none;
   }
 }
-
 .title input:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 3px;
