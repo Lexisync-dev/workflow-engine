@@ -248,14 +248,14 @@
 }
 .results .heading {
   padding: 0 8px;
-  min-height: 44px;
+  min-height: 38px;
   border-bottom: 1px solid var(--line);
   gap: 2px;
 }
 .views {
   justify-content: flex-start;
   min-width: 0;
-  height: 43px;
+  height: 37px;
   padding: 0;
   margin-right: auto;
   overflow-x: auto;
@@ -266,6 +266,9 @@
   display: none;
 }
 .views [role="tab"] {
+  font-size: 13px;
+  gap: 6px;
+  padding-inline: 10px;
   flex: none;
   height: 100%;
   border-radius: 0;
@@ -338,15 +341,6 @@
   overflow: auto;
   flex: 1;
   container-type: size;
-}
-.body pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-size: 13px;
-  padding: 12px;
-  margin: 6px 0 16px;
-  background: var(--muted);
-  border-radius: 10px;
 }
 .empty {
   min-height: 100%;
