@@ -35,7 +35,7 @@ export function NodeEditor({
   const snapshot =
     preview.source === "sample" ? undefined : preview[preview.source];
 
-  const output = snapshot?.outputs.get(node.id);
+  const output = snapshot?.ports?.get(node.id);
   const panes = [
     {
       title: "Input",
@@ -48,7 +48,13 @@ export function NodeEditor({
         output === undefined ? (
           "Test the workflow or choose Use for previews in History."
         ) : (
-          <DataViewer value={output} label="node output" />
+          <>
+            <p>{snapshot?.label} · Recorded output</p>
+            {Object.entries(output).map(([port, value]) => (
+              <DataViewer key={port} value={value} label={port} />
+            ))}
+            {!Object.keys(output).length && <p>No ports emitted data.</p>}
+          </>
         ),
     },
   ];

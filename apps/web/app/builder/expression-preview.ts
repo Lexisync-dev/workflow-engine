@@ -23,6 +23,7 @@ export type PreviewSnapshot = {
   namedInputs?: Map<string, { port: string; value: Json }[]>;
   inputs: Map<string, Json>;
   outputs: Map<string, Json>;
+  ports?: Map<string, Outputs>;
 };
 export type PreviewState = {
   source: "sample" | "test" | "history";
@@ -45,6 +46,8 @@ function recordPort(
   named.set(id, values);
 }
 function singleOutput(snapshot: PreviewSnapshot, id: string, ports: Outputs) {
+  snapshot.ports ??= new Map();
+  snapshot.ports.set(id, ports);
   const values = Object.values(ports);
   if (values.length === 1) snapshot.outputs.set(id, values[0]);
 }

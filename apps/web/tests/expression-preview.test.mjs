@@ -146,3 +146,22 @@ test("sample overrides only current input while keeping run outputs and executio
     previewExpression("{{ $json }}", "new", ["order"], shot).error,
   ).toContain("No recorded input");
 });
+
+test("multi-port data is inspectable without making ambiguous references available", () => {
+  const output = { yes: { ok: true }, no: { ok: false } };
+  const test = testSnapshot(
+    { edges: [] },
+    { attempts: [{ nodeKey: "source", status: "succeeded", output }] },
+  );
+  const history = historySnapshot({
+    id: "history1",
+    versionNo: 1,
+    nodes: [
+      { id: "source", inputs: [], attempts: [{ status: "succeeded", output }] },
+    ],
+  });
+  for (const snapshot of [test, history]) {
+    expect(snapshot.ports.get("source")).toEqual(output);
+    expect(snapshot.outputs.has("source")).toBe(false);
+  }
+});
