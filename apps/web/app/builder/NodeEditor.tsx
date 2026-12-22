@@ -12,9 +12,9 @@ import {
   TabsTrigger,
 } from "@workflow/ui";
 import { type ReactNode, useState } from "react";
+import { DataViewer } from "./DataViewer";
 import { PreviewSourceSelect } from "./ExpressionPreview";
 import type { Tile } from "./graph";
-import { JsonBlock } from "./JsonBlock";
 import s from "./node-editor.module.css";
 import { useBuilderStore } from "./useBuilderStore";
 
@@ -42,7 +42,7 @@ export function NodeEditor({
         input === undefined ? (
           "Choose a test or history run with recorded input."
         ) : (
-          <JsonBlock value={input} label="node input" />
+          <DataViewer value={input} label="node input" />
         ),
     },
     { title: "Parameters", content: children },
@@ -52,7 +52,7 @@ export function NodeEditor({
         output === undefined ? (
           "Test the workflow or choose Use for previews in History."
         ) : (
-          <JsonBlock value={output} label="node output" />
+          <DataViewer value={output} label="node output" />
         ),
     },
   ];
