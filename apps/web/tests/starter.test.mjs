@@ -2,12 +2,17 @@ import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import Home from "../app/page";
+import { QueryProvider } from "../components/QueryProvider";
 import { authorization } from "../lib/api/authorization";
 
 test("the root renders independently of the workflow API", () => {
-  const html = renderToStaticMarkup(createElement(Home));
+  const html = renderToStaticMarkup(
+    createElement(QueryProvider, null, createElement(Home)),
+  );
   expect(html).toContain("Workflow Engine");
-  expect(html).toContain("Preview components");
+  expect(html).toContain("Search workflows");
+  expect(html).toContain("/builder?workflow=new");
+  expect(html).toContain("Loading workflows");
   expect(html).toContain('aria-label="Toggle color theme"');
 });
 
