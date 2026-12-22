@@ -16,9 +16,11 @@ import { apiMessage, unwrap } from "../../lib/api/query";
 import { useApiQuery } from "../../lib/api/useApi";
 import { listWorkflows, workspaceRuns } from "../builder/actions";
 import { workflowKeys } from "../builder/query-keys";
+import { ExecutionDetails } from "./ExecutionDetails";
 import { dateRange, statistics } from "./feed";
 
 export default function Executions() {
+  const [selected, select] = useState<WorkspaceRun>();
   const workflows = useApiQuery(workflowKeys.list, listWorkflows);
   const [workflowId, filter] = useState("");
   const [status, setStatus] = useState<ExecutionFilters["status"]>();
@@ -138,7 +140,7 @@ export default function Executions() {
       <ul className="divide-y">
         {rows.map((run) => (
           <li key={run.id}>
-            <ExecutionRow run={run} />
+            <ExecutionRow run={run} open={() => select(run)} />
           </li>
         ))}
       </ul>
@@ -152,10 +154,13 @@ export default function Executions() {
           Load older executions
         </Button>
       )}
+      {selected && (
+        <ExecutionDetails run={selected} close={() => select(undefined)} />
+      )}
     </WorkspaceShell>
   );
 }
-function ExecutionRow({ run }: { run: WorkspaceRun }) {
+function ExecutionRow({ run, open }: { run: WorkspaceRun; open: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-4 py-3 text-sm">
       <Link
@@ -178,6 +183,14 @@ function ExecutionRow({ run }: { run: WorkspaceRun }) {
           ? `${(Date.parse(run.finishedAt) - Date.parse(run.queuedAt)).toLocaleString()} ms`
           : "—"}
       </span>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={open}
+        aria-label={`Inspect run ${run.id.slice(0, 8)}`}
+      >
+        Inspect
+      </Button>
     </div>
   );
 }
