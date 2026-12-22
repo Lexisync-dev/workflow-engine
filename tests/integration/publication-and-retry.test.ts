@@ -140,6 +140,7 @@ test("playground saves drafts, freezes published graphs and tracks the dispatche
     expect(next.versionNo).toBe(2);
     expect(next.published).toBe(false);
     expect(next.versionId).not.toBe(versionId);
+    expect(await (await request(`${path}/deliveries`)).json()).toEqual([]);
     const status = () => request(`runs/${runId}`).then((r) => r.json());
     expect((await status()).status).toBe("queued");
     await processRun(app.get(ExecutionEngineService), {

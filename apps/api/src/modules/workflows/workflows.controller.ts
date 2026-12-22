@@ -39,6 +39,11 @@ export class WorkflowsController {
   ): Promise<SavedPlayground> {
     return this.service.load(workflowId);
   }
+  @Get("workflows/:id/deliveries") deliveries(
+    @Param("id", ParseUUIDPipe) id: string,
+  ) {
+    return this.service.deliveries(id);
+  }
   @Get("workflows/:id/versions")
   history(@Param("id", ParseUUIDPipe) workflowId: string) {
     return this.service.history(workflowId);

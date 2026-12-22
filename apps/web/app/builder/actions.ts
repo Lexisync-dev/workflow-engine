@@ -2,6 +2,7 @@
 
 import type {
   CancelWorkflowResponse,
+  Delivery,
   DispatchResponse,
   ErrorTriggerStatus,
   ExecutionFilters,
@@ -246,4 +247,7 @@ export async function releaseBreakpoint(
     nodeKey,
     step,
   });
+}
+export async function deliveries(workflow: string) {
+  return request<Delivery[]>(`workflows/${id(workflow)}/deliveries`);
 }

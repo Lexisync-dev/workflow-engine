@@ -129,6 +129,13 @@ test("scheduled admission pins versions, coordinates restarts and recovers uncon
     expect(
       (await executeLeased(runs, manual.runId, executors)).output?.end.out,
     ).toMatchObject({ mode: "manual" });
+    expect(await api(`${path}/deliveries`, 200, undefined, read)).toEqual([
+      expect.objectContaining({
+        kind: "Schedule",
+        id: run.id,
+        status: "succeeded",
+      }),
+    ]);
     expect((await api(route, 200)).nextAt).toBe(state.nextAt);
     const switched = await api(route, 200, {
       ...action,

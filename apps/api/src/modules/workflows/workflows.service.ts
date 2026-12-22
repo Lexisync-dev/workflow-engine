@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import type {
+  Delivery,
   PlaygroundDraft,
   PlaygroundEntry,
   Revision,
@@ -34,6 +35,14 @@ export class WorkflowsService {
     @Inject(WorkflowPublicationService)
     private readonly publication: WorkflowPublicationService,
   ) {}
+  async deliveries(id: string): Promise<Delivery[]> {
+    if (!(await findWorkflow(this.dataSource.manager, id, false)))
+      throw new NotFoundException("Workflow not found.");
+    return this.dataSource.query(
+      `SELECT r.id,r.status,r.queued_at AS "queuedAt", v.version_no AS version, CASE WHEN e.run_id IS NOT NULL THEN 'Webhook' WHEN s.run_id IS NOT NULL THEN 'Schedule' ELSE 'Error' END AS kind FROM workflow_runs r JOIN workflow_versions v ON v.id=r.version_id LEFT JOIN workflow_trigger_events e ON e.run_id=r.id LEFT JOIN workflow_schedule_occurrences s ON s.run_id=r.id WHERE v.workflow_id=$1 AND (e.run_id IS NOT NULL OR s.run_id IS NOT NULL OR r.error_of IS NOT NULL) ORDER BY r.queued_at DESC,r.id DESC LIMIT 20`,
+      [id],
+    );
+  }
   organize(id: string, body: WorkflowOrganization) {
     return this.dataSource.transaction(async (manager) => {
       const workflow = await findWorkflow(manager, id, true);

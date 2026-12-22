@@ -92,3 +92,10 @@ export interface WorkspaceRun extends RunSummary {
 export interface WorkspaceRunPage extends CursorPage {
   runs: WorkspaceRun[];
 }
+export interface Delivery {
+  id: string;
+  kind: "Webhook" | "Schedule" | "Error";
+  status: RunStatus;
+  queuedAt: string;
+  version: number;
+}
