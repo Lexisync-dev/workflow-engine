@@ -1,14 +1,16 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type {
   PlaygroundDraft,
   Revision,
   SavedPlayground,
+  WorkflowHistory,
 } from "@workflow/contracts";
 import {
   localPlayground,
   readGraph,
   WorkflowEntity,
   WorkflowRunEntity,
+  WorkflowVersionEntity,
 } from "@workflow/database";
 import { DataSource } from "typeorm";
 import { getCurrentWorkflowVersion } from "./queries/workflow-version.query";
@@ -48,6 +50,51 @@ export class WorkflowsService {
         ...(await readGraph(manager, version.id)),
         annotations: version.annotations,
         runId: latest?.id ?? null,
+      };
+    });
+  }
+
+  history(workflowId: string): Promise<WorkflowHistory> {
+    return this.dataSource.transaction("REPEATABLE READ", async (manager) => {
+      const { workflow, version } = await getCurrentWorkflowVersion(
+        manager,
+        workflowId,
+      );
+      const rows = await manager.find(WorkflowVersionEntity, {
+        select: {
+          id: true,
+          versionNo: true,
+          createdAt: true,
+          publishedAt: true,
+        },
+        where: { workflowId },
+        order: { versionNo: "DESC" },
+      });
+      return {
+        current: mapWorkflowVersion(workflow, version),
+        versions: rows.map(({ id, versionNo, createdAt, publishedAt }) => ({
+          id,
+          versionNo,
+          createdAt: createdAt.toISOString(),
+          publishedAt: publishedAt?.toISOString() ?? null,
+        })),
+      };
+    });
+  }
+
+  snapshot(workflowId: string, versionId: string): Promise<SavedPlayground> {
+    return this.dataSource.transaction("REPEATABLE READ", async (manager) => {
+      const { workflow } = await getCurrentWorkflowVersion(manager, workflowId);
+      const version = await manager.findOneBy(WorkflowVersionEntity, {
+        id: versionId,
+        workflowId,
+      });
+      if (!version) throw new NotFoundException("Version not found.");
+      return {
+        ...mapWorkflowVersion(workflow, version),
+        ...(await readGraph(manager, version.id)),
+        annotations: version.annotations,
+        runId: null,
       };
     });
   }

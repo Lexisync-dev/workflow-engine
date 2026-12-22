@@ -34,6 +34,17 @@ export class WorkflowsController {
   ): Promise<SavedPlayground> {
     return this.service.load(workflowId);
   }
+  @Get("workflows/:id/versions")
+  history(@Param("id", ParseUUIDPipe) workflowId: string) {
+    return this.service.history(workflowId);
+  }
+  @Get("workflows/:id/versions/:versionId")
+  snapshot(
+    @Param("id", ParseUUIDPipe) workflowId: string,
+    @Param("versionId", ParseUUIDPipe) versionId: string,
+  ) {
+    return this.service.snapshot(workflowId, versionId);
+  }
   @Post("workflows")
   @ApiBody({ type: DraftDto })
   create(@Body() body: DraftDto) {
