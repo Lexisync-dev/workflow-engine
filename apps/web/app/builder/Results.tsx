@@ -20,6 +20,15 @@ import { useState } from "react";
 import s from "./builder.module.css";
 import { type HistoryDispatch, RunHistory } from "./RunHistory";
 import { useBuilderStore } from "./useBuilderStore";
+
+const executionViews = [
+  { value: "results", label: "Execution results", Icon: SquareTerminal },
+  { value: "history", label: "History", Icon: History },
+  { value: "logs", label: "Logs", Icon: ScrollText },
+  { value: "traces", label: "Traces", Icon: ChartGantt },
+  { value: "metrics", label: "Metrics", Icon: ChartColumn },
+] as const;
+
 export function Results({
   onHistoryDispatch,
   workflowId,
@@ -53,15 +62,9 @@ export function Results({
     <Tabs
       className={s.results}
       value={view}
-      onValueChange={(value) => {
-        if (
-          value !== "results" &&
-          value !== "history" &&
-          value !== "logs" &&
-          value !== "traces" &&
-          value !== "metrics"
-        )
-          return;
+      onValueChange={(next) => {
+        const value = executionViews.find((view) => view.value === next)?.value;
+        if (!value) return;
         if (value !== "results" && !historyKey) {
           setHistoryKey(1);
           onFirstHistoryOpen();
@@ -75,26 +78,17 @@ export function Results({
           aria-label="Execution views"
           className={s.views}
         >
-          <TabsTrigger value="results">
-            <SquareTerminal />
-            Execution results
-          </TabsTrigger>
-          <TabsTrigger value="history">
-            <History />
-            History
-          </TabsTrigger>
-          <TabsTrigger value="logs">
-            <ScrollText />
-            Logs
-          </TabsTrigger>
-          <TabsTrigger value="traces">
-            <ChartGantt />
-            Traces
-          </TabsTrigger>
-          <TabsTrigger value="metrics">
-            <ChartColumn />
-            Metrics
-          </TabsTrigger>
+          {executionViews.map(({ value, label, Icon }) => (
+            <TabsTrigger
+              key={value}
+              value={value}
+              title={label}
+              aria-label={label}
+            >
+              <Icon />
+              {label}
+            </TabsTrigger>
+          ))}
         </TabsList>
         {view === "history" && workflowId && (
           <Button

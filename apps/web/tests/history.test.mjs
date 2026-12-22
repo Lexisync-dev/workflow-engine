@@ -53,11 +53,16 @@ test("results and history are sibling tabs with no dialog trigger", () => {
     });
   const results = render("saved", false);
   expect(results.match(/role="tab"/g)).toHaveLength(5);
-  expect(results).toContain("Execution results");
-  expect(results).toContain("History");
-  expect(results).toContain("Logs");
-  expect(results).toContain("Traces");
-  expect(results).toContain("Metrics");
+  for (const label of [
+    "Execution results",
+    "History",
+    "Logs",
+    "Traces",
+    "Metrics",
+  ]) {
+    expect(results).toContain(`aria-label="${label}"`);
+    expect(results).toContain(`title="${label}"`);
+  }
   expect(results).not.toContain('aria-haspopup="dialog"');
   expect(results).not.toContain('aria-label="Workflow runs"');
   const history = render("saved", true);

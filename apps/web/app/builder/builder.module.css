@@ -278,23 +278,45 @@
 .views {
   justify-content: flex-start;
   min-width: 0;
-  max-width: 100%;
-  overflow-x: auto;
+  height: 43px;
+  padding: 0;
   margin-right: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
 }
-@container (width < 450px) {
-  .views button:first-child {
-    font-size: 0;
-    gap: 0;
-  }
-  .views button:first-child svg {
-    display: block;
-  }
+.views::-webkit-scrollbar {
+  display: none;
 }
-.views button[data-state="active"] {
+.views [role="tab"] {
+  flex: none;
+  height: 100%;
+  border-radius: 0;
+}
+.views [role="tab"]:hover {
+  color: var(--foreground);
+  background: var(--muted);
+}
+.views [role="tab"]:focus-visible {
+  border-color: transparent;
+  box-shadow: none;
+  outline: none;
+}
+.views [role="tab"]:focus-visible::before {
+  content: "";
+  position: absolute;
+  inset: 4px 1px;
+  border: 1px solid var(--ring);
+  border-radius: 5px;
+}
+.views [role="tab"][data-state="active"] {
   color: var(--primary);
 }
-.views button[data-state="active"]::after {
+/* Keep the shared line variant's indicator inside the scrollable row. */
+.views [role="tab"]::after {
+  bottom: 0;
+}
+.views [role="tab"][data-state="active"]::after {
   background: var(--primary);
 }
 .history {
@@ -307,12 +329,32 @@
   display: none;
 }
 @container (width < 640px) {
-  .views button {
+  .views {
+    flex: 1;
+  }
+  .views [role="tab"] {
+    flex: 1 0 auto;
     font-size: 12px;
     padding-inline: 4px;
   }
-  .views button svg {
+  .views [role="tab"] svg {
     display: none;
+  }
+}
+@container (width < 420px) {
+  .views {
+    gap: 0;
+  }
+  .views [role="tab"] {
+    flex: 1;
+    min-width: 36px;
+    font-size: 0;
+    gap: 0;
+  }
+  .views [role="tab"] svg {
+    display: block;
+    width: 18px;
+    height: 18px;
   }
 }
 .body {
