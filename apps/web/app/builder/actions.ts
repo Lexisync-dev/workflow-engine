@@ -4,6 +4,7 @@ import type {
   CancelWorkflowResponse,
   DispatchResponse,
   ErrorTriggerStatus,
+  ExecutionFilters,
   HttpTarget,
   PlaygroundDraft,
   PlaygroundEntry,
@@ -19,6 +20,7 @@ import type {
   WebhookAction,
   WebhookStatus,
   WorkflowHistory,
+  WorkspaceRunPage,
 } from "@workflow/contracts";
 import { request } from "../../lib/api/client";
 import { rerunRequest } from "./rerun-input";
@@ -200,4 +202,20 @@ export async function manageWorkflow(
     return { error: "Workflow changed. Refresh before duplicating." };
   const { nodes, edges, annotations } = original;
   return saveWorkflow({ name, nodes, edges, annotations });
+}
+
+export async function workspaceRuns({
+  workflowId,
+  status,
+  before,
+  from,
+  until,
+}: ExecutionFilters) {
+  const query = new URLSearchParams();
+  if (workflowId) query.set("workflowId", id(workflowId));
+  if (before) query.set("before", id(before));
+  if (status) query.set("status", status);
+  if (from) query.set("from", from);
+  if (until) query.set("until", until);
+  return request<WorkspaceRunPage>(`runs?${query}`);
 }

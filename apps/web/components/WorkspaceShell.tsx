@@ -8,6 +8,7 @@ import {
   SheetTrigger,
 } from "@workflow/ui";
 import {
+  Activity,
   ChevronRight,
   KeyRound,
   Layers3,
@@ -22,6 +23,7 @@ import { ThemeToggle } from "./ThemeToggle";
 
 const navigation = [
   { href: "/", label: "Workflows", icon: Workflow },
+  { href: "/executions", label: "Executions", icon: Activity },
   { href: "/credentials", label: "Credentials", icon: KeyRound },
 ];
 function Navigation({
