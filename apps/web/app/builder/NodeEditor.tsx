@@ -149,7 +149,12 @@ export function NodeEditor({
                 <>
                   {!test.data && <p>{snapshot?.label} · Recorded output</p>}
                   {Object.entries(output).map(([port, value]) => (
-                    <DataViewer key={port} value={value} label={port} />
+                    <DataViewer
+                      compare={input.value}
+                      key={port}
+                      value={value}
+                      label={port}
+                    />
                   ))}
                   {!Object.keys(output).length && <p>No ports emitted data.</p>}
                 </>

@@ -22,9 +22,9 @@ import {
 import { useState } from "react";
 import { ContinueRun } from "./Breakpoints";
 import s from "./builder.module.css";
+import { DataViewer } from "./DataViewer";
 import { DebugWatch } from "./DebugWatch";
 import x from "./execution.module.css";
-import { JsonBlock } from "./JsonBlock";
 import { Glyph } from "./NodeGlyph";
 import { type HistoryDispatch, RunHistory } from "./RunHistory";
 import { useBuilderStore } from "./useBuilderStore";
@@ -214,7 +214,11 @@ export function Results({
               ) : result.output === null ? (
                 <p className={x.muted}>No output recorded.</p>
               ) : (
-                <JsonBlock value={result.output} label="workflow output" />
+                <DataViewer
+                  initial="JSON"
+                  value={result.output}
+                  label="workflow output"
+                />
               )}
             </TabsContent>
             <TabsContent value="steps">
@@ -240,7 +244,11 @@ export function Results({
                     {attempt.output === null ? (
                       <p className={x.muted}>No recorded output</p>
                     ) : (
-                      <JsonBlock value={attempt.output} label={label} />
+                      <DataViewer
+                        initial="JSON"
+                        value={attempt.output}
+                        label={label}
+                      />
                     )}
                   </details>
                 );

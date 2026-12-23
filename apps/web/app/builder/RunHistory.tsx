@@ -30,10 +30,10 @@ import {
   runHistory,
 } from "./actions";
 import { ContinueRun } from "./Breakpoints";
+import { DataViewer } from "./DataViewer";
 import x from "./execution.module.css";
 import { historySnapshot } from "./expression-preview";
 import s from "./history.module.css";
-import { JsonBlock } from "./JsonBlock";
 import { Glyph } from "./NodeGlyph";
 import { workflowKeys } from "./query-keys";
 import { RerunForm } from "./RerunForm";
@@ -635,7 +635,7 @@ export function RunInspector({
       )}
       <details className={s.trigger}>
         <summary>Workflow input</summary>
-        <JsonBlock value={run.input} label="workflow input" />
+        <DataViewer initial="JSON" value={run.input} label="workflow input" />
       </details>
       {run.nodes.map((node) => {
         const open = expanded === node.id;
@@ -724,7 +724,8 @@ export function RunInspector({
                                   ? `${label || source} · ${branch}`
                                   : "Trigger"}
                               </p>
-                              <JsonBlock
+                              <DataViewer
+                                initial="JSON"
                                 value={value}
                                 label={`${node.label || node.id} input from ${label || source || "trigger"} · ${branch}`}
                               />
@@ -756,7 +757,13 @@ export function RunInspector({
                           {a.output === null ? (
                             <p>No recorded output</p>
                           ) : (
-                            <JsonBlock
+                            <DataViewer
+                              initial="JSON"
+                              compare={
+                                node.inputs.length === 1
+                                  ? node.inputs[0].value
+                                  : node.inputs.map((i) => i.value)
+                              }
                               value={a.output}
                               label={`${node.label || node.id} attempt ${a.attempt} output`}
                             />

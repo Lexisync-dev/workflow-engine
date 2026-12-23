@@ -3,8 +3,8 @@ import { useState } from "react";
 import { useApiQuery } from "../../lib/api/useApi";
 import { timeline } from "../executions/run-timeline";
 import { inspectRun } from "./actions";
+import { DataViewer } from "./DataViewer";
 import { historySnapshot, previewExpression } from "./expression-preview";
-import { JsonBlock } from "./JsonBlock";
 import { workflowKeys } from "./query-keys";
 
 export function DebugWatch({
@@ -70,7 +70,8 @@ export function DebugWatch({
         <pre className="max-h-32 overflow-auto bg-muted p-2">
           {watch.error ?? watch.text}
         </pre>
-        <JsonBlock
+        <DataViewer
+          initial="JSON"
           label="Recorded data"
           value={
             current

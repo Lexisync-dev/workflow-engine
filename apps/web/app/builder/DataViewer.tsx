@@ -1,6 +1,7 @@
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@workflow/ui";
 import { useState } from "react";
 import s from "./data-viewer.module.css";
+import { FieldList } from "./FieldList";
 import { JsonBlock } from "./JsonBlock";
 
 export function dataRows(value: unknown): Record<string, unknown>[] {
@@ -127,28 +128,103 @@ function Table({ value }: { value: unknown }) {
 export function DataViewer({
   value,
   label,
+  compare,
+  initial = "Schema",
 }: {
   value: unknown;
   label: string;
+  compare?: unknown;
+  initial?: string;
 }) {
+  const [query, search] = useState("");
+  const [position, go] = useState(-1);
+  const items = Array.isArray(value) ? value : [];
+  const index = Math.min(position, items.length - 1);
+  const data = index < 0 ? value : items[index];
+  const root = index < 0 ? "$json" : `$json[${index}]`;
+  const [mode, set] = useState(initial);
+  const diff = mode === "Changes" && compare !== undefined;
   return (
-    <Tabs defaultValue="Schema" className={s.viewer}>
-      <TabsList aria-label={`${label} format`}>
-        {["Schema", "Table", "JSON"].map((mode) => (
-          <TabsTrigger value={mode} key={mode}>
-            {mode}
+    <Tabs
+      value={mode === "Changes" && !diff ? "Schema" : mode}
+      onValueChange={(m) => {
+        set(m);
+        search("");
+        if (m === "Changes") go(-1);
+      }}
+      className={s.viewer}
+    >
+      <TabsList aria-label={label + " format"}>
+        {[
+          "Schema",
+          "Table",
+          "JSON",
+          "Raw",
+          "Fields",
+          ...(compare === undefined ? [] : ["Changes"]),
+        ].map((m) => (
+          <TabsTrigger key={m} value={m}>
+            {m}
           </TabsTrigger>
         ))}
       </TabsList>
-      <TabsContent value="Schema">
-        <Schema name={label} value={value} />
-      </TabsContent>
-      <TabsContent value="Table">
-        <Table value={value} />
-      </TabsContent>
-      <TabsContent value="JSON">
-        <JsonBlock label={label} value={value} />
-      </TabsContent>
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="search"
+          className="min-w-20 flex-1 rounded border bg-transparent px-2 py-1"
+          placeholder="Find path or value…"
+          aria-label={"Search " + label}
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+        {items.length > 0 && !diff && (
+          <>
+            <button
+              type="button"
+              disabled={index < 0}
+              onClick={() => go(index - 1)}
+            >
+              Prev
+            </button>
+            <button type="button" title="Show all items" onClick={() => go(-1)}>
+              {index < 0 ? "All" : index + 1} / {items.length}
+            </button>
+            <button
+              type="button"
+              disabled={index >= items.length - 1}
+              onClick={() => go(index + 1)}
+            >
+              Next
+            </button>
+          </>
+        )}
+      </div>
+      {query || mode === "Fields" || diff ? (
+        <FieldList
+          key={root + query + mode}
+          root={root}
+          value={data}
+          query={query}
+          compare={diff ? compare : undefined}
+        />
+      ) : (
+        <>
+          <TabsContent value="Schema">
+            <Schema key={root} name={label} value={data} />
+          </TabsContent>
+          <TabsContent value="Table">
+            <Table key={root} value={data} />
+          </TabsContent>
+          <TabsContent value="JSON">
+            <JsonBlock label={label} value={data} />
+          </TabsContent>
+          <TabsContent value="Raw">
+            <pre className="max-h-72 overflow-auto whitespace-pre-wrap">
+              {typeof data === "string" ? data : JSON.stringify(data)}
+            </pre>
+          </TabsContent>
+        </>
+      )}
     </Tabs>
   );
 }
