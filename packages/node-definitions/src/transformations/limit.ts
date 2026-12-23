@@ -31,7 +31,7 @@ export const limitDefinition = {
       label: "Keep",
       options: { first: "First items", last: "Last items" },
     },
-    { key: "count", label: "Maximum items" },
+    { key: "count", control: "integer", label: "Maximum items" },
   ],
   hint: `Keep up to ${maxItems} items in their current order. Use Sort first to keep the highest or lowest values. Zero returns an empty collection.`,
   validate(config) {

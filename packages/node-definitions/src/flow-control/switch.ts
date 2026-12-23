@@ -115,13 +115,13 @@ export const switchDefinition: NodeDefinition & { type: "switch" } = {
       label: "Compare",
       options: { fixed: "Field name", expression: "Expression" },
     },
-    { key: "value", label: "Field or expression" },
+    { key: "value", expressionMode: "valueMode", label: "Field or expression" },
     {
       key: "mode",
       label: "Routing",
       options: { first: "First match", all: "All matches" },
     },
-    { key: "rules", label: "Rules" },
+    { key: "rules", collection: "switch", label: "Rules" },
   ],
   ports: [...defaults.map((rule) => rule.id), fallback.id],
   resolvePorts(config) {

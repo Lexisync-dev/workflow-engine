@@ -1,4 +1,14 @@
 export interface NodeProperty {
+  control?: "integer" | "webhookCredential";
+  expressionMode?: string;
+  collection?:
+    | "steps"
+    | "metrics"
+    | "duplicates"
+    | "sort"
+    | "filter"
+    | "switch";
+  when?: { key: string; values: string[] };
   key: string;
   label: string;
   multiline?: boolean;
@@ -10,4 +20,8 @@ export const valueMode = {
   label: "Value mode",
   options: { fixed: "Fixed", expression: "Expression" },
 };
-export const value = { key: "value", label: "Value" };
+export const value = {
+  key: "value",
+  expressionMode: "valueMode",
+  label: "Value",
+};

@@ -60,9 +60,14 @@ export const respondToWebhookDefinition: NodeDefinition = {
     value: '{"ok":true}',
   },
   properties: [
-    { key: "status", label: "HTTP status" },
+    { key: "status", control: "integer", label: "HTTP status" },
     valueMode,
-    { key: "value", label: "Response body (JSON)", multiline: true },
+    {
+      key: "value",
+      expressionMode: "valueMode",
+      label: "Response body (JSON)",
+      multiline: true,
+    },
     { key: "headers", label: "X-Workflow-* headers (JSON)", multiline: true },
   ],
   hint: "Return JSON to the live caller. Use an expression such as {{ $json.body }} for dynamic data. If the run pauses or takes over 10 seconds, the caller receives 202.",

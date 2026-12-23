@@ -15,7 +15,11 @@ export const splitOutDefinition = {
       label: "Array source",
       options: { fixed: "Field name", expression: "Expression" },
     },
-    { key: "value", label: "Array field or expression" },
+    {
+      key: "value",
+      expressionMode: "valueMode",
+      label: "Array field or expression",
+    },
   ],
   hint: "Choose a top-level array or use an expression for nested data. The next node receives one collection with count and items. Each item has index and json.",
   validate(config) {

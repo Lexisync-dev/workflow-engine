@@ -64,7 +64,7 @@ export const sortDefinition = {
   color: "#4668ae",
   ports: ["out"],
   defaults: { rules: JSON.stringify([defaultSortRule]) },
-  properties: [{ key: "rules", label: "Sort fields" }],
+  properties: [{ key: "rules", collection: "sort", label: "Sort fields" }],
   hint: "Fields apply from top to bottom. Use order.total, {{ $item }} or {{ $index }}. Nulls include missing fields. Dates require YYYY-MM-DD or a timestamp with a time zone.",
   validate(config) {
     compileSort(config);

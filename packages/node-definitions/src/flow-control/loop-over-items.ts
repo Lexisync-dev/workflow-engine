@@ -140,8 +140,8 @@ export const loopDefinition = {
   color: "#4265ae",
   defaults: { batchSize: "10", steps: JSON.stringify([defaultLoopStep]) },
   properties: [
-    { key: "batchSize", label: "Batch size" },
-    { key: "steps", label: "Steps" },
+    { key: "batchSize", control: "integer", label: "Batch size" },
+    { key: "steps", collection: "steps", label: "Steps" },
   ],
   ports: ["out"],
   hint: "Each step sees the previous result. Use {{ $item.total }}, {{ $index }} or {{ $batch }}. The next canvas node receives the combined collection once.",
