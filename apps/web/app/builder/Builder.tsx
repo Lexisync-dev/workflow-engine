@@ -236,6 +236,7 @@ function Editor({
   const [commands, showCommands] = useState(false);
   const [debugging, debug] = useState(false);
   const [marks, mark] = useState<string[]>([]);
+  const pins = useBuilderStore((s) => s.preview.pinned?.ports);
   const pausedRun = useApiMutation(debugWorkflow);
   const cancel = useApiMutation(cancelRun);
   const preview = useApiMutation(testWorkflow);
@@ -455,6 +456,14 @@ function Editor({
       !validation.valid
     )
       return;
+    if (
+      action === "run" &&
+      nodes.some((n) => n.data.kind === "httpRequest") &&
+      !window.confirm(
+        "This worker run can send real HTTP requests. Test fixtures and pins are ignored. Continue?",
+      )
+    )
+      return;
     setPending(action);
     try {
       if (action === "save" || action === "publish") {
@@ -664,6 +673,7 @@ function Editor({
           <DebugContext.Provider
             value={{
               marks,
+              pins,
               paused: canvasResult?.wait?.breakpoint
                 ? canvasResult.wait.nodeKey
                 : undefined,

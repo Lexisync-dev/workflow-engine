@@ -203,6 +203,11 @@ function TileView({ id, data, selected }: NodeProps<Tile>) {
       )}
       {status && <NodeStatusBadge status={status} />}
       <Glyph kind={kind} />
+      {debug?.pins?.has(id) && (
+        <span className="absolute -bottom-3 left-3 rounded border bg-background px-1 text-xs">
+          Pinned
+        </span>
+      )}
       <NodeCaption data={data} />
       {outputs.map(({ id: port, label: portLabel, color }, index) => (
         <Handle

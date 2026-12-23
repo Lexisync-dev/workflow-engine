@@ -16,6 +16,7 @@ import { type ReactNode, useState } from "react";
 import { DataViewer } from "./DataViewer";
 import { PreviewSourceSelect } from "./ExpressionPreview";
 import { togglePin } from "./expression-preview";
+import { Fixtures } from "./Fixtures";
 import type { Tile } from "./graph";
 import { MappingTarget } from "./MappingTarget";
 import { NodeInput, useNodeInput } from "./NodeInput";
@@ -122,6 +123,12 @@ export function NodeEditor({
               {test.data?.errorMessage && (
                 <p role="alert">{test.data.errorMessage}</p>
               )}
+              <Fixtures
+                key={node.id}
+                node={node}
+                input={input.value}
+                output={output}
+              />
               {(pinned || output) && (
                 <Button
                   variant="outline"

@@ -26,6 +26,7 @@ export type PreviewSnapshot = {
   ports?: Map<string, Outputs>;
 };
 export type PreviewState = {
+  fixtures?: { node: string; name: string; input: string; output: string }[];
   source: "sample" | "test" | "history" | "pinned" | "path";
   path?: PreviewSnapshot;
   pinned?: PreviewSnapshot;
@@ -226,4 +227,35 @@ export function togglePin(
   const named = current.namedInputs?.get(id);
   if (named) pins.namedInputs?.set(id, named);
   return { pinned: pins };
+}
+
+export function applyFixture(
+  state: PreviewState,
+  id: string,
+  input: string,
+  output: string,
+  allowed: string[],
+): Partial<PreviewState> {
+  const data = validateTriggerInput(JSON.parse(input));
+  const ports = JSON.parse(output);
+  if (
+    !object(ports) ||
+    !Object.keys(ports).length ||
+    Object.keys(ports).some((key) => !allowed.includes(key))
+  )
+    throw Error("Use a known output port.");
+  validateTriggerInput(ports);
+  const clean = state.pinned?.ports?.has(id)
+    ? togglePin(state, id).pinned
+    : state.pinned;
+  const current: PreviewSnapshot = {
+    label: "Fixture",
+    inputs: new Map([[id, data]]),
+    outputs: new Map(),
+    ports: new Map([[id, ports]]),
+  };
+  return {
+    ...togglePin({ ...state, pinned: clean }, id, current),
+    source: "pinned",
+  };
 }

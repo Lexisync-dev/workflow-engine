@@ -12,6 +12,7 @@ import { workflowKeys } from "./query-keys";
 import { useBuilderStore } from "./useBuilderStore";
 export const DebugContext = createContext<{
   marks: string[];
+  pins?: ReadonlyMap<string, unknown>;
   paused?: string;
   toggle: (id: string) => void;
 } | null>(null);
