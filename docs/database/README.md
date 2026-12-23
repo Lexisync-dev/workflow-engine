@@ -1,6 +1,6 @@
 # PostgreSQL design for Workflow Engine
 
-The fourteen TypeORM migrations create eighteen application tables. Seventeen have entity mappings. The retry service queries `reused_node_outputs` directly. The [connection options](../../packages/database/src/options.ts) register the [workspace entities](../../packages/database/src/entities/workspace.entity.ts), [workflow graph](../../packages/database/src/entities/workflow.entity.ts) and [execution history](../../packages/database/src/entities/workflow-run.entity.ts). The [graph migration](../../packages/database/src/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
+The eighteen TypeORM migrations create nineteen application tables. Seventeen have entity mappings. The retry service queries `reused_node_outputs` directly. The [connection options](../../packages/database/src/options.ts) register the [workspace entities](../../packages/database/src/entities/workspace.entity.ts), [workflow graph](../../packages/database/src/entities/workflow.entity.ts) and [execution history](../../packages/database/src/entities/workflow-run.entity.ts). The [graph migration](../../packages/database/src/migrations/1797438000000-workflow-graph.ts) upgrades the original prompt-list schema. Use [schema.sql](schema.sql) for read-only inspection after migration.
 
 The [Error Trigger migration](../../packages/database/src/migrations/1797560000000-error-handlers.ts) adds workflow_error_handlers, a unique error_of run reference and an index for pending handler dispatch. See [delivery and rollback](../ERROR_TRIGGER.md#delivery-and-operations).
 
@@ -11,6 +11,8 @@ The [Wait migration](../../packages/database/src/migrations/1797550000000-durabl
 The [webhook migration](../../packages/database/src/migrations/1797520000000-webhooks.ts) adds an inbound credential kind and two trigger tables. A rollback drops captured samples, activation state and deduplication history. It fails if webhook credentials still exist, including revoked metadata. Run history retains the original event as input.
 
 The [schedule migration](../../packages/database/src/migrations/1797530000000-schedules.ts) adds due and pending dispatch indexes. Stop the scheduler before rollback. Rollback removes schedules and occurrence records while preserving runs.
+
+[Step](../../packages/database/src/migrations/1797590000000-step.ts) adds workflow_runs.step_pending, a non-null boolean defaulting to false. Drain stepping runs before downgrade. [Templates](../../packages/database/src/migrations/1797600000000-templates.ts) stores portable snapshots in workflow_templates with a UUID key, workspace FK, category, JSONB snapshot and creation time. Downgrade deletes all shared templates.
 
 ## Relationships
 

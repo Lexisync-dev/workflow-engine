@@ -2,7 +2,7 @@
 
 ## Workspace follow-up
 
-See [progress](PROGRESS.md) for phases 12–18. Verify the interactive flows in [handoff](HANDOFF.md). Next, add end-to-end browser coverage for cross-tab conflicts and credential remapping. Consider run stepping, user-authored templates and three-way draft merging. Keep worker execution separate from pinned preview data.
+See [progress](PROGRESS.md) for phases 12–26. Next, exercise large histories and wide graphs on mobile and desktop, measure rendering and keyboard navigation, and add the isolated browser suite to CI. Consider three-way draft merging, provider-specific credential expiry and server retention controls with explicit authorization. Keep worker execution separate from pinned preview data.
 
 ## Current node sequence
 

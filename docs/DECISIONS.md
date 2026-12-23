@@ -175,3 +175,10 @@ Execution playback reads stored attempts and the historical version. It never di
 POST /playground/versions/:id/debug accepts a unique breakpoints array of 1–40 published node keys excluding Wait. These are real runs with normal side effects. The worker stores the run's remaining keys in workflow_runs.breakpoints, releases the lease via suspend before opening an attempt and uses a reserved year-9999 deadline to keep the existing scheduler and wait constraints. Clients should display wait.breakpoint instead of that date. POST /playground/runs/:id/continue with nodeKey atomically consumes that key and makes the wait due. Stale or repeated requests and timer waits return 409. The scheduler delivers and the worker restores completed attempts through the normal FSM. Cancel or drain debug runs before migration rollback. Deploy the migration and updated workers before enabling debug requests.
 
 Pinned data stays in editor memory. Preview can start after a pinned default output on a single-input path. This substitutes a temporary manual trigger and retains the preview handler allowlist. Pins never alter real worker runs.
+
+## 2026-12-23 · Execution debugger and workspace
+
+- Persist the step request with the run so a worker change or a suspended operation cannot lose the user's intent. Reuse the existing hold and release transaction. Watch expressions use recorded data and do not run nodes.
+- Keep credential checks explicit. A real GET can cause external effects and creates a published workflow and run. Reuse the worker and configured target restrictions. A rotation reminder cannot establish actual provider expiry.
+- Share portable templates within the workspace. Strip credential bindings and workflow-specific error references, and require replacement bindings. Literal fields still require review.
+- Keep UI preferences in this browser. The history window filters the view. It grants no permission to delete execution data.

@@ -61,3 +61,13 @@ Only the two webhook ingress methods use `X-Webhook-Secret` instead of the platf
 Use `GET /playground/workflows/:id/schedule` for status and POST on the same path for changes. Both return 200 with nullable `activeVersionId`, `activeVersionNo`, `nextAt`, `lastScheduledAt`, `lastStartedAt` and `lastRunId`. Production requires read access for GET and write access for POST.
 
 Send `{"action":"activate","revision":2,"activeVersionId":null}` for a first activation on saved revision 2. Use `deactivate` to stop. Always supply the current revision and observed active ID or null. Stale state, an unpublished latest version or a conflicting live webhook returns 409. Direct version runs use manual mode and leave the next occurrence unchanged.
+
+### Debugger and workspace operations
+
+All routes below are under `/playground` and use existing workspace access controls.
+
+- `POST runs/:id/continue` accepts `{nodeKey, step?: boolean}` for the current debug hold. Set step to true to pause before the next eligible operation. A timer wait is separate.
+- `GET workflows/:id/deliveries` lists up to 20 recent accepted trigger runs. Rejected requests have no run to display.
+- `GET credentials/usage` returns version references for credential management. It does not resolve secret values.
+- `GET analytics?from=...&until=...` uses a UTC interval of at most 93 days with an exclusive upper bound.
+- `POST workflows/:id/templates` accepts `{revision,name,category}`. List with `GET templates`, inspect with `GET templates/:id` and remove with `POST templates/:id/remove`. Review literal configuration and sample data before sharing. Reconnect credentials when importing.
