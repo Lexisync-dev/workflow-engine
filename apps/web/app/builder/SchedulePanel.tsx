@@ -27,7 +27,7 @@ const presets = [
 ];
 const zones = ["UTC", ...Intl.supportedValuesOf("timeZone")];
 
-function Upcoming({ config }: { config: Record<string, string> }) {
+export function Upcoming({ config }: { config: Record<string, string> }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 15000);

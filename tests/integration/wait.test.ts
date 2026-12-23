@@ -73,13 +73,13 @@ test("Wait suspends and restores one run across deliveries, lease loss and cance
     const debug = `versions/${versionId}/debug`;
     await api(debug, { breakpoints: ["one"] }, 409);
     await api(debug, { breakpoints: [] }, 400);
-    const hold = await api(debug, { breakpoints: ["start", "end"] });
+    const hold = await api(debug, { breakpoints: ["start"] });
     const paused = await executeLeased(runs, hold.runId, executors);
     expect(paused.status).toBe("waiting");
     const endpoint = `runs/${hold.runId}`;
     expect((await api(endpoint)).wait.breakpoint).toBe(true);
     await api(`${endpoint}/continue`, { nodeKey: "end" }, 409);
-    await api(`${endpoint}/continue`, { nodeKey: "start" }, 200);
+    await api(`${endpoint}/continue`, { nodeKey: "start", step: true }, 200);
     await api(`${endpoint}/continue`, { nodeKey: "start" }, 409);
     expect((await executeLeased(runs, hold.runId, executors)).waitNode).toBe(
       "one",

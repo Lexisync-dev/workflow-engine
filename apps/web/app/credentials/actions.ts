@@ -4,6 +4,7 @@ import {
   CredentialIdSchema,
   type CredentialList,
   type CredentialMetadata,
+  type CredentialUse,
 } from "@workflow/contracts";
 import { request } from "../../lib/api/client";
 
@@ -25,4 +26,7 @@ export async function revokeCredential(id: string, revision: number) {
   return request<CredentialMetadata>(`credentials/${id}/revoke`, "POST", {
     revision,
   });
+}
+export async function credentialUsage() {
+  return request<CredentialUse[]>("credentials/usage");
 }

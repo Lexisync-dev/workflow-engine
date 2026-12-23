@@ -18,13 +18,16 @@ import { useEffect, useState } from "react";
 import { listWorkflows } from "../app/builder/actions";
 import { workflowKeys } from "../app/builder/query-keys";
 import { useApiQuery } from "../lib/api/useApi";
+import { usePreferences } from "../lib/preferences";
 import { opensCommands } from "./command-shortcut";
 
 const destinations = [
   ["New workflow", "/builder?workflow=new"],
   ["Workflows", "/"],
   ["Executions", "/executions"],
+  ["Analytics", "/analytics"],
   ["Credentials", "/credentials"],
+  ["Settings", "/settings"],
   ["Templates", "/templates"],
   ["Design system", "/design-system"],
 ] as const;
@@ -45,6 +48,7 @@ export function Commands({
   leave?: () => boolean;
   groups?: { title: string; items: Action[] }[];
 }) {
+  const shortcut = usePreferences((s) => s.shortcut);
   const [visible, set] = useState(false);
   const open = builder?.open ?? visible;
   const toggle = builder?.toggle ?? set;
@@ -54,7 +58,7 @@ export function Commands({
   useEffect(() => {
     function keydown(e: KeyboardEvent) {
       if (
-        !opensCommands(e) ||
+        !opensCommands(e, shortcut) ||
         disabled ||
         (!open &&
           document.querySelector(
@@ -67,7 +71,7 @@ export function Commands({
     }
     window.addEventListener("keydown", keydown);
     return () => window.removeEventListener("keydown", keydown);
-  }, [open, toggle, disabled]);
+  }, [open, toggle, disabled, shortcut]);
   function go(href: string) {
     if (leave && !leave()) return;
     toggle(false);
@@ -80,13 +84,13 @@ export function Commands({
           variant="outline"
           size="sm"
           aria-label="Search commands and workflows"
-          aria-keyshortcuts="Control+k Meta+k"
+          aria-keyshortcuts={`Control+${shortcut} Meta+${shortcut}`}
           onClick={() => toggle(true)}
         >
           <Search />
           <span className="hidden sm:inline">Search</span>
           <kbd className="hidden text-xs text-muted-foreground sm:inline">
-            Ctrl / ⌘ K
+            Ctrl / ⌘ {shortcut.toUpperCase()}
           </kbd>
         </Button>
       )}

@@ -13,3 +13,6 @@ next-env.d.ts
 /backups/
 
 apps/api/documentation/
+
+apps/web/test-results/
+apps/web/playwright-report/

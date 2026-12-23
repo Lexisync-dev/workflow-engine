@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import type {
+  Delivery,
   PlaygroundDraft,
   PlaygroundEntry,
   Revision,
@@ -12,6 +13,7 @@ import type {
   WorkflowHistory,
   WorkflowOrganization,
 } from "@workflow/contracts";
+import { portable, type TemplateEntry } from "@workflow/contracts";
 import {
   findWorkflow,
   localPlayground,
@@ -34,6 +36,53 @@ export class WorkflowsService {
     @Inject(WorkflowPublicationService)
     private readonly publication: WorkflowPublicationService,
   ) {}
+  templates(): Promise<TemplateEntry[]> {
+    return this.dataSource.query(
+      `SELECT id,category,snapshot#>>'{draft,name}' AS name,jsonb_array_length(snapshot#>'{draft,nodes}') AS nodes,(SELECT count(*)::int FROM jsonb_array_elements(snapshot#>'{draft,nodes}') n WHERE n#>>'{config,credentialId}'='@choose') AS credentials FROM workflow_templates WHERE workspace_id=$1 ORDER BY created_at DESC,id`,
+      [localPlayground.workspaceId],
+    );
+  }
+  async template(id: string) {
+    const [row] = await this.dataSource.query(
+      "SELECT snapshot FROM workflow_templates WHERE workspace_id=$1 AND id=$2",
+      [localPlayground.workspaceId, id],
+    );
+    if (!row) throw new NotFoundException();
+    return row.snapshot;
+  }
+  async removeTemplate(id: string) {
+    const [row] = await this.dataSource.query(
+      "WITH removed AS (DELETE FROM workflow_templates WHERE workspace_id=$1 AND id=$2 RETURNING id) SELECT id FROM removed",
+      [localPlayground.workspaceId, id],
+    );
+    if (!row) throw new NotFoundException();
+    return row;
+  }
+  async createTemplate(
+    id: string,
+    body: { revision: number; name: string; category: string },
+  ) {
+    const saved = await this.load(id);
+    if (saved.revision !== body.revision)
+      throw new ConflictException("Workflow changed. Refresh first.");
+    const [row] = await this.dataSource.query(
+      "INSERT INTO workflow_templates(workspace_id,category,snapshot) VALUES ($1,$2,$3) RETURNING id",
+      [
+        localPlayground.workspaceId,
+        body.category.trim(),
+        portable({ ...saved, name: body.name.trim() }),
+      ],
+    );
+    return row;
+  }
+  async deliveries(id: string): Promise<Delivery[]> {
+    if (!(await findWorkflow(this.dataSource.manager, id, false)))
+      throw new NotFoundException("Workflow not found.");
+    return this.dataSource.query(
+      `SELECT r.id,r.status,r.queued_at AS "queuedAt", v.version_no AS version, CASE WHEN e.run_id IS NOT NULL THEN 'Webhook' WHEN s.run_id IS NOT NULL THEN 'Schedule' ELSE 'Error' END AS kind FROM workflow_runs r JOIN workflow_versions v ON v.id=r.version_id LEFT JOIN workflow_trigger_events e ON e.run_id=r.id LEFT JOIN workflow_schedule_occurrences s ON s.run_id=r.id WHERE v.workflow_id=$1 AND (e.run_id IS NOT NULL OR s.run_id IS NOT NULL OR r.error_of IS NOT NULL) ORDER BY r.queued_at DESC,r.id DESC LIMIT 20`,
+      [id],
+    );
+  }
   organize(id: string, body: WorkflowOrganization) {
     return this.dataSource.transaction(async (manager) => {
       const workflow = await findWorkflow(manager, id, true);

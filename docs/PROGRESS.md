@@ -1,6 +1,19 @@
 # Implementation progress
 
-Last reviewed 2026-12-22 through `0cc6712`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-23 through `94f7eae`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Workspace phases 19–26 · 2026-12-23
+
+| Phase | Revision | Implemented scope                                                                                                                                        |
+| ----- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 19    | 1c0676a  | Canvas breakpoints, durable Step over and Continue, paused attempts and expression watch                                                                 |
+| 20    | 259595b  | Activation sheet, schedule preview, trigger endpoints and recent accepted deliveries                                                                     |
+| 21    | 71c83a9  | Credential search, usage, revocation warnings, rotation reminders and explicit worker GET checks                                                         |
+| 22    | edc6661  | Native analytics for UTC ranges, outcomes, duration, workflows and node types                                                                            |
+| 23    | d01e7f7  | Expanded CodeMirror expression editor, mapping, live preview and upper, lower, trim and length functions                                                 |
+| 24    | 73339cc  | Workspace template snapshots, search, configuration and credential replacement                                                                           |
+| 25    | 29ada93  | Browser preferences for theme, timestamps, autosave, shortcuts, history window and notifications                                                         |
+| 26    | 94f7eae  | Virtual history above 60 rows, viewport rendering above 24 nodes, responsive fixes, skip link, loading and error states and isolated Playwright coverage |
 
 ## Workspace phases 12–18 · 2026-12-22
 

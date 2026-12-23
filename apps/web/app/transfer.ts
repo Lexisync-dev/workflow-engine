@@ -3,22 +3,8 @@ import {
   type PlaygroundDraft,
 } from "@workflow/contracts";
 import { fromDraft, restore, toDraft } from "./builder/graph";
-export function portable({ name, nodes, edges, annotations }: PlaygroundDraft) {
-  return {
-    format: "workflow/v1",
-    draft: {
-      name,
-      edges,
-      annotations,
-      nodes: nodes.map((n) => {
-        const config = { ...n.config };
-        if (config.credentialId) config.credentialId = "@choose";
-        if (config.sourceWorkflowId) config.sourceWorkflowId = "";
-        return { ...n, config };
-      }),
-    },
-  };
-}
+
+export { portable } from "@workflow/contracts";
 export function parseTransfer(text: string) {
   const file = JSON.parse(text);
   if (file?.format !== "workflow/v1")

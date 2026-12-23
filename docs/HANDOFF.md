@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-22.** Local branch `frontend-execution-comparison` starts at `0ffe010` on main. Code through `0cc6712`. No push or running stack replacement. Preserve unrelated future.md, .agents/ and .codex/ changes.
+**Snapshot taken 2026-12-23.** Local branch `frontend-execution-debugger` starts at `39cf430` on main. Verified code through `94f7eae`. No push or running stack replacement. Preserve unrelated future.md, .agents/ and .codex/ changes.
 
 ## Resume in five minutes
 
@@ -18,9 +18,7 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-[Workspace phases 12–18](PROGRESS.md) are committed. Deploy API migrations 1797570000000 and 1797580000000 and update workers, scheduler and web together before trying organization and breakpoints. Do not roll back with active debug holds.
-
-First interactive check in a development stack: use Templates to create Project cost. Publish and choose Run with breakpoints on Apply hourly rate. Check the previous attempt, reload while paused, continue and verify the result is 1200 without repeating the first steps. Compare with a normal run. Test server autosave from two tabs and preserve the stale edit with Save as new draft. Round-trip a synthetic HTTP draft using an approved test credential. Verify shared favorites in a second browser.
+[Workspace phases 19–26](PROGRESS.md) are committed individually. API startup applies 1797590000000 (pending step) and 1797600000000 (shared templates). Deploy API before matching workers, scheduler and web. Drain active debug runs before any downgrade. Reverting templates drops shared snapshots. See [API operations](../apps/api/README.md#debugger-and-workspace-operations).
 
 ## Earlier milestones
 
@@ -96,6 +94,17 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
+On 2026-12-23 the production web build passed with Webpack. All 24 workspace typechecks passed (23 cached on final pass), boundaries passed, 206 web tests and 57 isolated PostgreSQL/Redis integration tests passed. Four Chrome scenarios passed twice, including a repeat against the Linux mobile screenshot. They cover conflicting autosaves, credential replacement on webhook import, worker stepping with watch and comparison, and keyboard commands with settings persistence. No external credential check was run.
+
+To repeat from the repository root with a working Podman socket, local Chrome, Bun, Node and ports 26301/26302 free, use a development environment without production credentials. The harness starts its own disposable database and Redis, API, worker, scheduler and Next server.
+
+```sh
+(cd apps/web && node node_modules/next/dist/bin/next build --webpack)
+(cd apps/web && CHROME_BIN=/usr/bin/google-chrome bun run test:e2e)
+```
+
+### Earlier verification
+
 At `0cc6712`, 203 web tests passed and 24 typecheck tasks succeeded (22 cached). The non-integration Turbo run passed 36 tasks (20 cached) before the final comparison refinement. All 57 integration tests passed with disposable PostgreSQL and Redis, including direct leased execution and migration round trips. Boundaries and tracked-file Biome passed. Root lint also includes unrelated local skill and demo files with formatting errors. Host Turbopack could not bind a port. A clean Podman production build passed and a temporary web container in local access mode returned HTTP 200 on /, /builder, /templates, /executions, /credentials and /versions. Interactive browser testing and live scheduler-to-worker delivery remain unverified.
 
 At `9cb5206`, 194 web tests and 10 API tests passed. All 24 typecheck tasks passed (16 cached) despite sandbox warnings from the shell version manager. Boundary checks and the web production build passed. HTTP checks returned 200 on /, /executions, /credentials, /versions and /builder. The temporary preview was stopped. A targeted integration test passed 28 assertions with disposable PostgreSQL and Redis, including rename conflicts, invalid requests, scoped listing and run filters. Browser control was unavailable. No interactive walkthrough or live worker test for these changes.
@@ -110,7 +119,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-With matching web and API builds, check the responsive sidebar, library filters, duplicate, rename, publication comparison and tab recovery on a synthetic draft. Run it with workers, inspect /executions and verify playback follows the published graph after editing the draft. Check keyboard navigation and both themes at narrow and wide widths. Continue with [workspace follow-up](ROADMAP.md#workspace-follow-up).
+Exercise a synthetic history with more than 60 runs and a graph with more than 24 nodes. Check keyboard access, selection and scroll position across mobile and desktop widths and profile rendering. The browser suite does not benchmark these cases. Continue with [workspace follow-up](ROADMAP.md#workspace-follow-up).
 
 ## Refresh this file at the next stopping point
 

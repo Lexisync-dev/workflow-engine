@@ -224,6 +224,13 @@ export async function* runSteps<R extends RunRecord>(
         if (suspendUntil && run.waitNode !== nodeKey) {
           const now = tx.lockedAt ?? new Date();
           // A manual hold uses a non-due deadline until the operator releases this key.
+          // Stop on the next scheduled operation, respecting Wait timers and retries.
+          if (run.stepPending && step.node.kind !== "wait" && attemptNo === 1) {
+            run.stepPending = false;
+            run.breakpoints = Array.from(
+              new Set([...(run.breakpoints ?? []), nodeKey]),
+            );
+          }
           const paused = run.breakpoints?.includes(nodeKey);
           const due = paused
             ? new Date("9999-12-31T00:00:00Z")

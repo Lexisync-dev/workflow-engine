@@ -2,7 +2,14 @@ export class ExpressionError extends Error {
   readonly name = "ExpressionError";
 }
 
+export const functions = {
+  upper: "Uppercase text",
+  lower: "Lowercase text",
+  trim: "Trim surrounding whitespace",
+  length: "Count characters or array items",
+} as const;
 type Reference = {
+  transform?: keyof typeof functions;
   root: "json" | "execution" | "node";
   nodeId?: string;
   path: (string | number)[];
@@ -11,6 +18,15 @@ export type Segment = string | Reference;
 const forbidden = new Set(["constructor", "__proto__", "prototype"]);
 
 function parseReference(source: string): Reference {
+  const call = /^(upper|lower|trim|length)\(([\s\S]*)\)$/.exec(source.trim());
+  if (call)
+    return {
+      ...parsePath(call[2]),
+      transform: call[1] as keyof typeof functions,
+    };
+  return parsePath(source);
+}
+function parsePath(source: string): Reference {
   let rest = source.trim();
   let reference: Reference;
   const node = /^\$node\[(["'])([a-zA-Z0-9_-]{1,64})\1\]\.json/.exec(rest);

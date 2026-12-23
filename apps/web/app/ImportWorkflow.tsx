@@ -36,8 +36,14 @@ export function ImportWorkflow() {
     </Dialog>
   );
 }
-function Form() {
-  const [file, set] = useState<ReturnType<typeof parseTransfer>>();
+export function Form({
+  initial,
+}: {
+  initial?: ReturnType<typeof parseTransfer>;
+}) {
+  const [file, set] = useState<ReturnType<typeof parseTransfer> | undefined>(
+    initial,
+  );
   const [choices, pick] = useState(new Map<string, string>());
   const vault = useApiQuery(["credentials"], listCredentials, {
     enabled: !!file?.slots.length,
@@ -70,29 +76,77 @@ function Form() {
       })) ?? [];
   return (
     <>
-      <Input
-        aria-label="Workflow file"
-        type="file"
-        accept=".json"
-        disabled={reading || save.isPending}
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
-          set(undefined);
-          pick(new Map());
-          save.reset();
-          if (!f) return;
-          if (f.size > 900000)
-            return void toast.error("Choose a file under 900 KB.");
-          read(true);
-          try {
-            set(parseTransfer(await f.text()));
-          } catch {
-            toast.error("Invalid workflow. Choose a workflow/v1 JSON export.");
-          } finally {
-            read(false);
-          }
-        }}
-      />
+      {initial ? (
+        <>
+          <label htmlFor="copy-name">Draft name</label>
+          <Input
+            id="copy-name"
+            maxLength={120}
+            value={file?.draft.name}
+            onChange={(e) =>
+              file &&
+              set({ ...file, draft: { ...file.draft, name: e.target.value } })
+            }
+          />
+          {file?.draft.nodes
+            .filter((n) => n.kind === "manual")
+            .map((n) => (
+              <label key={n.id}>
+                Sample input JSON
+                <textarea
+                  className="block w-full rounded border bg-background p-2 font-mono text-xs"
+                  rows={5}
+                  value={n.config.json}
+                  onChange={(e) =>
+                    set({
+                      ...file,
+                      draft: {
+                        ...file.draft,
+                        nodes: file.draft.nodes.map((node) =>
+                          node.id === n.id
+                            ? {
+                                ...node,
+                                config: {
+                                  ...node.config,
+                                  json: e.target.value,
+                                },
+                              }
+                            : node,
+                        ),
+                      },
+                    })
+                  }
+                />
+              </label>
+            ))}
+        </>
+      ) : (
+        <Input
+          aria-label="Workflow file"
+          type="file"
+          accept=".json"
+          disabled={reading || save.isPending}
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            set(undefined);
+            pick(new Map());
+            save.reset();
+            if (!f) return;
+            if (f.size > 900000)
+              return void toast.error("Choose a file under 900 KB.");
+            read(true);
+            try {
+              set(parseTransfer(await f.text()));
+            } catch {
+              toast.error(
+                "Invalid workflow. Choose a workflow/v1 JSON export.",
+              );
+            } finally {
+              read(false);
+            }
+          }}
+        />
+      )}
       {file && (
         <>
           <p>

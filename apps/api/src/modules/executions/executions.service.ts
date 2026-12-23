@@ -20,6 +20,7 @@ import {
 } from "../../infrastructure/queue/run-queue.service";
 import { createRetryRun } from "./commands/retry-run.command";
 import { mapExecutionResult } from "./execution.mapper";
+import { analytics } from "./queries/analytics.query";
 import {
   inspectRun,
   listRunHistory,
@@ -105,12 +106,13 @@ export class ExecutionsService {
     }
   }
 
-  async release(id: string, nodeKey: string) {
+  async release(id: string, nodeKey: string, step = false) {
     const run = await getPlaygroundRun(this.dataSource.manager, id);
     const changed = await this.dataSource.manager
       .createQueryBuilder()
       .update(WorkflowRunEntity)
       .set({
+        stepPending: step,
         breakpoints: () => "array_remove(breakpoints,:key)",
         resumeAt: () => "clock_timestamp()",
       })
@@ -123,6 +125,9 @@ export class ExecutionsService {
       throw new ConflictException("This breakpoint is no longer active.");
     // Only the scheduler and leased worker may perform the resume transition.
     return { runId: id };
+  }
+  analytics(from: string, until: string) {
+    return analytics(this.dataSource, from, until);
   }
   workspace(filters: ExecutionFilters) {
     return listWorkspaceRuns(this.dataSource.manager, filters);

@@ -44,6 +44,7 @@ import { Commands } from "../../components/Commands";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import { apiMessage } from "../../lib/api/query";
 import { useApiMutation } from "../../lib/api/useApi";
+import { usePreferences } from "../../lib/preferences";
 import { useFitCanvas } from "./AnnotationsLayer";
 import {
   cancelRun,
@@ -54,7 +55,7 @@ import {
   saveWorkflow,
   testWorkflow,
 } from "./actions";
-import { Breakpoints } from "./Breakpoints";
+import { Breakpoints, DebugContext } from "./Breakpoints";
 import s from "./builder.module.css";
 import { createBuilderStore } from "./builder-store";
 import { Canvas } from "./Canvas";
@@ -234,6 +235,7 @@ function Editor({
   const execute = useApiMutation(executeWorkflow);
   const [commands, showCommands] = useState(false);
   const [debugging, debug] = useState(false);
+  const [marks, mark] = useState<string[]>([]);
   const pausedRun = useApiMutation(debugWorkflow);
   const cancel = useApiMutation(cancelRun);
   const preview = useApiMutation(testWorkflow);
@@ -319,7 +321,10 @@ function Editor({
     () => validateCanvas(nodes, edges),
     [nodes, edges],
   );
-  const [automatic, enableAutomatic] = useState(false);
+  const delay = usePreferences((s) => s.delay);
+  const [automatic, enableAutomatic] = useState(
+    () => !!saved && usePreferences.getState().automatic,
+  );
   const [paused, pause] = useState(false);
   const [writing, write] = useState(false);
   const writingRef = useRef(false);
@@ -399,11 +404,12 @@ function Editor({
       return;
     const timer = window.setTimeout(
       () => void automaticSave({ name, nodes, edges, annotations }),
-      1600,
+      delay,
     );
     return () => clearTimeout(timer);
   }, [
     automatic,
+    delay,
     version,
     canSave,
     dirty,
@@ -650,84 +656,101 @@ function Editor({
               void flow.fitView({ nodes: [node], minZoom: 0.85, maxZoom: 1.1 });
             }}
           />
-          <Canvas
-            validation={validation}
-            states={states}
-            routes={edgeStatuses(edges, states, canvasResult)}
-            restored={
-              !!saved?.runId && run.runId === saved.runId && !run.active
-            }
-            onAction={(id, action) => {
-              const node = nodes.find((n) => n.id === id);
-              if (!node) return;
-              if (action === "edit") expandNode(id);
-              else if (action === "duplicate") {
-                if (!duplicate(id))
-                  return toast.error("This builder supports up to 40 nodes.");
-                clearInactiveRun();
-                requestAnimationFrame(fitCanvas);
-              } else if (action === "focus") {
-                select(id);
-                void flow.fitView({ nodes: [node], minZoom: 1, maxZoom: 1.22 });
-              } else {
-                select(id);
-                removeSelected();
-                clearInactiveRun();
+          <DebugContext.Provider
+            value={{
+              marks,
+              paused: canvasResult?.wait?.breakpoint
+                ? canvasResult.wait.nodeKey
+                : undefined,
+              toggle: (id) =>
+                mark((old) =>
+                  old.includes(id) ? old.filter((k) => k !== id) : [...old, id],
+                ),
+            }}
+          >
+            <Canvas
+              validation={validation}
+              states={states}
+              routes={edgeStatuses(edges, states, canvasResult)}
+              restored={
+                !!saved?.runId && run.runId === saved.runId && !run.active
               }
-            }}
-            executionLabel={
-              canvasResult
-                ? `${run.runId ? `Run ${run.runId.slice(0, 8)}` : "Preview"} · ${canvasResult.status}`
-                : undefined
-            }
-            nodes={nodes}
-            multiSelectionKeyCode={multiSelectionKeys}
-            selectionKeyCode="Shift"
-            edges={edges}
-            onNodesChange={(changes) => {
-              if (changes.getByType("remove").length) clearInactiveRun();
-              onNodesChange(changes, bypass ? 0 : flow.getZoom());
-            }}
-            onEdgesChange={(changes) => {
-              if (changes.getByType("remove").length) clearInactiveRun();
-              onEdgesChange(changes);
-            }}
-            onNodeContextMenu={(event, node) => {
-              if (!node.selected) select(node.id);
-              showMenu(event, { type: "nodes" });
-            }}
-            onSelectionContextMenu={(event) =>
-              showMenu(event, { type: "nodes" })
-            }
-            onPaneContextMenu={(event) => showMenu(event, { type: "canvas" })}
-            onEdgeContextMenu={(event, edge) =>
-              showMenu(event, { type: "edge", id: edge.id })
-            }
-            onInsert={(id, x, y) => setMenu({ type: "edge", id, x, y })}
-            zoomOnDoubleClick={false}
-            onNodeDoubleClick={(_, node) => expandNode(node.id)}
-            onNodeClick={(event, n) => {
-              if (event.metaKey || event.ctrlKey) return;
-              // A drawer on the first tap intercepts the second click.
-              if (compact) expandNode(n.id);
-              else choose(n.id);
-            }}
-            onPaneClick={() => select("")}
-            onEdgeClick={(event) => {
-              if (!event.metaKey && !event.ctrlKey) select("");
-            }}
-            onConnect={({ source, target, sourceHandle, targetHandle }) => {
-              if (
-                connect(
-                  source,
-                  target,
-                  sourceHandle ?? "out",
-                  targetHandle ?? "in",
+              onAction={(id, action) => {
+                const node = nodes.find((n) => n.id === id);
+                if (!node) return;
+                if (action === "edit") expandNode(id);
+                else if (action === "duplicate") {
+                  if (!duplicate(id))
+                    return toast.error("This builder supports up to 40 nodes.");
+                  clearInactiveRun();
+                  requestAnimationFrame(fitCanvas);
+                } else if (action === "focus") {
+                  select(id);
+                  void flow.fitView({
+                    nodes: [node],
+                    minZoom: 1,
+                    maxZoom: 1.22,
+                  });
+                } else {
+                  select(id);
+                  removeSelected();
+                  clearInactiveRun();
+                }
+              }}
+              executionLabel={
+                canvasResult
+                  ? `${run.runId ? `Run ${run.runId.slice(0, 8)}` : "Preview"} · ${canvasResult.status}`
+                  : undefined
+              }
+              nodes={nodes}
+              multiSelectionKeyCode={multiSelectionKeys}
+              selectionKeyCode="Shift"
+              edges={edges}
+              onNodesChange={(changes) => {
+                if (changes.getByType("remove").length) clearInactiveRun();
+                onNodesChange(changes, bypass ? 0 : flow.getZoom());
+              }}
+              onEdgesChange={(changes) => {
+                if (changes.getByType("remove").length) clearInactiveRun();
+                onEdgesChange(changes);
+              }}
+              onNodeContextMenu={(event, node) => {
+                if (!node.selected) select(node.id);
+                showMenu(event, { type: "nodes" });
+              }}
+              onSelectionContextMenu={(event) =>
+                showMenu(event, { type: "nodes" })
+              }
+              onPaneContextMenu={(event) => showMenu(event, { type: "canvas" })}
+              onEdgeContextMenu={(event, edge) =>
+                showMenu(event, { type: "edge", id: edge.id })
+              }
+              onInsert={(id, x, y) => setMenu({ type: "edge", id, x, y })}
+              zoomOnDoubleClick={false}
+              onNodeDoubleClick={(_, node) => expandNode(node.id)}
+              onNodeClick={(event, n) => {
+                if (event.metaKey || event.ctrlKey) return;
+                // A drawer on the first tap intercepts the second click.
+                if (compact) expandNode(n.id);
+                else choose(n.id);
+              }}
+              onPaneClick={() => select("")}
+              onEdgeClick={(event) => {
+                if (!event.metaKey && !event.ctrlKey) select("");
+              }}
+              onConnect={({ source, target, sourceHandle, targetHandle }) => {
+                if (
+                  connect(
+                    source,
+                    target,
+                    sourceHandle ?? "out",
+                    targetHandle ?? "in",
+                  )
                 )
-              )
-                clearInactiveRun();
-            }}
-          />
+                  clearInactiveRun();
+              }}
+            />
+          </DebugContext.Provider>
         </div>
       </ResizablePanel>
       <ResizableHandle withHandle aria-label="Resize execution results" />
@@ -787,9 +810,11 @@ function Editor({
         </Button>
         {debugging && canRun && (
           <Breakpoints
+            initial={marks}
             close={() => debug(false)}
             start={(ids) => {
               debug(false);
+              mark(ids);
               void perform("run", ids);
             }}
           />

@@ -65,6 +65,27 @@ test("playground saves drafts, freezes published graphs and tracks the dispatche
     expect(created.status).toBe(201);
     const { id, revision, versionId } = await created.json();
     const path = `workflows/${id}`;
+    const template = await (
+      await request(`${path}/templates`, "POST", {
+        name: "Starter",
+        category: "Sales",
+        revision,
+      })
+    ).json();
+    expect(await (await request("templates")).json()).toContainEqual({
+      name: "Starter",
+      id: template.id,
+      category: "Sales",
+      credentials: 0,
+      nodes: 2,
+    });
+    expect(
+      (await (await request(`templates/${template.id}`)).json()).draft.name,
+    ).toBe("Starter");
+    expect(
+      (await request(`templates/${template.id}/remove`, "POST")).status,
+    ).toBe(201);
+    expect((await request(`templates/${template.id}`)).status).toBe(404);
     expect(await request("workflows").then((r) => r.json())).toContainEqual({
       id,
       name: draft.name,
@@ -140,6 +161,7 @@ test("playground saves drafts, freezes published graphs and tracks the dispatche
     expect(next.versionNo).toBe(2);
     expect(next.published).toBe(false);
     expect(next.versionId).not.toBe(versionId);
+    expect(await (await request(`${path}/deliveries`)).json()).toEqual([]);
     const status = () => request(`runs/${runId}`).then((r) => r.json());
     expect((await status()).status).toBe("queued");
     await processRun(app.get(ExecutionEngineService), {
@@ -149,6 +171,20 @@ test("playground saves drafts, freezes published graphs and tracks the dispatche
     });
     const result = await status();
     expect(result.status).toBe("succeeded");
+    const period = new URLSearchParams({
+      from: new Date(Date.now() - 86400000).toISOString(),
+      until: new Date(Date.now() + 86400000).toISOString(),
+    });
+    const report = await (await request(`analytics?${period}`)).json();
+    expect(report.workflows).toContainEqual(
+      expect.objectContaining({ id, total: 1, failed: 0 }),
+    );
+    expect(report.nodes).toContainEqual(
+      expect.objectContaining({ kind: "manual", attempts: 1 }),
+    );
+    expect(
+      (await request("analytics?from=2020-01-01&until=2025-01-01")).status,
+    ).toBe(400);
     expect(result.attempts).toHaveLength(2);
     expect(result.output).toEqual({ end: { out: { a: 1 } } });
 

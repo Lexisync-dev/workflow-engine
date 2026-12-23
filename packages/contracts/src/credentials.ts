@@ -40,3 +40,10 @@ export interface CredentialList {
   enabled: boolean;
   credentials: CredentialMetadata[];
 }
+export interface CredentialUse {
+  credentialId: string;
+  workflowId: string;
+  name: string;
+  version: number;
+  published: boolean;
+}

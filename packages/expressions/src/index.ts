@@ -10,9 +10,9 @@ import {
 export {
   ExpressionError,
   editingReference,
+  functions,
   validateExpression,
 } from "./parser";
-
 export interface ExpressionContext {
   json: Json;
   execution: { id: string };
@@ -20,6 +20,30 @@ export interface ExpressionContext {
 }
 
 function resolve(
+  reference: Exclude<Segment, string>,
+  context: ExpressionContext,
+): Json {
+  const result = readReference(reference, context);
+  switch (reference.transform) {
+    case "length":
+      if (typeof result === "string") return Array.from(result).length;
+      if (Array.isArray(result)) return result.length;
+      throw new ExpressionError("length expects text or an array.");
+    case "upper":
+    case "lower":
+    case "trim":
+      if (typeof result !== "string")
+        throw new ExpressionError("This function expects text.");
+      return reference.transform === "upper"
+        ? result.toUpperCase()
+        : reference.transform === "lower"
+          ? result.toLowerCase()
+          : result.trim();
+    default:
+      return result;
+  }
+}
+function readReference(
   reference: Exclude<Segment, string>,
   context: ExpressionContext,
 ): Json {

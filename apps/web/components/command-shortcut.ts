@@ -1,4 +1,4 @@
-export function opensCommands(e: KeyboardEvent) {
+export function opensCommands(e: KeyboardEvent, key = "k") {
   return (
     !e.defaultPrevented &&
     !e.isComposing &&
@@ -6,6 +6,6 @@ export function opensCommands(e: KeyboardEvent) {
     !e.altKey &&
     !e.shiftKey &&
     !!(e.metaKey || e.ctrlKey) &&
-    e.key.toLowerCase() === "k"
+    e.key.toLowerCase() === key
   );
 }

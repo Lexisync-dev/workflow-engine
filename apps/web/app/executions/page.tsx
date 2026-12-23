@@ -14,6 +14,7 @@ import { useState } from "react";
 import { WorkspaceShell } from "../../components/WorkspaceShell";
 import { apiMessage, unwrap } from "../../lib/api/query";
 import { useApiQuery } from "../../lib/api/useApi";
+import { displayTime, usePreferences } from "../../lib/preferences";
 import { listWorkflows, workspaceRuns } from "../builder/actions";
 import { workflowKeys } from "../builder/query-keys";
 import { isActiveStatus } from "../builder/run-state";
@@ -30,7 +31,18 @@ export default function Executions() {
   const [status, setStatus] = useState<ExecutionFilters["status"]>();
   const [day, setDay] = useState("");
   const [live, setLive] = useState(true);
-  const filters = { workflowId, status, ...dateRange(day) };
+  const days = usePreferences((s) => s.days);
+  const [all, showAll] = useState(false);
+  const [now] = useState(Date.now);
+  const filters = {
+    workflowId,
+    status,
+    ...(day
+      ? dateRange(day)
+      : days && !all
+        ? { from: new Date(now - days * 86400000).toISOString() }
+        : {}),
+  };
   const feed = useInfiniteQuery({
     queryKey: ["workspace-runs", filters],
     initialPageParam: undefined as string | undefined,
@@ -44,7 +56,7 @@ export default function Executions() {
   const stats = statistics(rows);
   return (
     <WorkspaceShell page="Executions">
-      <header className="mb-6 flex items-center gap-3">
+      <header className="mb-6 flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-3xl font-medium tracking-tight">
           Executions
         </h1>
@@ -115,6 +127,7 @@ export default function Executions() {
           size="sm"
           onClick={() => {
             filter("");
+            showAll(true);
             setStatus(undefined);
             setDay("");
           }}
@@ -123,6 +136,7 @@ export default function Executions() {
         </Button>
       </div>
       <p className="my-4 text-sm text-muted-foreground">
+        {days > 0 && !day && !all && `Last ${days} days · `}
         {rows.length} runs shown · {stats.failed} failed
         {stats.average !== null &&
           ` · Average completed duration ${stats.average.toLocaleString()} ms`}
@@ -156,7 +170,7 @@ export default function Executions() {
       <ul className="divide-y">
         {rows.map((run) => (
           <li key={run.id} className="flex flex-wrap items-center gap-2">
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <ExecutionRow run={run} open={() => select(run)} />
             </div>
             <Button
@@ -192,8 +206,9 @@ export default function Executions() {
   );
 }
 function ExecutionRow({ run, open }: { run: WorkspaceRun; open: () => void }) {
+  const zone = usePreferences((s) => s.zone);
   return (
-    <div className="flex flex-wrap items-center gap-4 py-3 text-sm">
+    <div className="flex min-w-0 flex-wrap items-center gap-2 py-3 text-sm sm:gap-4">
       <Link
         className="min-w-36 flex-1 truncate font-medium hover:underline"
         href={`/builder?workflow=${run.workflowId}`}
@@ -207,7 +222,7 @@ function ExecutionRow({ run, open }: { run: WorkspaceRun; open: () => void }) {
         <StatusBadge status={run.status} />
       </span>
       <time className="w-44 text-muted-foreground" dateTime={run.queuedAt}>
-        {new Date(run.queuedAt).toLocaleString()}
+        {displayTime(run.queuedAt, zone)}
       </time>
       <span className="w-24 text-right tabular-nums">
         {run.finishedAt

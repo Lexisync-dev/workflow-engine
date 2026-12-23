@@ -13,12 +13,15 @@ import {
   Put,
   ServiceUnavailableException,
 } from "@nestjs/common";
+import type { CredentialUse } from "@workflow/contracts";
 import {
   CredentialConflict,
   CredentialVault,
   InvalidCredential,
   VaultDisabled,
 } from "@workflow/credentials";
+import { LOCAL_WORKSPACE_ID } from "@workflow/database";
+import { DataSource } from "typeorm";
 
 function handleError(error: unknown): never {
   if (error instanceof InvalidCredential)
@@ -35,7 +38,16 @@ function handleError(error: unknown): never {
 export class CredentialsController {
   constructor(
     @Inject(CredentialVault) private readonly vault: CredentialVault,
+    @Inject(DataSource) private readonly db: DataSource,
   ) {}
+  @Get("usage") @Header("Cache-Control", "no-store") usage(): Promise<
+    CredentialUse[]
+  > {
+    return this.db.query(
+      `SELECT DISTINCT c.id AS "credentialId",w.id AS "workflowId",w.name,v.version_no AS version,v.published FROM workflows w JOIN workflow_versions v ON v.workflow_id=w.id JOIN workflow_nodes n ON n.version_id=v.id JOIN credentials c ON c.workspace_id=w.workspace_id AND c.id::text=n.config->>'credentialId' WHERE w.workspace_id=$1 AND w.archived_at IS NULL AND w.is_playground AND n.kind IN ('httpRequest','webhook') ORDER BY w.name,version DESC`,
+      [LOCAL_WORKSPACE_ID],
+    );
+  }
   @Get()
   @Header("Cache-Control", "no-store")
   list() {

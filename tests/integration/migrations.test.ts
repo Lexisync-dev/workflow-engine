@@ -17,6 +17,8 @@ import {
   RunRetries1797480000000,
   RunTransitions1797456000000,
   Schedules1797530000000,
+  Step1797590000000,
+  Templates1797600000000,
   Webhooks1797520000000,
   WorkerLeases1797460000000,
   WorkflowEntity,
@@ -105,6 +107,14 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
     await breakpoints.up(runner);
     await breakpoints.down(runner);
     await breakpoints.up(runner);
+    const step = new Step1797590000000();
+    await step.up(runner);
+    await step.down(runner);
+    await step.up(runner);
+    const templates = new Templates1797600000000();
+    await templates.up(runner);
+    await templates.down(runner);
+    await templates.up(runner);
     const attempts = await runner.manager.find(NodeAttemptEntity, {
       relations: { run: { version: true }, node: true },
       order: { attempt: "ASC" },

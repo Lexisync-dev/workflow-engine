@@ -76,3 +76,5 @@ const price = evaluateExpression(source, {
 The grammar permits path reads only. It rejects function calls, operators, arbitrary globals, inherited properties, accessors and prototype-related keys. Limits are 4,096 source characters, 32 references, 32 path steps per reference and 65,536 characters of interpolated text. Set Field limits expression results to 12 nesting levels and 262,144 serialized characters for the outgoing object.
 
 Run `bun run --cwd packages/expressions test` to test the parser and evaluator.
+
+Expand editor opens CodeMirror. Use Ctrl+Space for field and function suggestions. Drag a recorded field or click to insert. The shared parser accepts one function around a single reference, for example `{{ upper($json.name) }}`. Use lower, upper or trim on strings and length on arrays or strings (Unicode code points). Arbitrary calls and nested functions are invalid. Deploy matching worker, API and web versions together.

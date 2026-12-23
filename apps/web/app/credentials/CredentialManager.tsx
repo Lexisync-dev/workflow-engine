@@ -14,9 +14,16 @@ import {
   NativeSelectOption,
 } from "@workflow/ui";
 import { KeyRound, Plus, RefreshCw } from "lucide-react";
+import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { useApiQuery } from "../../lib/api/useApi";
-import { listCredentials, revokeCredential, saveCredential } from "./actions";
+import {
+  credentialUsage,
+  listCredentials,
+  revokeCredential,
+  saveCredential,
+} from "./actions";
+import { ConnectionTest } from "./ConnectionTest";
 
 type Edit =
   { mode: "add" } | { mode: "replace" | "revoke"; row: CredentialMetadata };
@@ -35,6 +42,21 @@ export function CredentialManager() {
   const query = useApiQuery(["credentials"], listCredentials);
   const [edit, setEdit] = useState<Edit | null>(null);
   const [busy, setBusy] = useState(false);
+  const [search, filter] = useState("");
+  const [kind, setKind] = useState<CredentialMetadata["kind"]>("apiKey");
+  const usage = useApiQuery(["credential-usage"], credentialUsage, {
+    gcTime: 0,
+  });
+  const dependencies =
+    edit && edit.mode !== "add"
+      ? usage.data?.filter((u) => u.credentialId === edit.row.id)
+      : [];
+  const rows = query.data?.credentials.filter((r) =>
+    [r.name, r.id, kinds[r.kind], r.revokedAt ? "revoked" : "active"]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
+  );
   const [error, setError] = useState("");
   function close() {
     setEdit(null);
@@ -97,6 +119,19 @@ export function CredentialManager() {
           </Button>
         </div>
       </div>
+      <Input
+        className="mb-4 max-w-sm"
+        type="search"
+        aria-label="Search credentials"
+        placeholder="Name, type, status or ID"
+        value={search}
+        onChange={(e) => filter(e.target.value)}
+      />
+      {usage.error && (
+        <Button onClick={() => void usage.refetch()}>
+          Retry dependency lookup
+        </Button>
+      )}
       {query.isPending && <p role="status">Loading credentials…</p>}
       {query.error && <p role="alert">{query.error.message}</p>}
       {query.data && !query.data.enabled && (
@@ -107,13 +142,13 @@ export function CredentialManager() {
       )}
       {query.data && (
         <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
-          {!query.data.credentials.length && (
+          {!rows?.length && (
             <li className="flex flex-col items-center gap-3 py-14 text-sm text-muted-foreground">
               <KeyRound size={28} />
-              No credentials yet
+              {search ? "No matching credentials" : "No credentials yet"}
             </li>
           )}
-          {query.data.credentials.map((row) => (
+          {rows?.map((row) => (
             <li
               key={row.id}
               className="flex flex-wrap items-center gap-3 px-5 py-4"
@@ -131,13 +166,43 @@ export function CredentialManager() {
                 >
                   {row.id}
                 </code>
+                {Date.now() - Date.parse(row.updatedAt) > 90 * 86400000 &&
+                  !row.revokedAt && (
+                    <p className="text-sm">
+                      Review rotation · over 90 days old
+                    </p>
+                  )}
+                <details className="text-xs">
+                  <summary className="cursor-pointer">
+                    {usage.data
+                      ? usage.data.filter((u) => u.credentialId === row.id)
+                          .length
+                      : "…"}{" "}
+                    workflow versions
+                  </summary>
+                  {usage.data
+                    ?.filter((u) => u.credentialId === row.id)
+                    .map((u) => (
+                      <Link
+                        key={u.workflowId + u.version}
+                        href={`/versions?workflow=${u.workflowId}`}
+                        className="block py-1 underline"
+                      >
+                        {u.name} · v{u.version} ·{" "}
+                        {u.published ? "Published" : "Draft"}
+                      </Link>
+                    ))}
+                </details>
               </div>
               {row.revokedAt ? (
                 <span className="rounded-full bg-muted px-3 py-1 text-xs">
                   Revoked
                 </span>
               ) : (
-                <div className="flex gap-1">
+                <div className="flex flex-wrap gap-1">
+                  {row.kind !== "webhook" && query.data.enabled && (
+                    <ConnectionTest row={row} />
+                  )}
                   <Button
                     size="sm"
                     variant="outline"
@@ -193,7 +258,12 @@ export function CredentialManager() {
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="kind">Type</Label>
-                    <NativeSelect id="kind" name="kind">
+                    <NativeSelect
+                      id="kind"
+                      name="kind"
+                      value={kind}
+                      onChange={(e) => setKind(e.target.value as typeof kind)}
+                    >
                       {Object.entries(kinds).map(([value, label]) => (
                         <NativeSelectOption value={value} key={value}>
                           {label}
@@ -207,8 +277,15 @@ export function CredentialManager() {
                 <div className="grid gap-2">
                   <Label htmlFor="secret">Secret</Label>
                   <small className="text-muted-foreground">
-                    For webhooks, use a dedicated random secret of at least 32
-                    characters.
+                    {
+                      {
+                        webhook:
+                          "Use a dedicated random secret of at least 32 characters.",
+                        bearer: "Paste the token without its Bearer prefix.",
+                        apiKey:
+                          "Paste the key only. The approved endpoint sets its header.",
+                      }[edit.mode === "add" ? kind : edit.row.kind]
+                    }
                   </small>
                   <Input
                     type="password"
@@ -216,12 +293,26 @@ export function CredentialManager() {
                     id="secret"
                     autoComplete="new-password"
                     required
+                    minLength={
+                      (edit.mode === "add" ? kind : edit.row.kind) === "webhook"
+                        ? 32
+                        : 1
+                    }
                     maxLength={4096}
                     pattern="[!-~]+"
                     title="Use printable ASCII characters without spaces."
                   />
                 </div>
               )}
+              {edit.mode === "revoke" &&
+                (!dependencies || dependencies.length > 0) && (
+                  <label className="text-sm">
+                    <input type="checkbox" required />{" "}
+                    {dependencies
+                      ? `I understand that ${dependencies.length} workflow versions reference this credential.`
+                      : "Dependency lookup unavailable. I understand workflows may lose access."}
+                  </label>
+                )}
               {error && (
                 <p role="alert" className="text-sm text-destructive">
                   {error}

@@ -295,3 +295,6 @@
   justify-content: flex-end;
   margin-bottom: 0;
 }
+.runs [data-index] .row {
+  width: 100%;
+}

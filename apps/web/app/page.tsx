@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { WorkspaceShell } from "../components/WorkspaceShell";
 import { apiMessage } from "../lib/api/query";
 import { useApiQuery } from "../lib/api/useApi";
+import { Activation } from "./Activation";
 import { listWorkflows } from "./builder/actions";
 import { Glyph } from "./builder/NodeGlyph";
 import { workflowKeys } from "./builder/query-keys";
@@ -230,6 +231,7 @@ export default function Home() {
                   Versions
                 </Link>
               </Button>
+              <Activation entry={entry} />
               <Organize entry={entry} />
               <WorkflowActions entry={entry} />
             </li>

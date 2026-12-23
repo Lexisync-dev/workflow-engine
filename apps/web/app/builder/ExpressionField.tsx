@@ -10,7 +10,15 @@ import {
   Textarea,
 } from "@workflow/ui";
 import { Braces, ChevronDown, ListTree } from "lucide-react";
-import { useContext, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useContext,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { ExpressionPreview } from "./ExpressionPreview";
 import {
@@ -27,6 +35,7 @@ import type { Draft } from "./graph";
 import { MappingTarget } from "./MappingTarget";
 import { useBuilderStore } from "./useBuilderStore";
 
+const Studio = lazy(() => import("./ExpressionStudio"));
 export function ExpressionField({
   nodeId,
   graph,
@@ -38,6 +47,7 @@ export function ExpressionField({
   value: string;
   change: (value: string) => void;
 }) {
+  const [studio, expand] = useState(false);
   const destination = useContext(MappingTarget);
   const input = useRef<HTMLTextAreaElement>(null);
   const caret = useRef<number | null>(null);
@@ -285,6 +295,32 @@ export function ExpressionField({
             {options.slice(2).map((option) => entry(option))}
           </DropdownMenuContent>
         </DropdownMenu>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => expand(true)}
+        >
+          Expand editor
+        </Button>
+        {studio && (
+          <Suspense fallback={<span>Opening editor…</span>}>
+            <Studio
+              initial={value}
+              nodeId={nodeId}
+              options={options}
+              ancestors={ancestors}
+              upstream={upstream}
+              data={data}
+              apply={(text) => {
+                finishEdit();
+                change(text);
+                finishEdit();
+              }}
+              close={() => expand(false)}
+            />
+          </Suspense>
+        )}
         {!destination && (
           <Button
             type="button"

@@ -70,3 +70,10 @@ export class OrganizationDto {
   @MaxLength(60, { each: true })
   tags!: string[];
 }
+export class TemplateDto extends RenameDto {
+  @ApiProperty({ type: String })
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(60)
+  category!: string;
+}
