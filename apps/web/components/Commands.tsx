@@ -27,6 +27,8 @@ const destinations = [
   ["Executions", "/executions"],
   ["Analytics", "/analytics"],
   ["Credentials", "/credentials"],
+  ["Dependencies", "/dependencies"],
+  ["Notifications", "/notifications"],
   ["Settings", "/settings"],
   ["Templates", "/templates"],
   ["Design system", "/design-system"],

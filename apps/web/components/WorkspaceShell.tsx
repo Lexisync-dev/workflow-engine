@@ -9,6 +9,7 @@ import {
 } from "@workflow/ui";
 import {
   Activity,
+  Bell,
   BookOpen,
   ChartColumn,
   ChevronRight,
@@ -33,6 +34,7 @@ const navigation = [
   { href: "/analytics", label: "Analytics", icon: ChartColumn },
   { href: "/dependencies", label: "Dependencies", icon: Network },
   { href: "/credentials", label: "Credentials", icon: KeyRound },
+  { href: "/notifications", label: "Notifications", icon: Bell },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 function Navigation({
