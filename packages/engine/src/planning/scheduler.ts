@@ -65,6 +65,7 @@ export function createSchedule(
       return {
         nodeKey,
         node: step.node,
+        debugInputs: values.length ? values.map((v) => v.value) : [input],
         invoke: (attempt: number) =>
           invokeNode(
             step.execute,

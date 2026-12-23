@@ -45,6 +45,7 @@ import {
   useEffect,
   useEffectEvent,
   useRef,
+  useState,
 } from "react";
 import { AlignmentGuides } from "./AlignmentControls";
 import { AnnotationsLayer, useFitCanvas } from "./AnnotationsLayer";
@@ -348,6 +349,19 @@ export function Canvas({
   );
   const selectedCount = nodes.filter((n) => n.selected).length;
   const clickProblem = useRef<string | undefined>(undefined);
+  const [follow, setFollow] = useState(false);
+  const active = [...states].find(
+    ([, state]) => state === "running" || state === "waiting",
+  )?.[0];
+  const camera = useReactFlow();
+  useEffect(() => {
+    if (follow && active)
+      void camera.fitView({
+        nodes: [{ id: active }],
+        maxZoom: 1,
+        duration: 180,
+      });
+  }, [active, follow, camera]);
   const fitOnResize = useEffectEvent(fitCanvas);
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -463,6 +477,16 @@ export function Canvas({
       </ActionContext.Provider>
       <AlignmentGuides />
       <div className={s.count} role="status">
+        {states.size > 0 && (
+          <button
+            type="button"
+            className="mr-2 border-r pr-2"
+            aria-pressed={follow}
+            onClick={() => setFollow(!follow)}
+          >
+            {follow ? "Following" : "Follow run"}
+          </button>
+        )}
         {selectedCount > 1
           ? `${selectedCount} selected`
           : (executionLabel ?? (

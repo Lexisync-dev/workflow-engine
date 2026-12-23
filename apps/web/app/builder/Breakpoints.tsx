@@ -21,9 +21,15 @@ export function Breakpoints({
   initial = [],
 }: {
   close: () => void;
-  start: (ids: string[]) => void;
+  start: (
+    ids: string[],
+    policy: { field?: string; equals?: string; onFailure?: boolean },
+  ) => void;
   initial?: string[];
 }) {
+  const [field, setField] = useState("");
+  const [equals, setEquals] = useState("");
+  const [onFailure, setFailure] = useState(false);
   const nodes = useBuilderStore((s) => s.nodes);
   const [ids, set] = useState(() =>
     initial.filter((id) =>
@@ -70,14 +76,66 @@ export function Breakpoints({
               </label>
             ))}
         </div>
-        <Button disabled={!ids.length} onClick={() => start(ids)}>
-          Run with {ids.length} selected
+        {ids.length > 0 && (
+          <fieldset className="space-y-2 text-sm">
+            <legend>Pause only when an incoming field matches</legend>
+            <div className="flex gap-2">
+              <input
+                aria-label="Input field"
+                className="min-w-0 flex-1 rounded border p-2"
+                maxLength={120}
+                value={field}
+                placeholder="Field (optional)"
+                onChange={(e) => setField(e.target.value)}
+              />
+              <input
+                className="min-w-0 flex-1 rounded border p-2"
+                maxLength={256}
+                aria-label="Equals"
+                disabled={!field}
+                value={equals}
+                placeholder="Equals"
+                onChange={(e) => setEquals(e.target.value)}
+              />
+            </div>
+            <small>
+              Exact text of a top-level scalar on any incoming edge. Triggers
+              have no incoming edges.
+            </small>
+          </fieldset>
+        )}
+        <label className="flex gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={onFailure}
+            onChange={(e) => setFailure(e.target.checked)}
+          />
+          Break on terminal failure before notifying error handlers
+        </label>
+        <Button
+          disabled={(!ids.length && !onFailure) || ids.length > 40}
+          onClick={() =>
+            start(ids, {
+              onFailure,
+              ...(ids.length && field ? { field, equals } : {}),
+            })
+          }
+        >
+          {ids.length ? `Run with ${ids.length} selected` : "Run until failure"}
         </Button>
       </DialogContent>
     </Dialog>
   );
 }
-export function ContinueRun({ id, nodeKey }: { id: string; nodeKey: string }) {
+export function ContinueRun({
+  id,
+  nodeKey,
+  failure,
+}: {
+  failure?: boolean;
+  id: string;
+  nodeKey: string;
+}) {
   const release = useApiMutation(releaseBreakpoint, [
     workflowKeys.result(id),
     ["run"],
@@ -120,12 +178,14 @@ export function ContinueRun({ id, nodeKey }: { id: string; nodeKey: string }) {
       ref={bar}
       className="flex flex-wrap items-center gap-2 border-b py-2 text-sm"
     >
-      <strong className="mr-auto">Paused before {nodeKey}</strong>
+      <strong className="mr-auto">
+        {failure ? "Failed at" : "Paused before"} {nodeKey}
+      </strong>
       <Button
         size="sm"
         variant="outline"
         data-step
-        disabled={disabled}
+        disabled={disabled || failure}
         title="Step to next operation · Alt+F10"
         onClick={() => release.mutate([id, nodeKey, true])}
       >
@@ -136,9 +196,13 @@ export function ContinueRun({ id, nodeKey }: { id: string; nodeKey: string }) {
         data-resume
         disabled={disabled}
         title="Continue · Alt+F5"
-        onClick={() => release.mutate([id, nodeKey])}
+        onClick={() => release.mutate([id, nodeKey, false, failure])}
       >
-        {release.isSuccess ? "Resuming…" : "Continue"}
+        {release.isSuccess
+          ? "Resuming…"
+          : failure
+            ? "Finish failed run"
+            : "Continue"}
       </Button>
       {release.error && (
         <span role="alert">Could not resume. Refresh run status.</span>

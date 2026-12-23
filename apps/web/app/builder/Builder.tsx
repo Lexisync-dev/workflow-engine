@@ -446,6 +446,7 @@ function Editor({
     action: NonNullable<typeof pending>,
     breakpoints?: string[],
     copy = false,
+    policy?: { field?: string; equals?: string; onFailure?: boolean },
   ) {
     if (busy || writingRef.current || (action === "test" && requiresRun))
       return;
@@ -519,7 +520,11 @@ function Editor({
       } else {
         if (!canRun) return;
         response = breakpoints
-          ? await pausedRun.mutateAsync([version.versionId, breakpoints])
+          ? await pausedRun.mutateAsync([
+              version.versionId,
+              breakpoints,
+              policy,
+            ])
           : await execute.mutateAsync([version.versionId]);
       }
       if (action === "run") showExecution();
@@ -812,10 +817,10 @@ function Editor({
           <Breakpoints
             initial={marks}
             close={() => debug(false)}
-            start={(ids) => {
+            start={(ids, policy) => {
               debug(false);
               mark(ids);
-              void perform("run", ids);
+              void perform("run", ids, false, policy);
             }}
           />
         )}

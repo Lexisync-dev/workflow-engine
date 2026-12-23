@@ -73,6 +73,45 @@ test("Wait suspends and restores one run across deliveries, lease loss and cance
     const debug = `versions/${versionId}/debug`;
     await api(debug, { breakpoints: ["one"] }, 409);
     await api(debug, { breakpoints: [] }, 400);
+    const failure = await api(debug, { breakpoints: [], onFailure: true });
+    let calls = 0;
+    const broken = {
+      ...executors,
+      manual: () => {
+        calls++;
+        throw new Error("fixture");
+      },
+    };
+    const stopped = await executeLeased(runs, failure.runId, broken);
+    expect(stopped.status).toBe("waiting");
+    expect((await api(`runs/${failure.runId}`)).wait.failure).toBe(true);
+    await api(`runs/${failure.runId}/continue`, { nodeKey: "start" }, 409);
+    await api(
+      `runs/${failure.runId}/continue`,
+      { nodeKey: "start", failure: true },
+      200,
+    );
+    expect((await executeLeased(runs, failure.runId, broken)).status).toBe(
+      "failed",
+    );
+    expect(calls).toBe(1);
+    for (const equals of ["25", "24"]) {
+      const conditional = await api(debug, {
+        breakpoints: ["end"],
+        field: "total",
+        equals,
+      });
+      for (const key of ["one", "two"]) {
+        expect(
+          (await executeLeased(runs, conditional.runId, executors)).waitNode,
+        ).toBe(key);
+        await runs.update(conditional.runId, { resumeAt: new Date(0) });
+      }
+      const result = await executeLeased(runs, conditional.runId, executors);
+      expect(result.status).toBe(equals === "25" ? "waiting" : "succeeded");
+      if (equals === "25")
+        await api(`${path}/runs/${conditional.runId}/cancel`, {}, 200);
+    }
     const hold = await api(debug, { breakpoints: ["start"] });
     const paused = await executeLeased(runs, hold.runId, executors);
     expect(paused.status).toBe("waiting");

@@ -14,6 +14,12 @@ export interface RunRecord extends RunState {
   waitNode?: string | null;
   breakpoints?: string[];
   stepPending?: boolean;
+  debugPolicy?: {
+    field?: string;
+    equals?: string;
+    onFailure?: boolean;
+    failed?: { nodeKey: string; message: string; code?: string };
+  } | null;
   output: Record<string, Outputs> | null;
   errorMessage: string | null;
 }

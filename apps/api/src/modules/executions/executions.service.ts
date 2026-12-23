@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
@@ -48,7 +49,11 @@ export class ExecutionsService {
     @Inject(WorkflowRerunService) private readonly reruns: WorkflowRerunService,
   ) {}
 
-  async enqueue(versionId: string, breakpoints?: string[]) {
+  async enqueue(
+    versionId: string,
+    breakpoints?: string[],
+    debugPolicy?: { field?: string; equals?: string; onFailure?: boolean },
+  ) {
     const version = await this.dataSource.manager.findOneBy(
       WorkflowVersionEntity,
       {
@@ -78,6 +83,13 @@ export class ExecutionsService {
         "Activate the error trigger and run its source workflow.",
       );
     if (breakpoints) {
+      if (
+        (!breakpoints.length && !debugPolicy?.onFailure) ||
+        Boolean(debugPolicy?.field) !== (debugPolicy?.equals !== undefined)
+      )
+        throw new BadRequestException(
+          "Select a breakpoint or break on failure and provide both condition fields.",
+        );
       const nodes = await this.dataSource.manager.findBy(WorkflowNodeEntity, {
         versionId,
       });
@@ -97,6 +109,7 @@ export class ExecutionsService {
         version.id,
         timer ? scheduleInput(timer.config, new Date(), "manual") : null,
         breakpoints,
+        debugPolicy,
       );
       return { runId: run.id, dispatched: true };
     } catch (error) {
@@ -106,19 +119,19 @@ export class ExecutionsService {
     }
   }
 
-  async release(id: string, nodeKey: string, step = false) {
+  async release(id: string, nodeKey: string, step = false, failure = false) {
     const run = await getPlaygroundRun(this.dataSource.manager, id);
     const changed = await this.dataSource.manager
       .createQueryBuilder()
       .update(WorkflowRunEntity)
       .set({
-        stepPending: step,
+        stepPending: step && !failure,
         breakpoints: () => "array_remove(breakpoints,:key)",
         resumeAt: () => "clock_timestamp()",
       })
       .where(
-        "id=:id AND status='waiting' AND wait_node=:key AND :key=ANY(breakpoints)",
-        { id: run.id, key: nodeKey },
+        "id=:id AND status='waiting' AND wait_node=:key AND :key=ANY(breakpoints) AND ((debug_policy->'failed') IS NOT NULL)=:failure",
+        { id: run.id, key: nodeKey, failure },
       )
       .execute();
     if (changed.affected !== 1)

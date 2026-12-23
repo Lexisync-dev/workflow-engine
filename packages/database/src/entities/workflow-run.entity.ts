@@ -40,6 +40,12 @@ import { WorkflowVersionEntity } from "./workflow-version.entity";
 export class WorkflowRunEntity {
   @Column("boolean", { name: "step_pending", default: false })
   stepPending!: boolean;
+  @Column("jsonb", { name: "debug_policy", nullable: true }) debugPolicy?: {
+    field?: string;
+    equals?: string;
+    onFailure?: boolean;
+    failed?: { nodeKey: string; message: string; code?: string };
+  } | null;
   @Column("text", { array: true, default: "{}" }) breakpoints!: string[];
   @PrimaryGeneratedColumn("uuid") id!: string;
   @Column("uuid", { name: "error_of", unique: true, nullable: true }) errorOf!:

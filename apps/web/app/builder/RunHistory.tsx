@@ -505,7 +505,8 @@ export function RunInspector({
       </p>
       {run.wait?.breakpoint && (
         <ContinueRun
-          key={run.id + run.wait.nodeKey}
+          failure={run.wait.failure}
+          key={run.id + run.wait.nodeKey + String(run.wait.failure)}
           id={run.id}
           nodeKey={run.wait.nodeKey}
         />

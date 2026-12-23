@@ -36,6 +36,7 @@ import { WorkflowOrganization1797570000000 } from "./migrations/1797570000000-wo
 import { RunBreakpoints1797580000000 } from "./migrations/1797580000000-run-breakpoints";
 import { Step1797590000000 } from "./migrations/1797590000000-step";
 import { Templates1797600000000 } from "./migrations/1797600000000-templates";
+import { Debug1797610000000 } from "./migrations/1797610000000-debug";
 export function databaseOptions() {
   return {
     ...postgresConfig(),
@@ -82,6 +83,7 @@ export function databaseOptions() {
       RunBreakpoints1797580000000,
       Step1797590000000,
       Templates1797600000000,
+      Debug1797610000000,
     ],
     migrationsRun: true,
   };

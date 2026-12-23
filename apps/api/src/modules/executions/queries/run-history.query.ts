@@ -41,7 +41,10 @@ function mapRunSummary(run: WorkflowRunEntity): RunSummary {
       ? {
           wait: {
             ...(run.breakpoints?.includes(run.waitNode)
-              ? { breakpoint: true }
+              ? {
+                  breakpoint: true,
+                  ...(run.debugPolicy?.failed ? { failure: true } : {}),
+                }
               : {}),
             nodeKey: run.waitNode,
             resumeAt: run.resumeAt.toISOString(),
@@ -68,6 +71,7 @@ function runRows(manager: EntityManager) {
       "r.resumeAt",
       "r.waitNode",
       "r.breakpoints",
+      "r.debugPolicy",
       "r.queuedAt",
       "r.startedAt",
       "r.finishedAt",

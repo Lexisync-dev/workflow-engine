@@ -34,6 +34,7 @@ export * from "./migrations/1797570000000-workflow-organization";
 export * from "./migrations/1797580000000-run-breakpoints";
 export * from "./migrations/1797590000000-step";
 export * from "./migrations/1797600000000-templates";
+export * from "./migrations/1797610000000-debug";
 export * from "./options";
 export * from "./repositories/execution.repository";
 export * from "./repositories/version.repository";

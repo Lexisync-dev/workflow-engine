@@ -88,9 +88,15 @@ async function change<R extends RunRecord>(
 export class WorkflowRuntime<R extends RunRecord = RunRecord> {
   constructor(private readonly store: ExecutionStore<R>) {}
 
-  enqueue(versionId: string, input: Json = null, breakpoints?: string[]) {
+  enqueue(
+    versionId: string,
+    input: Json = null,
+    breakpoints?: string[],
+    debugPolicy?: { field?: string; equals?: string; onFailure?: boolean },
+  ) {
     return this.store.create({
       ...queuedRun(versionId, input),
+      ...(debugPolicy ? { debugPolicy } : {}),
       ...(breakpoints?.length ? { breakpoints } : {}),
     });
   }
@@ -161,6 +167,14 @@ export async function* runSteps<R extends RunRecord>(
           "start",
           tx.retry ? { retryNode: tx.retry.nodeKey } : {},
         );
+      if (run.debugPolicy?.failed) {
+        const { nodeKey, message, code } = run.debugPolicy.failed;
+        run.errorMessage = message;
+        return {
+          schedule: null,
+          run: await change(tx, "fail", code ? { nodeKey, code } : { nodeKey }),
+        };
+      }
       try {
         const nodes =
           executors instanceof ExecutionPlan ? [] : await tx.nodes();
@@ -225,6 +239,26 @@ export async function* runSteps<R extends RunRecord>(
           const now = tx.lockedAt ?? new Date();
           // A manual hold uses a non-due deadline until the operator releases this key.
           // Stop on the next scheduled operation, respecting Wait timers and retries.
+          const policy = run.debugPolicy;
+          if (policy?.field && run.breakpoints?.includes(nodeKey)) {
+            const field = policy.field;
+            const match = step.debugInputs.some((data) => {
+              if (
+                !data ||
+                typeof data !== "object" ||
+                Array.isArray(data) ||
+                !Object.hasOwn(data, field)
+              )
+                return false;
+              const v = data[field];
+              return (
+                (v === null || typeof v !== "object") &&
+                String(v) === policy.equals
+              );
+            });
+            if (!match)
+              run.breakpoints = run.breakpoints.filter((k) => k !== nodeKey);
+          }
           if (run.stepPending && step.node.kind !== "wait" && attemptNo === 1) {
             run.stepPending = false;
             run.breakpoints = Array.from(
@@ -330,6 +364,30 @@ export async function* runSteps<R extends RunRecord>(
         message ?? (output ? null : "Node execution failed.");
       await tx.saveAttempt(attempt);
       if (!output && retryMs === undefined) {
+        if (suspendUntil && run.debugPolicy?.onFailure) {
+          run.debugPolicy = {
+            ...run.debugPolicy,
+            failed: {
+              nodeKey,
+              message: message ?? `Node execution failed at ${nodeKey}.`,
+              code,
+            },
+          };
+          run.breakpoints = [nodeKey];
+          run.waitNode = nodeKey;
+          run.resumeAt = new Date("9999-12-31T00:00:00Z");
+          return change(
+            tx,
+            "suspend",
+            {
+              nodeKey,
+              resumeAt: run.resumeAt.toISOString(),
+              breakpoint: true,
+              failure: true,
+            },
+            at,
+          );
+        }
         run.errorMessage = message ?? `Node execution failed at ${nodeKey}.`;
         return change(tx, "fail", code ? { nodeKey, code } : { nodeKey }, at);
       }

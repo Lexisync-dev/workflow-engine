@@ -8,7 +8,7 @@ import {
   ReactFlowProvider,
   useReactFlow,
 } from "@xyflow/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useApiQuery } from "../../lib/api/useApi";
 import { versionSnapshot } from "../builder/actions";
 import { JsonBlock } from "../builder/JsonBlock";
@@ -30,6 +30,17 @@ export function Playback({
   );
   const [cursor, move] = useState(() => timeline(detail).length - 1);
   const { steps, current, states, traversed } = frame(detail, cursor);
+  const [playing, play] = useState(false);
+  const [delay, speed] = useState(1000);
+  useEffect(() => {
+    if (!playing || !open) return;
+    if (cursor >= steps.length - 1) {
+      play(false);
+      return;
+    }
+    const timer = setTimeout(() => move((i) => i + 1), delay);
+    return () => clearTimeout(timer);
+  }, [playing, cursor, delay, open, steps.length]);
   if (!steps.length) return null;
   const failure = steps.findLastIndex(
     (step) => step.node.id === detail.failedNode,
@@ -133,7 +144,28 @@ export function Playback({
                 >
                   Next
                 </Button>
-                <Focus id={current.node.id} />
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    if (!playing && cursor >= steps.length - 1) move(0);
+                    play(!playing);
+                  }}
+                >
+                  {playing ? "Pause" : "Play"}
+                </Button>
+                <select
+                  aria-label="Playback speed"
+                  className="bg-background text-xs"
+                  value={delay}
+                  onChange={(e) => speed(Number(e.target.value))}
+                >
+                  {[0.5, 1, 2, 4].map((v) => (
+                    <option key={v} value={1000 / v}>
+                      {v}×
+                    </option>
+                  ))}
+                </select>
+                <Focus id={current.node.id} playing={playing} />
                 {failure >= 0 && (
                   <Button
                     size="sm"
@@ -167,8 +199,12 @@ export function Playback({
     </section>
   );
 }
-function Focus({ id }: { id: string }) {
+function Focus({ id, playing }: { id: string; playing: boolean }) {
   const flow = useReactFlow();
+  useEffect(() => {
+    if (playing)
+      void flow.fitView({ nodes: [{ id }], maxZoom: 1, duration: 150 });
+  }, [id, flow, playing]);
   return (
     <Button
       size="sm"

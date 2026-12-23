@@ -235,19 +235,26 @@ export async function organizeWorkflow(
   );
 }
 
-export async function debugWorkflow(versionId: string, breakpoints: string[]) {
+export async function debugWorkflow(
+  versionId: string,
+  breakpoints: string[],
+  policy?: { field?: string; equals?: string; onFailure?: boolean },
+) {
   return request<DispatchResponse>(`versions/${id(versionId)}/debug`, "POST", {
     breakpoints,
+    ...policy,
   });
 }
 export async function releaseBreakpoint(
   runId: string,
   nodeKey: string,
   step = false,
+  failure = false,
 ) {
   return request<{ runId: string }>(`runs/${id(runId)}/continue`, "POST", {
     nodeKey,
     step,
+    failure,
   });
 }
 export async function deliveries(workflow: string) {

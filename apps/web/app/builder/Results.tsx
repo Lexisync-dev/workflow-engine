@@ -178,7 +178,10 @@ export function Results({
               {result.wait?.breakpoint && runId ? (
                 <>
                   <ContinueRun
-                    key={runId + result.wait.nodeKey}
+                    failure={result.wait.failure}
+                    key={
+                      runId + result.wait.nodeKey + String(result.wait.failure)
+                    }
                     id={runId}
                     nodeKey={result.wait.nodeKey}
                   />

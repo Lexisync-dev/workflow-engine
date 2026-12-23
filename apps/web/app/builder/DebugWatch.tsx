@@ -1,4 +1,5 @@
 import { Button, Input } from "@workflow/ui";
+import { useReactFlow } from "@xyflow/react";
 import { useState } from "react";
 import { useApiQuery } from "../../lib/api/useApi";
 import { timeline } from "../executions/run-timeline";
@@ -16,7 +17,8 @@ export function DebugWatch({
   id: string;
   nodeKey: string;
 }) {
-  const [expr, edit] = useState("{{ $json }}");
+  const flow = useReactFlow();
+  const [watches, edit] = useState([{ id: 0, expr: "{{ $json }}" }]);
   const [index, select] = useState(-1);
   const query = useApiQuery(
     workflowKeys.detail(workflow, id),
@@ -34,12 +36,8 @@ export function DebugWatch({
     snapshot = historySnapshot(run);
   const node = run.nodes.find((n) => n.id === nodeKey);
   if (node?.kind === "manual") snapshot.inputs.set(nodeKey, run.input);
-  const watch = previewExpression(
-    expr,
-    nodeKey,
-    [...snapshot.outputs.keys()],
-    snapshot,
-  );
+  const resolve = (expr: string) =>
+    previewExpression(expr, nodeKey, [...snapshot.outputs.keys()], snapshot);
   const current = steps[index];
   return (
     <div className="grid gap-3 py-3 text-xs sm:grid-cols-[minmax(8rem,1fr)_3fr]">
@@ -50,7 +48,15 @@ export function DebugWatch({
             key={`${node.id}:${attempt.attempt}`}
             aria-pressed={index === i}
             className="block w-full truncate rounded px-2 py-1 text-left hover:bg-muted aria-pressed:bg-secondary"
-            onClick={() => select(i)}
+            onClick={() => {
+              select(i);
+              if (flow.getNode(node.id))
+                void flow.fitView({
+                  nodes: [{ id: node.id }],
+                  maxZoom: 1,
+                  duration: 200,
+                });
+            }}
           >
             {i + 1} · {node.label || node.id} · {attempt.status}
           </button>
@@ -60,16 +66,53 @@ export function DebugWatch({
         </Button>
       </nav>
       <section className="min-w-0 space-y-2">
-        <label htmlFor="watch">Watch at {node?.label || nodeKey}</label>
-        <Input
-          id="watch"
-          value={expr}
-          onChange={(e) => edit(e.target.value)}
-          className="font-mono"
-        />
-        <pre className="max-h-32 overflow-auto bg-muted p-2">
-          {watch.error ?? watch.text}
-        </pre>
+        {watches.map(({ id, expr }) => {
+          const watch = resolve(expr);
+          return (
+            <div key={id}>
+              <label htmlFor={`watch-${id}`}>
+                Watch at {node?.label || nodeKey}
+              </label>
+              <Input
+                id={`watch-${id}`}
+                value={expr}
+                onChange={(e) =>
+                  edit(
+                    watches.map((w) =>
+                      w.id === id ? { id, expr: e.target.value } : w,
+                    ),
+                  )
+                }
+                className="font-mono"
+              />
+              <pre className="max-h-32 overflow-auto bg-muted p-2">
+                {watch.error ?? watch.text}
+              </pre>
+              {id !== 0 && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => edit(watches.filter((w) => w.id !== id))}
+                >
+                  Remove watch
+                </Button>
+              )}
+            </div>
+          );
+        })}
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={watches.length >= 8}
+          onClick={() =>
+            edit([
+              ...watches,
+              { id: watches[watches.length - 1].id + 1, expr: "" },
+            ])
+          }
+        >
+          Add watch
+        </Button>
         <DataViewer
           initial="JSON"
           label="Recorded data"
