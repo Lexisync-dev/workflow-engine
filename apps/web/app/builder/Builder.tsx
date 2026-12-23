@@ -43,13 +43,15 @@ import {
 import { Commands } from "../../components/Commands";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import { apiMessage } from "../../lib/api/query";
-import { useApiMutation } from "../../lib/api/useApi";
+import { useApiMutation, useApiQuery } from "../../lib/api/useApi";
 import { usePreferences } from "../../lib/preferences";
+import { listCredentials } from "../credentials/actions";
 import { useFitCanvas } from "./AnnotationsLayer";
 import {
   cancelRun,
   debugWorkflow,
   executeWorkflow,
+  listHttpTargets,
   publishWorkflow,
   retryDelivery,
   saveWorkflow,
@@ -60,6 +62,7 @@ import s from "./builder.module.css";
 import { createBuilderStore } from "./builder-store";
 import { Canvas } from "./Canvas";
 import type { MenuSubject, MenuTarget } from "./CanvasMenu";
+import { diagnostics } from "./diagnostics";
 import { EditorControls } from "./EditorControls";
 import { testSnapshot } from "./expression-preview";
 import { GraphValidation } from "./GraphValidation";
@@ -322,6 +325,18 @@ function Editor({
     () => validateCanvas(nodes, edges),
     [nodes, edges],
   );
+  const http = nodes.some((n) => n.data.kind === "httpRequest");
+  const vault = useApiQuery(["credentials"], listCredentials, {
+    enabled: http || nodes.some((n) => n.data.kind === "webhook"),
+  });
+  const targets = useApiQuery(["http-targets"], listHttpTargets, {
+    enabled: http,
+  });
+  const warnings = useMemo(
+    () => diagnostics(validation.graph, vault.data, targets.data?.targets),
+    [validation, vault.data, targets.data],
+  );
+
   const delay = usePreferences((s) => s.delay);
   const [automatic, enableAutomatic] = useState(
     () => !!saved && usePreferences.getState().automatic,
@@ -663,6 +678,7 @@ function Editor({
             }}
           />
           <GraphValidation
+            warnings={warnings}
             validation={validation}
             nodes={nodes}
             focus={(node) => {
@@ -1188,6 +1204,7 @@ function Editor({
       </div>
       {review && version && (
         <PublishReview
+          warnings={warnings}
           version={version}
           draft={toDraft({ name, nodes, edges, annotations })}
           close={() => setReview(false)}

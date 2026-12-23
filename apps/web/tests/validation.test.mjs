@@ -135,3 +135,20 @@ test("connection preview marks pending, allowed and blocked drops without interc
     expect(html).not.toContain("NaN");
   }
 });
+
+import { diagnostics } from "../app/builder/diagnostics";
+
+test("diagnostics distinguish disconnected branches, revoked credentials and HTTP policy", () => {
+  const graph = {
+    nodes: [
+      { id: "a", kind: "manual", config: {} },
+      { id: "b", kind: "httpRequest", config: { credentialId: "old" } },
+    ],
+    edges: [],
+  };
+  expect(
+    diagnostics(graph, { enabled: true, credentials: [] }, []),
+  ).toHaveLength(3);
+  graph.edges.push({ source: "a", target: "b" });
+  expect(diagnostics(graph)).toEqual([]);
+});

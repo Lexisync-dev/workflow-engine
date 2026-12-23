@@ -9,10 +9,12 @@ import s from "./validation.module.css";
 
 export function GraphValidation({
   validation,
+  warnings = [],
   nodes,
   focus,
 }: {
   validation: CanvasValidation;
+  warnings?: import("./diagnostics").Warning[];
   nodes: Tile[];
   focus: (node: Tile) => void;
 }) {
@@ -29,7 +31,30 @@ export function GraphValidation({
   const verdict = useConnection((c) =>
     !c.inProgress || !c.toHandle ? "pending" : c.isValid ? "valid" : "invalid",
   );
-  const count = issues.length;
+  const count = issues.length + warnings.length;
+  const groups = new Map<string, { message: string; warning: boolean }[]>();
+  for (const item of [
+    ...issues.map((i) => ({
+      ...i,
+      warning: false,
+      nodeId:
+        i.nodeId ??
+        (i.edgeIndex === undefined
+          ? undefined
+          : graph.edges[i.edgeIndex]?.target),
+    })),
+    ...warnings.map((w) => ({ ...w, warning: true })),
+  ]) {
+    const id = item.nodeId ?? "";
+    const list = groups.get(id) ?? [];
+    if (
+      !list.some(
+        (i) => i.message === item.message && i.warning === item.warning,
+      )
+    )
+      list.push(item);
+    groups.set(id, list);
+  }
   if (feedback)
     return (
       <div className={s.feedback} role="status" data-validity={verdict}>
@@ -71,19 +96,23 @@ export function GraphValidation({
             className={s.panel}
             aria-label="Workflow validation"
           >
-            <h3>Workflow issues</h3>
+            <h3>
+              Problems · {issues.length} errors · {warnings.length} warnings
+            </h3>
             <p>
-              {canSave
-                ? "You can save a draft. Fix these issues before testing or publishing."
-                : "Fix the graph structure before saving."}
+              {!issues.length
+                ? "Review warnings before publishing."
+                : canSave
+                  ? "You can save a draft. Fix these issues before testing or publishing."
+                  : "Fix the graph structure before saving."}
             </p>
             <div className={s.list}>
-              {issues.map(({ nodeId, message, edgeIndex }) => {
+              {[...groups].map(([nodeId, items]) => {
                 const node = nodes.find((n) => n.id === nodeId);
                 return (
                   <button
                     type="button"
-                    key={JSON.stringify([nodeId, message, edgeIndex])}
+                    key={nodeId}
                     disabled={!node}
                     onClick={() => {
                       if (node) {
@@ -99,7 +128,18 @@ export function GraphValidation({
                             definitions[node.data.kind].name
                           : "Workflow"}
                       </strong>
-                      {message}
+                      {items.map(({ message, warning }) => (
+                        <span
+                          key={`${warning}:${message}`}
+                          className={
+                            warning
+                              ? "block text-muted-foreground"
+                              : "block text-destructive"
+                          }
+                        >
+                          {warning ? "Warning" : "Error"} · {message}
+                        </span>
+                      ))}
                     </span>
                     {node && <ChevronRight size={16} />}
                   </button>
