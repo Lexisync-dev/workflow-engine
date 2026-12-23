@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
   CanvasAnnotations1797500000000,
   Credentials1797510000000,
+  Debug1797610000000,
   DurableWait1797550000000,
   databaseOptions,
   ErrorHandlers1797560000000,
@@ -115,6 +116,10 @@ test("legacy prompts become drafts, published graphs preserve run history", asyn
     await templates.up(runner);
     await templates.down(runner);
     await templates.up(runner);
+    const debug = new Debug1797610000000();
+    await debug.up(runner);
+    await debug.down(runner);
+    await debug.up(runner);
     const attempts = await runner.manager.find(NodeAttemptEntity, {
       relations: { run: { version: true }, node: true },
       order: { attempt: "ASC" },
