@@ -509,7 +509,9 @@
 }
 .canvasHost .count {
   max-width: calc(100% - 250px);
-  display: block;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -525,7 +527,7 @@
   }
 }
 .canvasHost:has(.groupTools) .count {
-  display: none;
+  top: 100px;
 }
 .selectionCount {
   padding-inline: 8px;
@@ -634,4 +636,7 @@
 .editTools .magnet[aria-pressed="true"] {
   color: var(--primary);
   background: color-mix(in srgb, var(--primary) 13%, transparent);
+}
+.canvas:fullscreen {
+  background: var(--background);
 }

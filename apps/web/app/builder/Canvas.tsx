@@ -19,10 +19,12 @@ import {
   Background,
   Handle,
   MarkerType,
+  MiniMap,
   type NodeProps,
   Position,
   ReactFlow,
   type ReactFlowProps,
+  SelectionMode,
   useNodeConnections,
   useReactFlow,
   useUpdateNodeInternals,
@@ -52,6 +54,7 @@ import { AnnotationsLayer, useFitCanvas } from "./AnnotationsLayer";
 import { portHeight } from "./alignment";
 import { DebugContext } from "./Breakpoints";
 import s from "./builder.module.css";
+import { useNavigation } from "./CanvasNavigator";
 import { ConnectionPreview } from "./ConnectionPreview";
 import { ExecutionEdge } from "./ExecutionEdge";
 import type { Tile } from "./graph";
@@ -352,6 +355,7 @@ export function Canvas({
       ),
     ]),
   );
+  const nav = useNavigation(nodes);
   const selectedCount = nodes.filter((n) => n.selected).length;
   const clickProblem = useRef<string | undefined>(undefined);
   const [follow, setFollow] = useState(false);
@@ -431,7 +435,8 @@ export function Canvas({
                 );
                 if (message) toast.error(message);
               }}
-              nodes={nodes}
+              selectionMode={SelectionMode.Partial}
+              nodes={nav.visible}
               edges={edges.map((edge) => {
                 const branch = edge.sourceHandle;
                 const status = routes.get(edge.id);
@@ -456,7 +461,9 @@ export function Canvas({
                 return {
                   ...edge,
                   type: "execution",
-                  data: { status, onInsert },
+                  hidden:
+                    nav.hidden.has(edge.source) || nav.hidden.has(edge.target),
+                  data: { status, onInsert, square: nav.square },
                   style: {
                     stroke: color,
                     strokeWidth: edge.selected ? 3.5 : routeColor ? 2.8 : 2,
@@ -474,7 +481,16 @@ export function Canvas({
               fitViewOptions={fitOptions}
               deleteKeyCode={null}
             >
-              <AnnotationsLayer />
+              <AnnotationsLayer hidden={nav.hidden} />
+              {nav.mini && (
+                <MiniMap
+                  position="bottom-right"
+                  pannable
+                  zoomable
+                  ariaLabel="Canvas minimap"
+                  style={{ width: 162, height: 96, bottom: 48 }}
+                />
+              )}
               <Background gap={20} size={1.35} color="var(--border)" />
             </ReactFlow>
           </StatusContext.Provider>
@@ -482,6 +498,8 @@ export function Canvas({
       </ActionContext.Provider>
       <AlignmentGuides />
       <div className={s.count} role="status">
+        {nav.panel}
+        {nav.hidden.size > 0 && <span>{nav.hidden.size} hidden · </span>}
         {states.size > 0 && (
           <button
             type="button"
