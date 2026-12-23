@@ -198,3 +198,21 @@ test("mapper renders draggable buttons and nested navigation without output valu
   expect(html).toContain("New order");
   expect(html).not.toContain("private marker");
 });
+
+import { mappingSnapshot } from "../app/builder/field-mapping";
+
+test("map nested sample or overridden input without changing recorded outputs", () => {
+  const sample = mappingSnapshot("x", '{"items":[{"price":12}]}');
+  expect(outputFields(sample, [], "$json.items[0]", "", 0).fields[0].path).toBe(
+    "$json.items[0].price",
+  );
+  expect(mappingSnapshot("x", "invalid")).toBeUndefined();
+  const original = {
+    inputs: new Map([["x", { n: 1 }]]),
+    outputs: new Map([["y", { ok: true }]]),
+  };
+  const mapped = mappingSnapshot("x", original, '{"n":2}');
+  expect(mapped.inputs.get("")).toEqual({ n: 2 });
+  expect(original.inputs.has("")).toBe(false);
+  expect(mapped.outputs).toBe(original.outputs);
+});

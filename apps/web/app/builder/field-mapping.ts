@@ -102,3 +102,23 @@ export function mapField(
   }
   return { text, caret: start + reference.length };
 }
+
+// A transient mapping context. The empty key is reserved for the focused input.
+export function mappingSnapshot(
+  nodeId: string,
+  source: string | PreviewSnapshot,
+  override?: string,
+): PreviewSnapshot | undefined {
+  const snapshot = typeof source === "string" ? undefined : source;
+  try {
+    const input = previewContext(nodeId, source, override).json;
+    return {
+      label: snapshot?.label ?? "Sample",
+      outputs: snapshot?.outputs ?? new Map(),
+      inputs: new Map([["", input]]),
+      executionId: snapshot?.executionId,
+    };
+  } catch {
+    return snapshot ? { ...snapshot, inputs: new Map() } : undefined;
+  }
+}

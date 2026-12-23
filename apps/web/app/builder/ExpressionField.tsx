@@ -16,6 +16,7 @@ import {
   useContext,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -30,7 +31,7 @@ import s from "./expression-fields.module.css";
 import { previewContext, previewSource } from "./expression-preview";
 import { FieldMapper } from "./FieldMapper";
 import m from "./field-mapper.module.css";
-import { createFieldDrag, mapField } from "./field-mapping";
+import { createFieldDrag, mapField, mappingSnapshot } from "./field-mapping";
 import type { Draft } from "./graph";
 import { MappingTarget } from "./MappingTarget";
 import { useBuilderStore } from "./useBuilderStore";
@@ -56,6 +57,10 @@ export function ExpressionField({
   const trigger =
     graph.nodes.find((n) => n.data.kind === "manual")?.data.config.json ?? "{}";
   const data = previewSource(state, trigger);
+  const mapped = useMemo(
+    () => mappingSnapshot(nodeId, data.source, data.override),
+    [nodeId, data.source, data.override],
+  );
   const listId = useId();
   const [mapping, setMapping] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -72,8 +77,8 @@ export function ExpressionField({
   const pendingCaret = useRef<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
   function drag(path: string | null, transfer?: DataTransfer) {
-    if (path && transfer && data.snapshot) {
-      dragged.start(path, data.snapshot, transfer);
+    if (path && transfer && mapped) {
+      dragged.start(path, mapped, transfer);
       setDragging(true);
     } else {
       dragged.cancel();
@@ -154,15 +159,20 @@ export function ExpressionField({
   }
   const mapper = (
     <FieldMapper
-      key={data.snapshot?.executionId ?? state.source}
+      key={state.source + ":" + (mapped?.executionId ?? "")}
       upstream={upstream}
-      snapshot={data.snapshot}
+      snapshot={mapped}
       insert={insertField}
       drag={drag}
     />
   );
   return (
     <>
+      {value.includes("{{") && (
+        <small className="flex items-center gap-1 text-xs text-muted-foreground">
+          <Braces size={13} /> Mapped · live preview below
+        </small>
+      )}
       <Textarea
         ref={input}
         id="setting-value"
@@ -184,7 +194,7 @@ export function ExpressionField({
         onDrop={(event) => {
           if (!dragged.accepts(event.dataTransfer)) return;
           event.preventDefault();
-          const path = dragged.drop(event.dataTransfer, data.snapshot);
+          const path = dragged.drop(event.dataTransfer, mapped);
           setDragging(false);
           if (path) insertField(path);
         }}
