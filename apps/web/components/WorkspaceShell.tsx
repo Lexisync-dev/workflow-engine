@@ -16,6 +16,7 @@ import {
   Layers3,
   LayoutDashboard,
   Menu,
+  Network,
   PanelLeft,
   Settings,
   Workflow,
@@ -30,6 +31,7 @@ const navigation = [
   { href: "/templates", label: "Templates", icon: BookOpen },
   { href: "/executions", label: "Executions", icon: Activity },
   { href: "/analytics", label: "Analytics", icon: ChartColumn },
+  { href: "/dependencies", label: "Dependencies", icon: Network },
   { href: "/credentials", label: "Credentials", icon: KeyRound },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

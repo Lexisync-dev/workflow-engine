@@ -65,6 +65,16 @@ test("Wait suspends and restores one run across deliveries, lease loss and cance
     });
     const path = `workflows/${id}`;
     await api(`${path}/publish`, { revision });
+    expect(
+      (await api("dependencies")).find(
+        (d: { workflowId: string }) => d.workflowId === id,
+      ),
+    ).toMatchObject({
+      node: "start",
+      kind: "manual",
+      broken: false,
+      active: false,
+    });
     const engine = app.get(ExecutionEngineService);
     const db = app.get(DataSource);
     const runs = db.getRepository(WorkflowRunEntity);

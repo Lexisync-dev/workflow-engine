@@ -288,3 +288,6 @@ export async function createTemplate(
     category,
   });
 }
+export async function dependencies() {
+  return request<import("@workflow/contracts").Dependency[]>("dependencies");
+}

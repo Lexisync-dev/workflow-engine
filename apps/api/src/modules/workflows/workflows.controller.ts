@@ -26,6 +26,9 @@ export class WorkflowsController {
   constructor(
     @Inject(WorkflowsService) private readonly service: WorkflowsService,
   ) {}
+  @Get("dependencies") dependencies() {
+    return this.service.dependencies();
+  }
   @Get("templates") templates() {
     return this.service.templates();
   }
