@@ -3,6 +3,7 @@ import {
   useInfiniteQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import type { RunDetail, RunPage, RunSummary } from "@workflow/contracts";
 import { Button, Spinner, StatusBadge, toast } from "@workflow/ui";
 import {
@@ -200,6 +201,29 @@ export function RunHistory({
   const [pending, setPending] = useState<RunControls["pending"]>(null);
   const list = useRef<HTMLElement>(null);
 
+  const [horizontal, orient] = useState(false);
+  const long = rows.length > 60;
+  useEffect(() => {
+    const element = list.current;
+    if (!element || !long) return;
+    const observer = new ResizeObserver(() =>
+      orient(getComputedStyle(element).flexDirection === "row"),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [long]);
+  const virtual = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => list.current,
+    estimateSize: () => (horizontal ? 198 : 51),
+    horizontal,
+    enabled: long,
+    overscan: 6,
+    getItemKey: (i) => rows[i].id,
+  });
+  useEffect(() => {
+    if (long && virtual.options.horizontal === horizontal) virtual.measure();
+  }, [virtual, long, horizontal]);
   async function cancel(run: RunDetail) {
     if (pending || selected !== run.id || !isActiveStatus(run.status)) return;
     setPending("cancel");
@@ -284,15 +308,54 @@ export function RunHistory({
   return (
     <div className={s.layout}>
       <nav ref={list} className={s.runs} aria-label="Workflow runs">
-        {rows.map((row) => (
-          <RunRow
-            key={row.id}
-            run={row}
-            selected={selected === row.id}
-            disabled={!!pending}
-            onSelect={select}
-          />
-        ))}
+        {long ? (
+          <div
+            style={{
+              position: "relative",
+              flex: "none",
+              ...(horizontal
+                ? { width: virtual.getTotalSize(), height: 52 }
+                : { height: virtual.getTotalSize() }),
+            }}
+          >
+            {virtual.getVirtualItems().map((item) => {
+              const row = rows[item.index];
+              return (
+                <div
+                  key={row.id}
+                  data-index={item.index}
+                  ref={virtual.measureElement}
+                  style={{
+                    position: "absolute",
+                    left: 0,
+                    top: 0,
+                    width: horizontal ? 198 : "100%",
+                    transform: horizontal
+                      ? `translateX(${item.start}px)`
+                      : `translateY(${item.start}px)`,
+                  }}
+                >
+                  <RunRow
+                    run={row}
+                    selected={selected === row.id}
+                    disabled={!!pending}
+                    onSelect={select}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          rows.map((row) => (
+            <RunRow
+              key={row.id}
+              run={row}
+              selected={selected === row.id}
+              disabled={!!pending}
+              onSelect={select}
+            />
+          ))
+        )}
         {history.isFetching ? (
           <Spinner className="m-4" />
         ) : history.error ? (

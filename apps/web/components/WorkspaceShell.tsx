@@ -85,6 +85,12 @@ export function WorkspaceShell({
   const [collapsed, setCollapsed] = useState(false);
   return (
     <div className="flex min-h-dvh">
+      <a
+        href="#workspace-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-card focus:p-3"
+      >
+        Skip to content
+      </a>
       <aside
         className={`sticky top-0 hidden h-dvh shrink-0 border-r bg-card md:block ${collapsed ? "w-16" : "w-56"}`}
       >
@@ -132,7 +138,13 @@ export function WorkspaceShell({
           <Commands />
           <ThemeToggle />
         </header>
-        <main className="mx-auto max-w-7xl px-4 py-7 sm:px-8">{children}</main>
+        <main
+          id="workspace-main"
+          tabIndex={-1}
+          className="mx-auto max-w-7xl px-4 py-7 sm:px-8"
+        >
+          {children}
+        </main>
       </div>
     </div>
   );

@@ -56,7 +56,7 @@ export default function Executions() {
   const stats = statistics(rows);
   return (
     <WorkspaceShell page="Executions">
-      <header className="mb-6 flex items-center gap-3">
+      <header className="mb-6 flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-3xl font-medium tracking-tight">
           Executions
         </h1>
@@ -170,7 +170,7 @@ export default function Executions() {
       <ul className="divide-y">
         {rows.map((run) => (
           <li key={run.id} className="flex flex-wrap items-center gap-2">
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <ExecutionRow run={run} open={() => select(run)} />
             </div>
             <Button
@@ -208,7 +208,7 @@ export default function Executions() {
 function ExecutionRow({ run, open }: { run: WorkspaceRun; open: () => void }) {
   const zone = usePreferences((s) => s.zone);
   return (
-    <div className="flex flex-wrap items-center gap-4 py-3 text-sm">
+    <div className="flex min-w-0 flex-wrap items-center gap-2 py-3 text-sm sm:gap-4">
       <Link
         className="min-w-36 flex-1 truncate font-medium hover:underline"
         href={`/builder?workflow=${run.workflowId}`}

@@ -376,6 +376,7 @@ export function Canvas({
         <IssueContext.Provider value={validation.byNode}>
           <StatusContext.Provider value={states}>
             <ReactFlow<Tile>
+              onlyRenderVisibleElements={(nodes?.length ?? 0) > 24}
               {...props}
               connectionLineComponent={ConnectionPreview}
               isValidConnection={({
