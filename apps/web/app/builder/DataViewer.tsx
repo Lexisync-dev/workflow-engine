@@ -154,7 +154,7 @@ export function DataViewer({
       }}
       className={s.viewer}
     >
-      <TabsList aria-label={label + " format"}>
+      <TabsList aria-label={`${label} format`}>
         {[
           "Schema",
           "Table",
@@ -173,9 +173,12 @@ export function DataViewer({
           type="search"
           className="min-w-20 flex-1 rounded border bg-transparent px-2 py-1"
           placeholder="Find path or value…"
-          aria-label={"Search " + label}
+          aria-label={`Search ${label}`}
           value={query}
-          onChange={(e) => search(e.target.value)}
+          onChange={(e) => {
+            search(e.target.value);
+            if (!diff) set("Fields");
+          }}
         />
         {items.length > 0 && !diff && (
           <>
@@ -199,14 +202,16 @@ export function DataViewer({
           </>
         )}
       </div>
-      {query || mode === "Fields" || diff ? (
-        <FieldList
-          key={root + query + mode}
-          root={root}
-          value={data}
-          query={query}
-          compare={diff ? compare : undefined}
-        />
+      {mode === "Fields" || diff ? (
+        <TabsContent value={mode}>
+          <FieldList
+            key={root + mode}
+            root={root}
+            value={data}
+            query={query}
+            compare={diff ? compare : undefined}
+          />
+        </TabsContent>
       ) : (
         <>
           <TabsContent value="Schema">

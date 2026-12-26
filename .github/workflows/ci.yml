@@ -86,5 +86,11 @@ jobs:
       - name: Build API, worker and web app
         run: bun run build
 
+      - name: Verify browser flows and mobile visual baseline
+        env:
+          WORKFLOW_E2E_ENGINE: docker
+          CHROME_BIN: /usr/bin/google-chrome
+        run: bun run --cwd apps/web test:e2e
+
       - name: Build production images
         run: docker compose build api worker web

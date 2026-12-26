@@ -355,7 +355,7 @@ export function Canvas({
       ),
     ]),
   );
-  const nav = useNavigation(nodes);
+  const nav = useNavigation(nodes, edges);
   const selectedCount = nodes.filter((n) => n.selected).length;
   const clickProblem = useRef<string | undefined>(undefined);
   const [follow, setFollow] = useState(false);

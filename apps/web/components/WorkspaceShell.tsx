@@ -45,7 +45,10 @@ function Navigation({
   collapsed?: boolean;
 }) {
   return (
-    <nav aria-label="Workspace" className="flex h-full flex-col gap-1 p-3">
+    <nav
+      aria-label="Workspace"
+      className="flex h-full flex-col gap-1 overflow-y-auto p-3"
+    >
       <Link
         href="/"
         className="mb-6 flex h-10 items-center gap-3 whitespace-nowrap px-2 font-medium"

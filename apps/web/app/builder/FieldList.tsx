@@ -1,6 +1,6 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { toast } from "@workflow/ui";
-import { useMemo, useRef } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef } from "react";
 import { fieldExpression, inspectRows } from "./inspect-data";
 
 async function copy(text: string) {
@@ -22,11 +22,28 @@ export function FieldList({
   query: string;
   compare?: unknown;
 }) {
-  const rows = useMemo(
-    () => inspectRows(value, root, query, compare),
-    [value, root, query, compare],
+  const deferred = useDeferredValue(query.trim().toLowerCase());
+  const fields = useMemo(
+    () => inspectRows(value, root, "", compare),
+    [value, root, compare],
   );
-  const ref = useRef<HTMLDivElement>(null);
+  const rows = useMemo(
+    () =>
+      deferred
+        ? fields.filter((r) =>
+            `${r.path} ${r.text}`.toLowerCase().includes(deferred),
+          )
+        : fields,
+    [deferred, fields],
+  );
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const region = ref.current;
+    if (region && region.dataset.filter !== deferred) {
+      region.scrollTop = 0;
+      region.dataset.filter = deferred;
+    }
+  }, [deferred]);
   const list = useVirtualizer({
     count: rows.length,
     getScrollElement: () => ref.current,
@@ -38,7 +55,12 @@ export function FieldList({
       <small role="status">
         {rows.length} {compare === undefined ? "fields" : "changes"}
       </small>
-      <div ref={ref} className="max-h-72 overflow-auto">
+      <section
+        ref={ref}
+        aria-label="Matching fields"
+        aria-busy={query.trim().toLowerCase() !== deferred}
+        className="max-h-72 overflow-auto"
+      >
         <div className="relative" style={{ height: list.getTotalSize() }}>
           {list.getVirtualItems().map(({ index, start }) => {
             const { path, text, raw } = rows[index],
@@ -57,17 +79,26 @@ export function FieldList({
                 </pre>
                 <div className="flex flex-wrap gap-3 text-xs [&_button]:underline-offset-4 [&_button:hover]:underline">
                   Copy
-                  <button type="button" onClick={() => copy(path)}>
+                  <button
+                    type="button"
+                    aria-label={`Copy path ${path}`}
+                    onClick={() => copy(path)}
+                  >
                     Path
                   </button>
                   {raw !== undefined && (
-                    <button type="button" onClick={() => copy(raw)}>
+                    <button
+                      type="button"
+                      aria-label={`Copy value of ${path}`}
+                      onClick={() => copy(raw)}
+                    >
                       Value
                     </button>
                   )}
                   {expr && raw !== undefined && (
                     <button
                       type="button"
+                      aria-label={`Copy expression for ${path}`}
                       title="Relative to this data as $json"
                       onClick={() => copy(expr)}
                     >
@@ -79,7 +110,7 @@ export function FieldList({
             );
           })}
         </div>
-      </div>
+      </section>
     </>
   );
 }

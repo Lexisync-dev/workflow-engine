@@ -63,7 +63,11 @@ export default function Settings() {
         <p className="mt-2 text-sm text-muted-foreground">
           Changes apply immediately in this browser.
         </p>
-        <div className="mt-6 divide-y border-y">
+        <fieldset
+          disabled={!mounted}
+          aria-label="Workspace preferences"
+          className="mt-6 min-w-0 divide-y border-y"
+        >
           <Choice
             title="Appearance"
             hint="Use the device theme or choose a fixed palette."
@@ -140,8 +144,9 @@ export default function Settings() {
             ]}
             change={(notices) => change({ notices })}
           />
-        </div>
+        </fieldset>
         <Button
+          disabled={!mounted}
           className="mt-5"
           variant="outline"
           onClick={() => {

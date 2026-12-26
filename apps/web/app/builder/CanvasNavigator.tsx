@@ -12,7 +12,10 @@ import { useState } from "react";
 import type { Tile } from "./graph";
 import { useBuilderStore } from "./useBuilderStore";
 
-export function useNavigation(nodes: Tile[]) {
+export function useNavigation(
+  nodes: Tile[],
+  edges: ReadonlyArray<{ source: string; target: string }>,
+) {
   const groups = useBuilderStore((s) => s.annotations).filter(
     (a) => a.type === "group",
   );
@@ -36,7 +39,7 @@ export function useNavigation(nodes: Tile[]) {
   );
   const adjacent = new Set(selected);
   if (focus && selected.size)
-    for (const e of flow.getEdges()) {
+    for (const e of edges) {
       if (selected.has(e.source) || selected.has(e.target)) {
         adjacent.add(e.source);
         adjacent.add(e.target);
@@ -198,12 +201,15 @@ export function useNavigation(nodes: Tile[]) {
     mini,
     square,
     collapsed,
-    visible: nodes.map((n) =>
-      hidden.has(n.id)
-        ? { ...n, hidden: true }
-        : focus && selected.size && !adjacent.has(n.id)
-          ? { ...n, style: { ...n.style, opacity: 0.23 } }
-          : n,
-    ),
+    visible:
+      !hidden.size && (!focus || !selected.size)
+        ? nodes
+        : nodes.map((n) =>
+            hidden.has(n.id)
+              ? { ...n, hidden: true }
+              : focus && selected.size && !adjacent.has(n.id)
+                ? { ...n, style: { ...n.style, opacity: 0.23 } }
+                : n,
+          ),
   };
 }

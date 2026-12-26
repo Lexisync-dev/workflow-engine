@@ -159,7 +159,7 @@ export function ExpressionField({
   }
   const mapper = (
     <FieldMapper
-      key={state.source + ":" + (mapped?.executionId ?? "")}
+      key={`${state.source}:${mapped?.executionId ?? ""}`}
       upstream={upstream}
       snapshot={mapped}
       insert={insertField}

@@ -45,7 +45,9 @@ export function GroupAction({
   menu?: boolean;
   disabled?: boolean;
 }) {
-  const { nodes, annotations, actions } = useBuilderStore((s) => s);
+  const nodes = useBuilderStore((s) => s.nodes),
+    annotations = useBuilderStore((s) => s.annotations),
+    actions = useBuilderStore((s) => s.actions);
   const available = canGroup(nodes, annotations);
   return menu ? (
     <DropdownMenuItem disabled={!available} onSelect={actions.groupSelection}>

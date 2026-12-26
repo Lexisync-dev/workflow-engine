@@ -41,7 +41,7 @@ export function inspectRows(
   );
 }
 export function fieldExpression(path: string) {
-  const text = "{{ " + path + " }}";
+  const text = `{{ ${path} }}`;
   try {
     validateExpression(text, []);
     return text;

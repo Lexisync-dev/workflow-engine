@@ -13,6 +13,10 @@ test("step on a worker and compare two runs", async ({ page }) => {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("Use template").first().click();
+  await button("Navigate canvas").click();
+  const find = page.getByRole("searchbox", { name: "Find node" });
+  await find.fill("Copy hours");
+  await page.getByRole("button", { name: /Copy hours ·/ }).click();
   await button("Publish workflow").click();
   await button("Publish version 1").click();
   await expect(button("Run workflow")).toBeEnabled();
@@ -29,10 +33,27 @@ test("step on a worker and compare two runs", async ({ page }) => {
   ).toBeVisible();
   await page.getByLabel("Watch at").fill("{{ $json.cost }}");
   await expect(page.getByText("16", { exact: true }).first()).toBeVisible();
+  await button("Add watch").click();
+  await expect(page.getByLabel("Watch at")).toHaveCount(2);
   await button("Continue").click();
   await expect(button("Run workflow")).toBeEnabled();
   await button("Run workflow").click();
   await expect(page.getByText(/"cost": 1200/).first()).toBeVisible();
+  const search = page.getByRole("searchbox", {
+    name: "Search workflow output",
+  });
+  await search.fill("cost");
+  await expect(
+    page.getByRole("region", { name: "Matching fields" }).first(),
+  ).toContainText("1200");
+  await page.goto("/dependencies");
+  await expect(
+    page.getByRole("button", { name: "Project cost" }).first(),
+  ).toBeVisible();
+  await page.goto("/notifications");
+  await page.getByRole("button", { name: "Mark loaded as read" }).click();
+  await page.reload();
+  await expect(page.getByText("Unread (0)", { exact: true })).toBeVisible();
   await page.goto("/executions");
   await button("Compare").first().click();
   await button("Compare").last().click();
@@ -53,4 +74,29 @@ test("commands, responsive settings and persistent preferences", async ({
   await expect(page.getByRole("main")).toHaveScreenshot("settings-mobile.png");
   await page.keyboard.press("Control+j");
   await expect(input).toBeVisible();
+});
+
+test("a named fixture can be pinned and cleared in the expanded editor", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Use template" }).first().click();
+  await page.getByText("Copy hours", { exact: true }).first().dblclick();
+  const editor = page.getByRole("dialog", { name: "Node editor" });
+  await editor.getByText(/Test fixtures ·/).click();
+  await editor.getByLabel("Fixture name").fill("Weekend estimate");
+  await editor
+    .getByLabel("Output by port", { exact: false })
+    .fill('{"out":{"cost":1234}}');
+  await editor.getByRole("button", { name: "Save and pin" }).click();
+  await expect(
+    editor.getByRole("button", { name: "Unpin output" }),
+  ).toBeVisible();
+  await expect(editor.getByText("1234", { exact: true })).toBeVisible();
+  await editor.getByRole("button", { name: "Clear all pins" }).click();
+  await expect(
+    editor.getByRole("button", { name: "Unpin output" }),
+  ).toHaveCount(0);
+  await expect(
+    editor.getByRole("button", { name: "Weekend estimate" }),
+  ).toBeVisible();
 });
