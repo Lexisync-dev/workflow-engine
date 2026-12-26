@@ -12,11 +12,13 @@ import { versionHistory, versionSnapshot } from "./actions";
 
 export function PublishReview({
   version,
+  warnings = [],
   draft,
   close,
   publish,
 }: {
   version: PlaygroundVersion;
+  warnings?: import("./diagnostics").Warning[];
   draft: PlaygroundDraft;
   close: () => void;
   publish: () => void;
@@ -48,6 +50,14 @@ export function PublishReview({
           Publishing locks this version of {draft.name}. Further edits will
           start a new draft.
         </DialogDescription>
+        <div className="max-h-32 overflow-auto rounded border p-3 text-sm">
+          Graph checks passed · {warnings.length} warnings
+          {warnings.map((w) => (
+            <p key={w.nodeId + w.message}>
+              {w.nodeId} · {w.message}
+            </p>
+          ))}
+        </div>
         {stale ? (
           <p role="alert">
             This workflow changed. Reopen it to review the latest version.

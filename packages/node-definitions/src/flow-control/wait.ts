@@ -46,9 +46,15 @@ export const waitDefinition: NodeDefinition = {
       label: "Wait",
       options: { duration: "For a duration", until: "Until a date and time" },
     },
-    { key: "amount", label: "Duration" },
+    {
+      key: "amount",
+      when: { key: "mode", values: ["duration"] },
+      control: "integer",
+      label: "Duration",
+    },
     {
       key: "unit",
+      when: { key: "mode", values: ["duration"] },
       label: "Unit",
       options: {
         seconds: "Seconds",
@@ -57,7 +63,11 @@ export const waitDefinition: NodeDefinition = {
         days: "Days",
       },
     },
-    { key: "until", label: "Date and time (ISO 8601 with zone)" },
+    {
+      key: "until",
+      when: { key: "mode", values: ["until"] },
+      label: "Date and time (ISO 8601 with zone)",
+    },
   ],
   defaults: { mode: "duration", amount: "30", unit: "seconds", until: "" },
   hint: "Pause the whole run for up to 30 days or until a timestamp such as 2030-01-01T12:00:00Z. Test skips the delay.",

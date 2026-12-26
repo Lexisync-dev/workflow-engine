@@ -45,7 +45,9 @@ export function GroupAction({
   menu?: boolean;
   disabled?: boolean;
 }) {
-  const { nodes, annotations, actions } = useBuilderStore((s) => s);
+  const nodes = useBuilderStore((s) => s.nodes),
+    annotations = useBuilderStore((s) => s.annotations),
+    actions = useBuilderStore((s) => s.actions);
   const available = canGroup(nodes, annotations);
   return menu ? (
     <DropdownMenuItem disabled={!available} onSelect={actions.groupSelection}>
@@ -280,14 +282,17 @@ function Annotation({
   );
 }
 
-export function AnnotationsLayer() {
+export function AnnotationsLayer({ hidden }: { hidden?: Set<string> } = {}) {
   const annotations = useBuilderStore((s) => s.annotations);
   const nodes = useBuilderStore((s) => s.nodes);
   return (
     <ViewportPortal>
-      {annotations.map((item) => (
-        <Annotation key={item.id} item={item} nodes={nodes} />
-      ))}
+      {annotations.map((item) =>
+        item.type === "group" &&
+        item.nodeIds.every((id) => hidden?.has(id)) ? null : (
+          <Annotation key={item.id} item={item} nodes={nodes} />
+        ),
+      )}
     </ViewportPortal>
   );
 }

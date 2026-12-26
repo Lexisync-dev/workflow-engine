@@ -71,3 +71,14 @@
   justify-content: space-between;
   flex-wrap: wrap;
 }
+.viewer [role="tablist"] {
+  height: auto;
+  flex-wrap: wrap;
+}
+.viewer {
+  min-width: 0;
+  resize: vertical;
+  overflow: auto;
+  min-height: 8rem;
+  max-height: 75vh;
+}

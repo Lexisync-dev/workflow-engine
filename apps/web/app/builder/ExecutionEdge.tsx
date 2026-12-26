@@ -2,13 +2,16 @@ import {
   BaseEdge,
   type EdgeProps,
   getBezierPath,
+  getSmoothStepPath,
   useViewportStore,
 } from "@xyflow/react";
 import { Plus } from "lucide-react";
 import s from "./node.module.css";
 
 export function ExecutionEdge(props: EdgeProps) {
-  const [path, x, y] = getBezierPath(props);
+  const [path, x, y] = props.data?.square
+    ? getSmoothStepPath(props)
+    : getBezierPath(props);
   const zoom = useViewportStore((s) => s.transform[2]);
   const insert = props.data?.onInsert;
   const status = props.data?.status;

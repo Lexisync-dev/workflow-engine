@@ -30,3 +30,18 @@ test("collapsed schema branches defer rendering their descendants", () => {
   expect(html).toContain("group");
   expect(html).not.toContain("nested-value");
 });
+
+import { fieldExpression, inspectRows } from "../app/builder/inspect-data";
+
+test("nested inspector finds fields, preserves null and reports removed keys", () => {
+  expect(inspectRows([{ name: "Sam" }], "$json", "sam")[0].path).toBe(
+    '$json[0]["name"]',
+  );
+  expect(
+    inspectRows({ x: null }, "$json", "", { x: false, b: 1 }).map(
+      (r) => r.text,
+    ),
+  ).toEqual(["false → null", "1 → ∅"]);
+  expect(fieldExpression('$json["constructor"]')).toBeUndefined();
+  expect(fieldExpression('$json[0]["name"]')).toBeTruthy();
+});

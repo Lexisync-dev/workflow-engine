@@ -9,6 +9,7 @@ import {
 } from "@workflow/ui";
 import {
   Activity,
+  Bell,
   BookOpen,
   ChartColumn,
   ChevronRight,
@@ -16,6 +17,7 @@ import {
   Layers3,
   LayoutDashboard,
   Menu,
+  Network,
   PanelLeft,
   Settings,
   Workflow,
@@ -30,7 +32,9 @@ const navigation = [
   { href: "/templates", label: "Templates", icon: BookOpen },
   { href: "/executions", label: "Executions", icon: Activity },
   { href: "/analytics", label: "Analytics", icon: ChartColumn },
+  { href: "/dependencies", label: "Dependencies", icon: Network },
   { href: "/credentials", label: "Credentials", icon: KeyRound },
+  { href: "/notifications", label: "Notifications", icon: Bell },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 function Navigation({
@@ -41,7 +45,10 @@ function Navigation({
   collapsed?: boolean;
 }) {
   return (
-    <nav aria-label="Workspace" className="flex h-full flex-col gap-1 p-3">
+    <nav
+      aria-label="Workspace"
+      className="flex h-full flex-col gap-1 overflow-y-auto p-3"
+    >
       <Link
         href="/"
         className="mb-6 flex h-10 items-center gap-3 whitespace-nowrap px-2 font-medium"

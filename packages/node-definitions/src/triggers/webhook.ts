@@ -18,7 +18,11 @@ export const webhookDefinition = {
   ports: ["out"],
   properties: [
     { key: "method", label: "Method", options: { POST: "POST", GET: "GET" } },
-    { key: "credentialId", label: "Webhook secret" },
+    {
+      key: "credentialId",
+      control: "webhookCredential",
+      label: "Webhook secret",
+    },
   ],
   defaults: { method: "POST", credentialId: "" },
   hint: "Send X-Webhook-Secret and a unique X-Event-Id. Use $json.body or $json.query in downstream expressions.",

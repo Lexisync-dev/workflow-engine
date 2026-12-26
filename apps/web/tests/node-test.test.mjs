@@ -71,3 +71,15 @@ test("pinned path excludes upstream HTTP side effects and rejects joins", async 
     ),
   ).toThrow();
 });
+
+import { applyFixture } from "../app/builder/expression-preview";
+
+test("mock output replaces only the chosen pin and rejects stale ports", () => {
+  const a = applyFixture({ source: "sample" }, "n", "{}", '{"out":{"x":1}}', [
+    "out",
+  ]);
+  const b = applyFixture(a, "n", "{}", '{"out":{"x":2}}', ["out"]);
+  expect(b.pinned.outputs.get("n")).toEqual({ x: 2 });
+  expect(a.pinned.outputs.get("n")).toEqual({ x: 1 });
+  expect(() => applyFixture(a, "n", "{}", '{"old":{}}', ["out"])).toThrow();
+});

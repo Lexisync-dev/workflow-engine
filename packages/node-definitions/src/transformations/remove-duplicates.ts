@@ -49,7 +49,12 @@ export const removeDuplicatesDefinition: NodeDefinition & {
       label: "Keep",
       options: { first: "First occurrence", last: "Last occurrence" },
     },
-    { key: "fields", label: "Comparison fields", multiline: true },
+    {
+      key: "fields",
+      collection: "duplicates",
+      label: "Comparison fields",
+      multiline: true,
+    },
   ],
   hint: "Compare within this collection. All selected fields must match. Missing fields keep the item. Null values match other nulls.",
   validate(config) {

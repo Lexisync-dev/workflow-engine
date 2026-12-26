@@ -26,6 +26,8 @@ export function FieldMapper({
   const [search, filter] = useState("");
   const [page, setPage] = useState(0);
   const sources = snapshot ? mappingSources(upstream, snapshot) : [];
+  if (snapshot?.inputs.has(""))
+    sources.push({ id: "", label: "Current input · $json" });
   const source = sources.find((node) => node.id === id) ?? sources[0];
   if (!source || !snapshot)
     return (
@@ -37,7 +39,7 @@ export function FieldMapper({
             : "Run Test or choose Use for previews in History to map previous outputs."}
       </p>
     );
-  const root = `$node['${source.id}'].json`;
+  const root = !source.id ? "$json" : `$node['${source.id}'].json`;
   const parent = root + steps.join("");
   const { fields, more } = outputFields(
     snapshot,
@@ -72,7 +74,7 @@ export function FieldMapper({
   return (
     <section aria-label="Map output fields" className={s.mapper}>
       <div className={s.heading}>
-        Previous outputs <small>{snapshot.label}</small>
+        Map a field <small>{snapshot.label}</small>
       </div>
       <NativeSelect
         aria-label="Output node"
@@ -85,10 +87,18 @@ export function FieldMapper({
         {sources.map((n) => (
           <NativeSelectOption key={n.id} value={n.id}>
             {n.label || n.id}
-            {n.label && n.label !== n.id ? ` · ${n.id}` : ""}
+            {n.id && n.label && n.label !== n.id ? ` · ${n.id}` : ""}
           </NativeSelectOption>
         ))}
+        {upstream
+          .filter((n) => !snapshot.outputs.has(n.id))
+          .map((n) => (
+            <NativeSelectOption key={n.id} value={n.id} disabled>
+              {n.label || n.id} · no output
+            </NativeSelectOption>
+          ))}
       </NativeSelect>
+      {row(root, source.id ? "Entire output" : "Entire input", "object")}
       {steps.length > 0 && (
         <button
           type="button"

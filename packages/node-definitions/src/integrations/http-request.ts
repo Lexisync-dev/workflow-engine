@@ -65,8 +65,14 @@ export const httpRequestDefinition = {
     { key: "method", label: "Method", options: httpMethods },
     { key: "url", label: "Endpoint" },
     { key: "credentialId", label: "Credential" },
-    valueMode,
-    { key: "value", label: "JSON body", multiline: true },
+    { ...valueMode, when: { key: "method", values: ["POST", "PUT", "PATCH"] } },
+    {
+      key: "value",
+      when: { key: "method", values: ["POST", "PUT", "PATCH"] },
+      expressionMode: "valueMode",
+      label: "JSON body",
+      multiline: true,
+    },
   ],
   hint: "Runs only after publishing. Each new run sends a real request. Use credentials for secrets.",
   validate(config) {

@@ -27,13 +27,17 @@ export class ExecutionsController {
     @Param("id", ParseUUIDPipe) id: string,
     @Body() body: DebugDto,
   ) {
-    return this.service.enqueue(id, body.breakpoints);
+    return this.service.enqueue(id, body.breakpoints, {
+      field: body.field,
+      equals: body.equals,
+      onFailure: body.onFailure,
+    });
   }
   @Post("runs/:id/continue")
   @HttpCode(200)
   @ApiBody({ type: ContinueDto })
   release(@Param("id", ParseUUIDPipe) id: string, @Body() body: ContinueDto) {
-    return this.service.release(id, body.nodeKey, body.step);
+    return this.service.release(id, body.nodeKey, body.step, body.failure);
   }
   @Post("versions/:id/runs")
   async enqueue(@Param("id", ParseUUIDPipe) versionId: string) {

@@ -27,7 +27,10 @@ export async function mapExecutionResult(
       ? {
           wait: {
             ...(run.breakpoints?.includes(run.waitNode)
-              ? { breakpoint: true }
+              ? {
+                  breakpoint: true,
+                  ...(run.debugPolicy?.failed ? { failure: true } : {}),
+                }
               : {}),
             nodeKey: run.waitNode,
             resumeAt: run.resumeAt.toISOString(),

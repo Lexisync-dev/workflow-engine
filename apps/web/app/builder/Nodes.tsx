@@ -1,19 +1,11 @@
 import type { PlaygroundVersion } from "@workflow/contracts";
 import {
   definitions,
-  hasRequestBody,
   isTransform,
   isTrigger,
   type NodeDefinition,
 } from "@workflow/node-definitions";
-import {
-  Button,
-  Input,
-  Label,
-  NativeSelect,
-  NativeSelectOption,
-  Textarea,
-} from "@workflow/ui";
+import { Button, Label, NativeSelect, NativeSelectOption } from "@workflow/ui";
 import {
   CircleAlert,
   Info,
@@ -32,7 +24,6 @@ import s from "./builder.module.css";
 import { DuplicatePreview } from "./DuplicatePreview";
 import { ErrorSettings } from "./ErrorSettings";
 import { ErrorTriggerPanel, FailureSource } from "./ErrorTriggerPanel";
-import { ExpressionField } from "./ExpressionField";
 import { FilterRules } from "./FilterRules";
 import type { Draft, Tile } from "./graph";
 import { HttpSettings } from "./HttpSettings";
@@ -43,13 +34,14 @@ import { LimitPreview } from "./LimitPreview";
 import { LoopSettings } from "./LoopSettings";
 import { Glyph } from "./NodeGlyph";
 import { descriptions } from "./node-descriptions";
+import { PropertyField } from "./PropertyField";
 import { SchedulePanel, ScheduleSettings } from "./SchedulePanel";
 import { SortRules } from "./SortRules";
 import { SplitOutPreview } from "./SplitOutPreview";
 import { SwitchRules } from "./SwitchRules";
 import { TransformSettings } from "./TransformSettings";
 import v from "./validation.module.css";
-import { WebhookCredential, WebhookPanel } from "./WebhookPanel";
+import { WebhookPanel } from "./WebhookPanel";
 
 export function Inspector({
   graph = { nodes: [], edges: [] },
@@ -220,13 +212,8 @@ export function Inspector({
                 change={(config) => update({ ...data, config })}
               />
             )}
-            {definition.properties.map(({ key, label, options, multiline }) => {
-              if (
-                data.kind === "wait" &&
-                key !== "mode" &&
-                (key === "until") !== (data.config.mode === "until")
-              )
-                return null;
+            {definition.properties.map((property) => {
+              const { key, collection } = property;
               if (isTransform(data.kind)) return null;
               if (data.kind === "join" && node)
                 return key === "mode" ? (
@@ -239,7 +226,7 @@ export function Inspector({
                 ) : null;
               if (data.kind === "schedule" || data.kind === "errorTrigger")
                 return null;
-              if (data.kind === "loopOverItems" && key === "steps" && node)
+              if (collection === "steps" && node)
                 return (
                   <LoopSettings
                     key={node.id}
@@ -251,7 +238,7 @@ export function Inspector({
                   />
                 );
               if (data.kind === "aggregate")
-                return key === "metrics" && node ? (
+                return collection === "metrics" && node ? (
                   <AggregateSettings
                     key={node.id}
                     node={node}
@@ -259,7 +246,7 @@ export function Inspector({
                     change={(config) => update({ ...data, config })}
                   />
                 ) : null;
-              if (data.kind === "removeDuplicates" && key === "fields" && node)
+              if (collection === "duplicates" && node)
                 return (
                   <DuplicatePreview
                     key={node.id}
@@ -270,7 +257,7 @@ export function Inspector({
                     }
                   />
                 );
-              if (data.kind === "sort" && key === "rules" && node)
+              if (collection === "sort" && node)
                 return (
                   <SortRules
                     key={node.id}
@@ -281,7 +268,7 @@ export function Inspector({
                     }
                   />
                 );
-              if (data.kind === "filter" && key === "rules" && node)
+              if (collection === "filter" && node)
                 return (
                   <FilterRules
                     key={node.id}
@@ -292,7 +279,7 @@ export function Inspector({
                     }
                   />
                 );
-              if (data.kind === "switch" && key === "rules" && node)
+              if (collection === "switch" && node)
                 return (
                   <SwitchRules
                     key={`rules:${node.id}`}
@@ -303,72 +290,21 @@ export function Inspector({
                     }
                   />
                 );
-              if (
-                data.kind === "httpRequest" &&
-                (!hasRequestBody(data.config.method) ||
-                  !["valueMode", "value"].includes(key))
-              )
-                return null;
-              if (data.kind === "webhook" && key === "credentialId")
-                return (
-                  <WebhookCredential
-                    key={key}
-                    value={data.config.credentialId}
-                    change={(credentialId) =>
-                      update({
-                        ...data,
-                        config: { ...data.config, credentialId },
-                      })
-                    }
-                  />
-                );
-              const props = {
-                id: `setting-${key}`,
-                value: data.config[key] ?? "",
-                onChange: (
-                  e: React.ChangeEvent<
-                    HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-                  >,
-                ) =>
-                  update({
-                    ...data,
-                    config: { ...data.config, [key]: e.target.value },
-                  }),
-              };
+              if (data.kind === "httpRequest" && !property.when) return null;
               return (
-                <div key={key} className={s.field}>
-                  <Label htmlFor={props.id}>{label}</Label>
-                  {options ? (
-                    <NativeSelect {...props} className="w-full">
-                      {Object.entries(options).map(([value, text]) => (
-                        <NativeSelectOption value={value} key={value}>
-                          {text}
-                        </NativeSelectOption>
-                      ))}
-                    </NativeSelect>
-                  ) : key === "value" &&
-                    data.config.valueMode === "expression" &&
-                    node ? (
-                    <ExpressionField
-                      key={node.id}
-                      nodeId={node.id}
-                      graph={graph}
-                      value={props.value}
-                      change={(value) =>
-                        update({ ...data, config: { ...data.config, value } })
-                      }
-                    />
-                  ) : (data.kind === "respondToWebhook" && key === "status") ||
-                    (data.kind === "wait" && key === "amount") ||
-                    (data.kind === "limit" && key === "count") ||
-                    key === "batchSize" ? (
-                    <Input {...props} inputMode="numeric" pattern="[0-9]*" />
-                  ) : multiline ? (
-                    <Textarea className="min-h-36 font-mono" {...props} />
-                  ) : (
-                    <Input {...props} />
-                  )}
-                </div>
+                <PropertyField
+                  key={key}
+                  property={property}
+                  graph={graph}
+                  nodeId={node?.id}
+                  config={data.config}
+                  change={(value) =>
+                    update({
+                      ...data,
+                      config: { ...data.config, [key]: value },
+                    })
+                  }
+                />
               );
             })}
             {data.kind === "append" && node && (

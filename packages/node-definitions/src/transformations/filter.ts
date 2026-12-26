@@ -95,7 +95,7 @@ export const filterDefinition = {
       label: "Keep items matching",
       options: { all: "All conditions (AND)", any: "Any condition (OR)" },
     },
-    { key: "rules", label: "Conditions" },
+    { key: "rules", collection: "filter", label: "Conditions" },
   ],
   hint: "Use nested fields like order.total or references like {{ $item.total }} and {{ $index }}. Quote numeric text. Dates use YYYY-MM-DD or ISO timestamps with a time zone.",
   validate(config) {

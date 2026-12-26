@@ -2,7 +2,7 @@
 
 ## Workspace follow-up
 
-See [progress](PROGRESS.md) for phases 12–26. Next, exercise large histories and wide graphs on mobile and desktop, measure rendering and keyboard navigation, and add the isolated browser suite to CI. Consider three-way draft merging, provider-specific credential expiry and server retention controls with explicit authorization. Keep worker execution separate from pinned preview data.
+See [progress](PROGRESS.md) for phases 12–36. Next, validate the Linux visual baseline on the hosted CI runner and profile real 40-node workflows on mobile with keyboard and screen readers. Consider nested per-breakpoint conditions, workspace-synchronized notification receipts and three-way draft merging. Keep worker execution separate from preview fixtures.
 
 ## Current node sequence
 

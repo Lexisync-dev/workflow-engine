@@ -88,7 +88,7 @@ export const aggregateDefinition = {
   defaults: { groupBy: "", metrics: JSON.stringify([defaultMetric]) },
   properties: [
     { key: "groupBy", label: "Group by (optional)" },
-    { key: "metrics", label: "Metrics" },
+    { key: "metrics", collection: "metrics", label: "Metrics" },
   ],
   ports: ["out"],
   hint: "Leave Group by blank for one summary. Count includes every item. Numeric metrics skip null and missing values. Use {{ $item }} for primitive values.",

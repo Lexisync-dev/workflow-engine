@@ -43,13 +43,15 @@ import {
 import { Commands } from "../../components/Commands";
 import { ThemeToggle } from "../../components/ThemeToggle";
 import { apiMessage } from "../../lib/api/query";
-import { useApiMutation } from "../../lib/api/useApi";
+import { useApiMutation, useApiQuery } from "../../lib/api/useApi";
 import { usePreferences } from "../../lib/preferences";
+import { listCredentials } from "../credentials/actions";
 import { useFitCanvas } from "./AnnotationsLayer";
 import {
   cancelRun,
   debugWorkflow,
   executeWorkflow,
+  listHttpTargets,
   publishWorkflow,
   retryDelivery,
   saveWorkflow,
@@ -60,6 +62,7 @@ import s from "./builder.module.css";
 import { createBuilderStore } from "./builder-store";
 import { Canvas } from "./Canvas";
 import type { MenuSubject, MenuTarget } from "./CanvasMenu";
+import { diagnostics } from "./diagnostics";
 import { EditorControls } from "./EditorControls";
 import { testSnapshot } from "./expression-preview";
 import { GraphValidation } from "./GraphValidation";
@@ -236,6 +239,7 @@ function Editor({
   const [commands, showCommands] = useState(false);
   const [debugging, debug] = useState(false);
   const [marks, mark] = useState<string[]>([]);
+  const pins = useBuilderStore((s) => s.preview.pinned?.ports);
   const pausedRun = useApiMutation(debugWorkflow);
   const cancel = useApiMutation(cancelRun);
   const preview = useApiMutation(testWorkflow);
@@ -321,6 +325,18 @@ function Editor({
     () => validateCanvas(nodes, edges),
     [nodes, edges],
   );
+  const http = nodes.some((n) => n.data.kind === "httpRequest");
+  const vault = useApiQuery(["credentials"], listCredentials, {
+    enabled: http || nodes.some((n) => n.data.kind === "webhook"),
+  });
+  const targets = useApiQuery(["http-targets"], listHttpTargets, {
+    enabled: http,
+  });
+  const warnings = useMemo(
+    () => diagnostics(validation.graph, vault.data, targets.data?.targets),
+    [validation, vault.data, targets.data],
+  );
+
   const delay = usePreferences((s) => s.delay);
   const [automatic, enableAutomatic] = useState(
     () => !!saved && usePreferences.getState().automatic,
@@ -446,12 +462,21 @@ function Editor({
     action: NonNullable<typeof pending>,
     breakpoints?: string[],
     copy = false,
+    policy?: { field?: string; equals?: string; onFailure?: boolean },
   ) {
     if (busy || writingRef.current || (action === "test" && requiresRun))
       return;
     if (
       (action === "test" || action === "publish" || action === "run") &&
       !validation.valid
+    )
+      return;
+    if (
+      action === "run" &&
+      nodes.some((n) => n.data.kind === "httpRequest") &&
+      !window.confirm(
+        "This worker run can send real HTTP requests. Test fixtures and pins are ignored. Continue?",
+      )
     )
       return;
     setPending(action);
@@ -519,7 +544,11 @@ function Editor({
       } else {
         if (!canRun) return;
         response = breakpoints
-          ? await pausedRun.mutateAsync([version.versionId, breakpoints])
+          ? await pausedRun.mutateAsync([
+              version.versionId,
+              breakpoints,
+              policy,
+            ])
           : await execute.mutateAsync([version.versionId]);
       }
       if (action === "run") showExecution();
@@ -649,6 +678,7 @@ function Editor({
             }}
           />
           <GraphValidation
+            warnings={warnings}
             validation={validation}
             nodes={nodes}
             focus={(node) => {
@@ -659,6 +689,7 @@ function Editor({
           <DebugContext.Provider
             value={{
               marks,
+              pins,
               paused: canvasResult?.wait?.breakpoint
                 ? canvasResult.wait.nodeKey
                 : undefined,
@@ -812,10 +843,10 @@ function Editor({
           <Breakpoints
             initial={marks}
             close={() => debug(false)}
-            start={(ids) => {
+            start={(ids, policy) => {
               debug(false);
               mark(ids);
-              void perform("run", ids);
+              void perform("run", ids, false, policy);
             }}
           />
         )}
@@ -1173,6 +1204,7 @@ function Editor({
       </div>
       {review && version && (
         <PublishReview
+          warnings={warnings}
           version={version}
           draft={toDraft({ name, nodes, edges, annotations })}
           close={() => setReview(false)}
