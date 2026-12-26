@@ -3,9 +3,10 @@ import { Button, Input } from "@workflow/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { WorkspaceShell } from "../../components/WorkspaceShell";
-import { apiMessage } from "../../lib/api/query";
-import { useApiMutation } from "../../lib/api/useApi";
-import { saveWorkflow, testWorkflow } from "../workflow-builder/actions";
+import { saveWorkflow, testWorkflow } from "../../lib/api/actions";
+import { apiMessage } from "../../lib/query/client";
+import { workflowKeys } from "../../lib/query/keys";
+import { useApiMutation } from "../../lib/query/useApi";
 import { JsonBlock } from "../workflow-builder/data-viewer/JsonBlock";
 import {
   type Draft,
@@ -13,7 +14,6 @@ import {
   toDraft,
 } from "../workflow-builder/model/graph";
 import { Glyph } from "../workflow-builder/nodes/NodeGlyph";
-import { workflowKeys } from "../workflow-builder/query-keys";
 import { templates } from "./catalog";
 import { Shared } from "./Shared";
 

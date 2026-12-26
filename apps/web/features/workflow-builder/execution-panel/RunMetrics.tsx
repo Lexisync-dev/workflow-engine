@@ -1,9 +1,9 @@
 import { NativeSelect, NativeSelectOption, StatusBadge } from "@workflow/ui";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
+import type { MetricsPage } from "../../../lib/executions/run-metrics";
 import x from "./execution.module.css";
 import s from "./metrics.module.css";
-import type { MetricsPage } from "./run-metrics";
 
 function duration(ms: number | null) {
   if (ms === null) return "—";

@@ -12,7 +12,7 @@ import {
 } from "../features/workflow-builder/model/graph";
 import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
 import { validateCanvas } from "../features/workflow-builder/validation/validation";
-import { createQueryClient } from "../lib/api/query";
+import { createQueryClient } from "../lib/query/client";
 
 test("switching trigger kind keeps edges, validates one root and supports undo", () => {
   const draft = {

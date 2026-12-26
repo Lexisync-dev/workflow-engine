@@ -16,12 +16,12 @@ import {
   PackageOpen,
 } from "lucide-react";
 import { useState } from "react";
-import { apiMessage } from "../../../lib/api/query";
-import { useApiQuery } from "../../../lib/api/useApi";
-import { usePreferences } from "../../../lib/preferences";
-import { listWorkflows } from "../actions";
+import { listWorkflows } from "../../../lib/api/actions";
+import { apiMessage } from "../../../lib/query/client";
+import { workflowKeys } from "../../../lib/query/keys";
+import { useApiQuery } from "../../../lib/query/useApi";
+import { usePreferences } from "../../../lib/stores/preferences";
 import { orderStarterName } from "../model/order-starter";
-import { workflowKeys } from "../query-keys";
 
 export function WorkflowMenu({
   disabled,

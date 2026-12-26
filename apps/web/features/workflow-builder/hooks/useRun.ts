@@ -1,12 +1,12 @@
 import type { PlaygroundResult } from "@workflow/contracts";
 import { toast } from "@workflow/ui";
 import { useEffect, useRef, useState } from "react";
-import { apiMessage } from "../../../lib/api/query";
-import { useApiQuery } from "../../../lib/api/useApi";
-import { usePreferences } from "../../../lib/preferences";
-import { runResult } from "../actions";
-import { isActiveStatus } from "../execution-panel/run-state";
-import { workflowKeys } from "../query-keys";
+import { runResult } from "../../../lib/api/actions";
+import { isActiveStatus } from "../../../lib/executions/run-state";
+import { apiMessage } from "../../../lib/query/client";
+import { workflowKeys } from "../../../lib/query/keys";
+import { useApiQuery } from "../../../lib/query/useApi";
+import { usePreferences } from "../../../lib/stores/preferences";
 
 export function isActive(result?: PlaygroundResult) {
   return !result || isActiveStatus(result.status);

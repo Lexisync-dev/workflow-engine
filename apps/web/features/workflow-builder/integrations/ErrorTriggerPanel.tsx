@@ -1,13 +1,12 @@
 import type { PlaygroundVersion, TriggerAction } from "@workflow/contracts";
 import { Button, Label, NativeSelect, NativeSelectOption } from "@workflow/ui";
-import { useApiMutation, useApiQuery } from "../../../lib/api/useApi";
 import {
   changeErrorTrigger,
   errorTriggerStatus,
-  listWorkflows,
-} from "../actions";
+} from "../../../lib/api/actions";
+import { useWorkflowList } from "../../../lib/query/resources";
+import { useApiMutation, useApiQuery } from "../../../lib/query/useApi";
 import s from "../builder.module.css";
-import { workflowKeys } from "../query-keys";
 
 export function FailureSource({
   workflowId,
@@ -18,7 +17,7 @@ export function FailureSource({
   value: string;
   change: (id: string) => void;
 }) {
-  const query = useApiQuery(workflowKeys.list, () => listWorkflows(), {
+  const query = useWorkflowList({
     gcTime: 0,
   });
   const sources = query.data?.filter((w) => w.id !== workflowId) ?? [];
@@ -64,7 +63,7 @@ export function ErrorTriggerPanel({
   });
   const mutation = useApiMutation(changeErrorTrigger, [key]);
   const state = query.data;
-  const sources = useApiQuery(workflowKeys.list, () => listWorkflows(), {
+  const sources = useWorkflowList({
     enabled: !!state?.sourceWorkflowId,
   });
   const name = sources.data?.find(

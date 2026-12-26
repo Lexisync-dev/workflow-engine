@@ -7,7 +7,7 @@ import {
   defaults,
   type Preferences,
   usePreferences,
-} from "../../lib/preferences";
+} from "../../lib/stores/preferences";
 
 function Choice({
   title,

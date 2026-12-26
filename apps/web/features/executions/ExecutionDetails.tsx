@@ -8,18 +8,18 @@ import {
   toast,
 } from "@workflow/ui";
 import { useState } from "react";
-import { apiMessage } from "../../lib/api/query";
-import { useApiMutation, useApiQuery } from "../../lib/api/useApi";
 import {
   cancelRun,
   inspectRun,
   rerunWorkflow,
   retryDelivery,
   retryFailedRun,
-} from "../workflow-builder/actions";
+} from "../../lib/api/actions";
+import { isActiveStatus } from "../../lib/executions/run-state";
+import { apiMessage } from "../../lib/query/client";
+import { workflowKeys } from "../../lib/query/keys";
+import { useApiMutation, useApiQuery } from "../../lib/query/useApi";
 import { RunInspector } from "../workflow-builder/execution-panel/RunHistory";
-import { isActiveStatus } from "../workflow-builder/execution-panel/run-state";
-import { workflowKeys } from "../workflow-builder/query-keys";
 import { Playback } from "./Playback";
 
 export function ExecutionDetails({

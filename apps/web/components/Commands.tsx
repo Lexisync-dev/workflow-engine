@@ -15,10 +15,8 @@ import {
 } from "@workflow/ui";
 import { ArrowUpRight, Search, Workflow } from "lucide-react";
 import { useEffect, useState } from "react";
-import { listWorkflows } from "../features/workflow-builder/actions";
-import { workflowKeys } from "../features/workflow-builder/query-keys";
-import { useApiQuery } from "../lib/api/useApi";
-import { usePreferences } from "../lib/preferences";
+import { useWorkflowList } from "../lib/query/resources";
+import { usePreferences } from "../lib/stores/preferences";
 import { opensCommands } from "./command-shortcut";
 
 const destinations = [
@@ -54,7 +52,7 @@ export function Commands({
   const [visible, set] = useState(false);
   const open = builder?.open ?? visible;
   const toggle = builder?.toggle ?? set;
-  const entries = useApiQuery(workflowKeys.list, listWorkflows, {
+  const entries = useWorkflowList({
     enabled: open,
   });
   useEffect(() => {

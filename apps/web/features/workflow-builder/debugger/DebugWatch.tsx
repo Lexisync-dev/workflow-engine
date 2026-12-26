@@ -1,15 +1,15 @@
 import { Button, Input } from "@workflow/ui";
 import { useReactFlow } from "@xyflow/react";
 import { useState } from "react";
-import { useApiQuery } from "../../../lib/api/useApi";
+import { inspectRun } from "../../../lib/api/actions";
+import { workflowKeys } from "../../../lib/query/keys";
+import { useApiQuery } from "../../../lib/query/useApi";
 import { timeline } from "../../executions/run-timeline";
-import { inspectRun } from "../actions";
 import { DataViewer } from "../data-viewer/DataViewer";
 import {
   historySnapshot,
   previewExpression,
 } from "../expressions/expression-preview";
-import { workflowKeys } from "../query-keys";
 
 export function DebugWatch({
   workflow,

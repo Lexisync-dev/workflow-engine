@@ -6,7 +6,7 @@ import {
   RunInspector,
   RunRow,
 } from "../features/workflow-builder/execution-panel/RunHistory";
-import { rerunRequest } from "../features/workflow-builder/execution-panel/rerun-input";
+import { rerunRequest } from "../lib/executions/rerun-input";
 import { renderResults } from "./render-results";
 
 const time = "2026-12-18T10:00:00Z";
@@ -271,9 +271,7 @@ test("Logs opens on the current worker run and offers the run list", () => {
 });
 
 test("saved events remain inspectable without logging infrastructure or after retention", async () => {
-  const { readRunLogs } = await import(
-    "../features/workflow-builder/execution-panel/run-logs"
-  );
+  const { readRunLogs } = await import("../lib/executions/run-logs");
   const { LogEntries } = await import(
     "../features/workflow-builder/execution-panel/RunLogs"
   );
@@ -361,9 +359,7 @@ test("Traces opens on the current run and renders expandable span details", asyn
 });
 
 test("empty trace searches are distinct from unavailable Tempo", async () => {
-  const { readRunTraces } = await import(
-    "../features/workflow-builder/execution-panel/run-traces"
-  );
+  const { readRunTraces } = await import("../lib/executions/run-traces");
   const { TraceList } = await import(
     "../features/workflow-builder/execution-panel/RunTraces"
   );

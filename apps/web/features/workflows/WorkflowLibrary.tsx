@@ -14,11 +14,9 @@ import {
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { WorkspaceShell } from "../../components/WorkspaceShell";
-import { apiMessage } from "../../lib/api/query";
-import { useApiQuery } from "../../lib/api/useApi";
-import { listWorkflows } from "../workflow-builder/actions";
+import { apiMessage } from "../../lib/query/client";
+import { useWorkflowList } from "../../lib/query/resources";
 import { Glyph } from "../workflow-builder/nodes/NodeGlyph";
-import { workflowKeys } from "../workflow-builder/query-keys";
 import { Activation } from "./Activation";
 import { ImportWorkflow } from "./ImportWorkflow";
 import { libraryRows, personalRows } from "./library";
@@ -27,7 +25,7 @@ import { WorkflowActions } from "./WorkflowActions";
 
 export default function Home() {
   const [search, setSearch] = useState("");
-  const library = useApiQuery(workflowKeys.list, listWorkflows);
+  const library = useWorkflowList();
   const [grid, setGrid] = useState(false);
   const [status, setStatus] = useState("all");
   const [sort, setSort] = useState("recent");

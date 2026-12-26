@@ -8,7 +8,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import type { ApiError } from "@workflow/contracts";
-import { unwrap } from "./query";
+import { unwrap } from "./client";
 
 export function useApiQuery<T extends object, Selected = T>(
   queryKey: QueryKey,

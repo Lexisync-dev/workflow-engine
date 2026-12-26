@@ -3,13 +3,13 @@
 import { Button, NativeSelect, NativeSelectOption } from "@workflow/ui";
 import Link from "next/link";
 import { useState } from "react";
-import { apiMessage } from "../../lib/api/query";
-import { useApiMutation, useApiQuery } from "../../lib/api/useApi";
 import {
   saveWorkflow,
   versionHistory,
   versionSnapshot,
-} from "../workflow-builder/actions";
+} from "../../lib/api/actions";
+import { apiMessage } from "../../lib/query/client";
+import { useApiMutation, useApiQuery } from "../../lib/query/useApi";
 import { Changes } from "./Changes";
 import { restoreDraft } from "./restore";
 

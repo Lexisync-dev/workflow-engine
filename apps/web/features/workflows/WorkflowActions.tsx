@@ -14,14 +14,14 @@ import {
 } from "@workflow/ui";
 import { Copy, Ellipsis, Pencil } from "lucide-react";
 import { useState } from "react";
-import { apiMessage } from "../../lib/api/query";
-import { useApiMutation } from "../../lib/api/useApi";
 import {
   createTemplate,
   loadWorkflow,
   manageWorkflow,
-} from "../workflow-builder/actions";
-import { workflowKeys } from "../workflow-builder/query-keys";
+} from "../../lib/api/actions";
+import { apiMessage } from "../../lib/query/client";
+import { workflowKeys } from "../../lib/query/keys";
+import { useApiMutation } from "../../lib/query/useApi";
 import { portable } from "./transfer";
 
 export function WorkflowActions({ entry }: { entry: PlaygroundEntry }) {

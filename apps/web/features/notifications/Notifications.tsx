@@ -5,12 +5,11 @@ import { Button, toast } from "@workflow/ui";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { WorkspaceShell } from "../../components/WorkspaceShell";
-import { unwrap } from "../../lib/api/query";
-import { useApiQuery } from "../../lib/api/useApi";
-import { displayTime, usePreferences } from "../../lib/preferences";
-import { listCredentials } from "../credentials/actions";
+import { workspaceRuns } from "../../lib/api/actions";
+import { unwrap } from "../../lib/query/client";
+import { useCredentials, useDependencies } from "../../lib/query/resources";
+import { displayTime, usePreferences } from "../../lib/stores/preferences";
 import { ExecutionDetails } from "../executions/ExecutionDetails";
-import { dependencies, workspaceRuns } from "../workflow-builder/actions";
 import { notices, readIds } from "./notices";
 
 const key = "workflow:read-notices:v1";
@@ -48,10 +47,10 @@ export default function Notifications() {
     refetchInterval: 30000,
     gcTime: 0,
   });
-  const credentials = useApiQuery(["credentials"], listCredentials, {
+  const credentials = useCredentials({
     refetchOnMount: "always",
   });
-  const refs = useApiQuery(["dependencies"], dependencies, {
+  const refs = useDependencies({
     refetchOnMount: "always",
   });
   const items = notices(

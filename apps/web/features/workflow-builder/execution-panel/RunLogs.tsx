@@ -1,8 +1,8 @@
 import { Button, Input, NativeSelect, NativeSelectOption } from "@workflow/ui";
 import { Search, X } from "lucide-react";
 import { useState } from "react";
+import type { LogPage } from "../../../lib/executions/run-logs";
 import s from "./logs.module.css";
-import type { LogPage } from "./run-logs";
 
 export function filterLogs(
   entries: LogPage["entries"],

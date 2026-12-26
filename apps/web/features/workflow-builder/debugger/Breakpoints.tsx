@@ -6,9 +6,9 @@ import {
   DialogTitle,
 } from "@workflow/ui";
 import { createContext, useEffect, useRef, useState } from "react";
-import { useApiMutation } from "../../../lib/api/useApi";
-import { releaseBreakpoint } from "../actions";
-import { workflowKeys } from "../query-keys";
+import { releaseBreakpoint } from "../../../lib/api/actions";
+import { workflowKeys } from "../../../lib/query/keys";
+import { useApiMutation } from "../../../lib/query/useApi";
 import { useBuilderStore } from "../stores/useBuilderStore";
 export const DebugContext = createContext<{
   marks: string[];

@@ -1,9 +1,7 @@
 import { hasRequestBody, httpMethods } from "@workflow/node-definitions";
 import { Label, NativeSelect, NativeSelectOption } from "@workflow/ui";
 import Link from "next/link";
-import { useApiQuery } from "../../../lib/api/useApi";
-import { listCredentials } from "../../credentials/actions";
-import { listHttpTargets } from "../actions";
+import { useCredentials, useHttpTargets } from "../../../lib/query/resources";
 import s from "../builder.module.css";
 
 type Settings = Record<string, string>;
@@ -15,8 +13,8 @@ export function HttpSettings({
   config: Settings;
   change: (config: Settings) => void;
 }) {
-  const policy = useApiQuery(["http-targets"], listHttpTargets);
-  const vault = useApiQuery(["credentials"], listCredentials);
+  const policy = useHttpTargets();
+  const vault = useCredentials();
   const targets = policy.data?.targets ?? [];
   const endpoints = targets.filter((t) => t.method === config.method);
   const urls = [...new Set(endpoints.map((t) => t.url))];

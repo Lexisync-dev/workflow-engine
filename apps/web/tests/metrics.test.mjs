@@ -5,7 +5,7 @@ import {
   MetricSummary,
   sortTimings,
 } from "../features/workflow-builder/execution-panel/RunMetrics";
-import { measureRun } from "../features/workflow-builder/execution-panel/run-metrics";
+import { measureRun } from "../lib/executions/run-metrics";
 import { renderResults } from "./render-results";
 
 const time = (ms) => new Date(ms).toISOString();

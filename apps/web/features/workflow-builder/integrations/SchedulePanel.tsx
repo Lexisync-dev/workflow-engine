@@ -9,8 +9,8 @@ import {
 } from "@workflow/ui";
 import { Clock3 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useApiMutation, useApiQuery } from "../../../lib/api/useApi";
-import { changeSchedule, scheduleStatus } from "../actions";
+import { changeSchedule, scheduleStatus } from "../../../lib/api/actions";
+import { useApiMutation, useApiQuery } from "../../../lib/query/useApi";
 import s from "../builder.module.css";
 
 const presets = [

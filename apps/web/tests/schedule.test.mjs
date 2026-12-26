@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Inspector } from "../features/workflow-builder/inspector/Nodes";
 import { tile, wire } from "../features/workflow-builder/model/graph";
 import { validateCanvas } from "../features/workflow-builder/validation/validation";
-import { createQueryClient } from "../lib/api/query";
+import { createQueryClient } from "../lib/query/client";
 
 test("schedule inspector distinguishes an active version from the edited preview", () => {
   const client = createQueryClient();

@@ -3,10 +3,9 @@ import { Button, Input } from "@workflow/ui";
 import Link from "next/link";
 import { useState } from "react";
 import { WorkspaceShell } from "../../components/WorkspaceShell";
-import { useApiQuery } from "../../lib/api/useApi";
-import { dependencies } from "../workflow-builder/actions";
+import { useDependencies } from "../../lib/query/resources";
 export default function Dependencies() {
-  const q = useApiQuery(["dependencies"], dependencies, {
+  const q = useDependencies({
     refetchOnMount: "always",
   });
   const [search, filter] = useState("");

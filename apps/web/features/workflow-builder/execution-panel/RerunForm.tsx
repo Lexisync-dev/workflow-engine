@@ -10,8 +10,8 @@ import {
 } from "@workflow/ui";
 import { Play } from "lucide-react";
 import { useId, useState } from "react";
+import { rerunRequest } from "../../../lib/executions/rerun-input";
 import s from "./history.module.css";
-import { rerunRequest } from "./rerun-input";
 
 export function RerunForm({
   run,

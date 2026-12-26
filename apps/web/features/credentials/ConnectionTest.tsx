@@ -9,16 +9,16 @@ import {
 } from "@workflow/ui";
 import Link from "next/link";
 import { useState } from "react";
-import { useApiMutation, useApiQuery } from "../../lib/api/useApi";
 import {
   executeWorkflow,
-  listHttpTargets,
   publishWorkflow,
   runResult,
   saveWorkflow,
-} from "../workflow-builder/actions";
-import { isActiveStatus } from "../workflow-builder/execution-panel/run-state";
-import { workflowKeys } from "../workflow-builder/query-keys";
+} from "../../lib/api/actions";
+import { isActiveStatus } from "../../lib/executions/run-state";
+import { workflowKeys } from "../../lib/query/keys";
+import { useHttpTargets } from "../../lib/query/resources";
+import { useApiMutation, useApiQuery } from "../../lib/query/useApi";
 import { probeDraft } from "./probe";
 
 async function check(row: CredentialMetadata, target: HttpTarget) {
@@ -30,7 +30,7 @@ async function check(row: CredentialMetadata, target: HttpTarget) {
 }
 export function ConnectionTest({ row }: { row: CredentialMetadata }) {
   const [open, set] = useState(false);
-  const policy = useApiQuery(["http-targets"], listHttpTargets, {
+  const policy = useHttpTargets({
     enabled: open,
   });
   const probe = useApiMutation(check, [

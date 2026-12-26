@@ -16,13 +16,13 @@ import {
 import { KeyRound, Plus, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
-import { useApiQuery } from "../../lib/api/useApi";
 import {
   credentialUsage,
-  listCredentials,
   revokeCredential,
   saveCredential,
-} from "./actions";
+} from "../../lib/api/credentials";
+import { useCredentials } from "../../lib/query/resources";
+import { useApiQuery } from "../../lib/query/useApi";
 import { ConnectionTest } from "./ConnectionTest";
 
 type Edit =
@@ -39,7 +39,7 @@ const kinds = {
 };
 
 export function CredentialManager() {
-  const query = useApiQuery(["credentials"], listCredentials);
+  const query = useCredentials();
   const [edit, setEdit] = useState<Edit | null>(null);
   const [busy, setBusy] = useState(false);
   const [search, filter] = useState("");

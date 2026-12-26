@@ -20,7 +20,7 @@ async function requestParts(input, options) {
 
 const headers = new Headers();
 mock.module("next/headers", () => ({ headers: async () => headers }));
-const actions = await import("../features/workflow-builder/actions");
+const actions = await import("../lib/api/actions");
 const workflowId = "11111111-1111-4111-8111-111111111111";
 const versionId = "22222222-2222-4222-8222-222222222222";
 const runId = "33333333-3333-4333-8333-333333333333";
@@ -403,7 +403,7 @@ test("Axios does not expose upstream failures or carry credentials into another 
 
 test("credential actions restrict paths and keep provider error details server-side", async () => {
   const { listCredentials, saveCredential, revokeCredential } = await import(
-    "../features/credentials/actions"
+    "../lib/api/credentials"
   );
   const original = globalThis.fetch;
   const calls = [];

@@ -30,6 +30,7 @@ import {
   wire,
 } from "../model/graph";
 import { createEditorHistory } from "./editor-history";
+import { previewActions } from "./preview-actions";
 
 type Sheet = "nodes" | "inspector" | null;
 type ExecutionView = "results" | "history" | Diagnostic;
@@ -185,15 +186,7 @@ export function createBuilderStore(
       canUndo: false,
       canRedo: false,
       actions: {
-        setPreview: (patch) =>
-          set((state) => ({
-            preview: {
-              ...state.preview,
-              ...(patch.source ? { overrideInput: false } : {}),
-              ...patch,
-            },
-          })),
-        clearPreview: () => set({ preview: { source: "sample" } }),
+        ...previewActions(set),
         finishEdit: history.finish,
         addNote: ({ x, y }) => {
           const { annotations } = get();

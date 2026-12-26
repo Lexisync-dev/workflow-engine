@@ -6,9 +6,9 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@workflow/ui";
-import { useApiQuery } from "../../../lib/api/useApi";
+import { versionHistory, versionSnapshot } from "../../../lib/api/actions";
+import { useApiQuery } from "../../../lib/query/useApi";
 import { Changes } from "../../versions/Changes";
-import { versionHistory, versionSnapshot } from "../actions";
 
 export function PublishReview({
   version,

@@ -1,5 +1,5 @@
 import type { PlaygroundResult } from "@workflow/contracts";
-import { isActiveStatus } from "../execution-panel/run-state";
+import { isActiveStatus } from "../../../lib/executions/run-state";
 import type { Draft } from "../model/graph";
 
 export type NodeStatus =

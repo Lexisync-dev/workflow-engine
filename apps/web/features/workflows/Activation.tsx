@@ -11,15 +11,15 @@ import {
 } from "@workflow/ui";
 import { Radio } from "lucide-react";
 import Link from "next/link";
-import { useApiQuery } from "../../lib/api/useApi";
-import { deliveries, loadWorkflow } from "../workflow-builder/actions";
+import { deliveries, loadWorkflow } from "../../lib/api/actions";
+import { workflowKeys } from "../../lib/query/keys";
+import { useApiQuery } from "../../lib/query/useApi";
 import { ErrorTriggerPanel } from "../workflow-builder/integrations/ErrorTriggerPanel";
 import {
   SchedulePanel,
   Upcoming,
 } from "../workflow-builder/integrations/SchedulePanel";
 import { WebhookPanel } from "../workflow-builder/integrations/WebhookPanel";
-import { workflowKeys } from "../workflow-builder/query-keys";
 export function Activation({ entry }: { entry: PlaygroundEntry }) {
   const client = useQueryClient();
   if (!entry.activeVersionNo && (!entry.trigger || entry.trigger === "manual"))

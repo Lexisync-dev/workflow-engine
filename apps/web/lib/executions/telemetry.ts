@@ -1,5 +1,5 @@
 import type { RunSummary } from "@workflow/contracts";
-import { isLocal } from "../../../lib/environment";
+import { isLocal } from "../environment";
 
 // Explicitly project the run so diagnostics never serialize the input or node outputs.
 export function runSummary(detail: RunSummary): RunSummary {

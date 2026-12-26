@@ -12,10 +12,10 @@ import {
 import { FolderInput, Star } from "lucide-react";
 import { useState } from "react";
 import { create } from "zustand";
-import { apiMessage } from "../../lib/api/query";
-import { useApiMutation } from "../../lib/api/useApi";
-import { organizeWorkflow } from "../workflow-builder/actions";
-import { workflowKeys } from "../workflow-builder/query-keys";
+import { organizeWorkflow } from "../../lib/api/actions";
+import { apiMessage } from "../../lib/query/client";
+import { workflowKeys } from "../../lib/query/keys";
+import { useApiMutation } from "../../lib/query/useApi";
 import { type Organization, tags } from "./library";
 
 const key = "workflow:library:v1";

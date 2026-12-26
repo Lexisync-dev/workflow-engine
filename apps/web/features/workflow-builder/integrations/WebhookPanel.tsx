@@ -9,9 +9,9 @@ import {
 } from "@workflow/ui";
 import { Copy, RefreshCw } from "lucide-react";
 import Link from "next/link";
-import { useApiMutation, useApiQuery } from "../../../lib/api/useApi";
-import { listCredentials } from "../../credentials/actions";
-import { changeWebhook, webhookStatus } from "../actions";
+import { changeWebhook, webhookStatus } from "../../../lib/api/actions";
+import { useCredentials } from "../../../lib/query/resources";
+import { useApiMutation, useApiQuery } from "../../../lib/query/useApi";
 import s from "../builder.module.css";
 
 export function WebhookCredential({
@@ -21,7 +21,7 @@ export function WebhookCredential({
   value: string;
   change: (id: string) => void;
 }) {
-  const vault = useApiQuery(["credentials"], listCredentials, {
+  const vault = useCredentials({
     refetchOnWindowFocus: true,
   });
   const options =

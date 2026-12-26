@@ -6,7 +6,7 @@ import {
   type CredentialMetadata,
   type CredentialUse,
 } from "@workflow/contracts";
-import { request } from "../../lib/api/client";
+import { request } from "./client";
 
 export async function listCredentials() {
   return request<CredentialList>("credentials");

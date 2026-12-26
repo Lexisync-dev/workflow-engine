@@ -3,8 +3,8 @@ import { Button, Input } from "@workflow/ui";
 import Link from "next/link";
 import { useState } from "react";
 import { WorkspaceShell } from "../../components/WorkspaceShell";
-import { useApiQuery } from "../../lib/api/useApi";
-import { analytics } from "../workflow-builder/actions";
+import { analytics } from "../../lib/api/actions";
+import { useApiQuery } from "../../lib/query/useApi";
 import { date, interval, outcomes } from "./report";
 export default function Analytics() {
   const [end, setEnd] = useState(() => date(Date.now()));

@@ -12,11 +12,11 @@ import {
 } from "@workflow/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { apiMessage } from "../../lib/api/query";
-import { useApiMutation, useApiQuery } from "../../lib/api/useApi";
-import { listCredentials } from "../credentials/actions";
-import { listHttpTargets, saveWorkflow } from "../workflow-builder/actions";
-import { workflowKeys } from "../workflow-builder/query-keys";
+import { saveWorkflow } from "../../lib/api/actions";
+import { apiMessage } from "../../lib/query/client";
+import { workflowKeys } from "../../lib/query/keys";
+import { useCredentials, useHttpTargets } from "../../lib/query/resources";
+import { useApiMutation } from "../../lib/query/useApi";
 import { parseTransfer, remap } from "./transfer";
 
 export function ImportWorkflow() {
@@ -45,10 +45,10 @@ export function Form({
     initial,
   );
   const [choices, pick] = useState(new Map<string, string>());
-  const vault = useApiQuery(["credentials"], listCredentials, {
+  const vault = useCredentials({
     enabled: !!file?.slots.length,
   });
-  const policy = useApiQuery(["http-targets"], listHttpTargets, {
+  const policy = useHttpTargets({
     enabled: !!file?.slots.length,
   });
   const save = useApiMutation(saveWorkflow, [workflowKeys.list]);

@@ -216,3 +216,15 @@ test("map nested sample or overridden input without changing recorded outputs", 
   expect(original.inputs.has("")).toBe(false);
   expect(mapped.outputs).toBe(original.outputs);
 });
+
+test("preview actions isolate editor sessions and clear sample overrides on source changes", () => {
+  const first = createBuilderStore(orderStarter());
+  const second = createBuilderStore(orderStarter());
+  const { setPreview, clearPreview } = first.getState().actions;
+  setPreview({ overrideInput: true, sample: '{"hours":42}' });
+  setPreview({ source: "history" });
+  expect(first.getState().preview.overrideInput).toBe(false);
+  expect(second.getState().preview).toEqual({ source: "sample" });
+  clearPreview();
+  expect(first.getState().preview).toEqual({ source: "sample" });
+});

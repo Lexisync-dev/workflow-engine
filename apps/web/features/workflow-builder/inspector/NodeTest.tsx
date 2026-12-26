@@ -1,9 +1,9 @@
 import { Button } from "@workflow/ui";
 import { FlaskConical } from "lucide-react";
 import { useState } from "react";
-import { apiMessage } from "../../../lib/api/query";
-import { useApiMutation } from "../../../lib/api/useApi";
-import { testWorkflow } from "../actions";
+import { testWorkflow } from "../../../lib/api/actions";
+import { apiMessage } from "../../../lib/query/client";
+import { useApiMutation } from "../../../lib/query/useApi";
 import { testSnapshot } from "../expressions/expression-preview";
 import type { Tile } from "../model/graph";
 import { useBuilderStore } from "../stores/useBuilderStore";

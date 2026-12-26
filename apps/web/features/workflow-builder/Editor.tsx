@@ -39,20 +39,9 @@ import {
 } from "react";
 import { Commands } from "../../components/Commands";
 import { ThemeToggle } from "../../components/ThemeToggle";
-import { apiMessage } from "../../lib/api/query";
-import { useApiMutation, useApiQuery } from "../../lib/api/useApi";
-import { usePreferences } from "../../lib/preferences";
-import { listCredentials } from "../credentials/actions";
-import {
-  cancelRun,
-  debugWorkflow,
-  executeWorkflow,
-  listHttpTargets,
-  publishWorkflow,
-  retryDelivery,
-  saveWorkflow,
-  testWorkflow,
-} from "./actions";
+import { apiMessage } from "../../lib/query/client";
+import { useCredentials, useHttpTargets } from "../../lib/query/resources";
+import { usePreferences } from "../../lib/stores/preferences";
 import type { Source } from "./Builder";
 import s from "./builder.module.css";
 import { useFitCanvas } from "./canvas/AnnotationsLayer";
@@ -63,6 +52,7 @@ import { Breakpoints, DebugContext } from "./debugger/Breakpoints";
 import { Results } from "./execution-panel/Results";
 import { testSnapshot } from "./expressions/expression-preview";
 import { useDraftRecovery } from "./hooks/useDraftRecovery";
+import { useEditorMutations } from "./hooks/useEditorMutations";
 import { usePanel } from "./hooks/usePanel";
 import { useRun } from "./hooks/useRun";
 import { NodeEditor } from "./inspector/NodeEditor";
@@ -79,7 +69,6 @@ import {
 import { catalog } from "./nodes/node-catalog";
 import { edgeStatuses, nodeStatuses } from "./nodes/node-status";
 import { Palette } from "./nodes/Palette";
-import { workflowKeys } from "./query-keys";
 import { BuilderStoreContext, useBuilderStore } from "./stores/useBuilderStore";
 import { EditorControls } from "./toolbar/EditorControls";
 import { PublishReview } from "./toolbar/PublishReview";
@@ -146,17 +135,12 @@ export function Editor({
   const [pending, setPending] = useState<
     "save" | "publish" | "run" | "test" | "dispatch" | "cancel" | null
   >(null);
-  const save = useApiMutation(saveWorkflow, [workflowKeys.list]);
-  const publish = useApiMutation(publishWorkflow, [workflowKeys.list]);
-  const execute = useApiMutation(executeWorkflow);
+  const { save, publish, execute, pausedRun, cancel, preview, deliver } =
+    useEditorMutations();
   const [commands, showCommands] = useState(false);
   const [debugging, debug] = useState(false);
   const [marks, mark] = useState<string[]>([]);
   const pins = useBuilderStore((s) => s.preview.pinned?.ports);
-  const pausedRun = useApiMutation(debugWorkflow);
-  const cancel = useApiMutation(cancelRun);
-  const preview = useApiMutation(testWorkflow);
-  const deliver = useApiMutation(retryDelivery);
   const busy = pending !== null;
   const [version, setVersion] = useState<PlaygroundVersion | undefined>(saved);
   const recovery = useDraftRecovery(starter ?? "local", version);
@@ -239,10 +223,10 @@ export function Editor({
     [nodes, edges],
   );
   const http = nodes.some((n) => n.data.kind === "httpRequest");
-  const vault = useApiQuery(["credentials"], listCredentials, {
+  const vault = useCredentials({
     enabled: http || nodes.some((n) => n.data.kind === "webhook"),
   });
-  const targets = useApiQuery(["http-targets"], listHttpTargets, {
+  const targets = useHttpTargets({
     enabled: http,
   });
   const warnings = useMemo(

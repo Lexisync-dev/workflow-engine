@@ -1,5 +1,5 @@
 import { ChartGantt, ChevronRight, CircleAlert } from "lucide-react";
-import type { TracePage } from "./run-traces";
+import type { TracePage } from "../../../lib/executions/run-traces";
 import s from "./traces.module.css";
 
 function ms(value: number) {
