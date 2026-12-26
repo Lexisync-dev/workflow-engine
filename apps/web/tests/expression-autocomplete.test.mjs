@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
+import { applyCompletion } from "@workflow/expression-editor";
 import { completeFields } from "@workflow/expressions";
-import { applyCompletion } from "../features/workflow-builder/expressions/expression-editor";
 import {
   previewContext,
   previewSource,

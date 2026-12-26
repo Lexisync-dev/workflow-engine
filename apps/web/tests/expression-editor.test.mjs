@@ -1,10 +1,7 @@
 import { expect, test } from "bun:test";
+import { insertReference, referenceOptions } from "@workflow/expression-editor";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import {
-  insertReference,
-  referenceOptions,
-} from "../features/workflow-builder/expressions/expression-editor";
 import { Inspector } from "../features/workflow-builder/inspector/Nodes";
 import { tile } from "../features/workflow-builder/model/graph";
 import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";

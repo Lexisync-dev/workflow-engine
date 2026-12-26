@@ -24,9 +24,10 @@ import {
 import { useEffect, useRef, useState } from "react";
 import type { referenceOptions } from "./expression-editor";
 import {
+  type PreviewData,
+  type PreviewSnapshot,
   previewContext,
   previewExpression,
-  type previewSource,
 } from "./expression-preview";
 import { FieldMapper } from "./FieldMapper";
 import { createFieldDrag } from "./field-mapping";
@@ -55,13 +56,15 @@ const highlight = ViewPlugin.fromClass(
 );
 type Props = ReturnType<typeof referenceOptions> & {
   nodeId: string;
-  data: ReturnType<typeof previewSource>;
+  data: PreviewData;
+  mapped?: PreviewSnapshot;
   initial: string;
   close: () => void;
   apply: (text: string) => void;
 };
 export default function ExpressionStudio({
   initial,
+  mapped,
   nodeId,
   data,
   ancestors,
@@ -74,7 +77,13 @@ export default function ExpressionStudio({
   const editor = useRef<EditorView | null>(null);
   const [host, mount] = useState<HTMLDivElement | null>(null);
   const [dragged] = useState(createFieldDrag);
-  const [context] = useState(() => ({ data, ancestors, options, nodeId }));
+  const [context] = useState(() => ({
+    data,
+    ancestors,
+    options,
+    nodeId,
+    mapped,
+  }));
   useEffect(() => {
     if (!host) return;
     const view = new EditorView({
@@ -93,7 +102,7 @@ export default function ExpressionStudio({
           },
           drop(e, v) {
             if (!e.dataTransfer) return false;
-            const path = dragged.drop(e.dataTransfer, context.data.snapshot);
+            const path = dragged.drop(e.dataTransfer, context.mapped);
             if (!path) return false;
             e.preventDefault();
             const pos =
@@ -241,12 +250,12 @@ export default function ExpressionStudio({
               </button>
             ))}
             <FieldMapper
-              snapshot={data.snapshot}
+              snapshot={mapped}
               upstream={upstream}
               insert={(path) => insert(`{{ ${path} }}`)}
               drag={(path, transfer) => {
-                if (path && transfer && data.snapshot)
-                  dragged.start(path, data.snapshot, transfer);
+                if (path && transfer && mapped)
+                  dragged.start(path, mapped, transfer);
                 else dragged.cancel();
               }}
             />

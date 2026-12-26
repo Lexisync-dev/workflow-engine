@@ -1,3 +1,4 @@
+import { referenceOptions } from "@workflow/expression-editor";
 import { evaluateExpression, validateExpression } from "@workflow/expressions";
 import {
   comparisons,
@@ -13,7 +14,6 @@ import {
   PreviewInput,
   PreviewSourceSelect,
 } from "../expressions/ExpressionPreview";
-import { referenceOptions } from "../expressions/expression-editor";
 import {
   previewContext,
   previewSource,

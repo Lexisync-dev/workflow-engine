@@ -1,8 +1,8 @@
 import { DataViewer } from "@workflow/data-viewer";
+import { referenceOptions } from "@workflow/expression-editor";
 import { NativeSelect, NativeSelectOption } from "@workflow/ui";
 import { useState } from "react";
 import { PreviewInput } from "../expressions/ExpressionPreview";
-import { referenceOptions } from "../expressions/expression-editor";
 import { previewSource } from "../expressions/expression-preview";
 import type { Tile } from "../model/graph";
 

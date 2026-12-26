@@ -3,8 +3,8 @@ import {
   type PlaygroundGraph,
   type PlaygroundKind,
 } from "@workflow/contracts";
+import { upstreamNodes } from "@workflow/expression-editor";
 import { validateTriggerInput } from "@workflow/node-definitions";
-import { upstreamNodes } from "../expressions/expression-editor";
 import { type Draft, serialize, type Tile } from "../model/graph";
 
 // Explicitly opt in only local, single-input nodes. The server independently

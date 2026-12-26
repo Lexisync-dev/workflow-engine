@@ -1,3 +1,4 @@
+import { referenceOptions } from "@workflow/expression-editor";
 import { evaluateExpression, validateExpression } from "@workflow/expressions";
 import { ItemError, splitOut } from "@workflow/items";
 import { checkJson, object, ValidationError } from "@workflow/node-definitions";
@@ -5,7 +6,6 @@ import {
   PreviewInput,
   PreviewSourceSelect,
 } from "../expressions/ExpressionPreview";
-import { referenceOptions } from "../expressions/expression-editor";
 import {
   previewContext,
   previewSource,

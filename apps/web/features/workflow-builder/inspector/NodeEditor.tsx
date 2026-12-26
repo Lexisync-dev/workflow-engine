@@ -1,4 +1,5 @@
 import { DataViewer } from "@workflow/data-viewer";
+import { MappingTarget } from "@workflow/expression-editor";
 import {
   Button,
   Dialog,
@@ -16,7 +17,6 @@ import { Pin, PinOff } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { PreviewSourceSelect } from "../expressions/ExpressionPreview";
 import { togglePin } from "../expressions/expression-preview";
-import { MappingTarget } from "../expressions/MappingTarget";
 import type { Tile } from "../model/graph";
 import { useBuilderStore } from "../stores/useBuilderStore";
 import { Fixtures } from "./Fixtures";

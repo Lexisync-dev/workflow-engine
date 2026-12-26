@@ -3,12 +3,17 @@ import {
   type FieldCompletion,
 } from "@workflow/expressions";
 import { DirectedGraph, GraphError } from "@workflow/graph";
-import type { Draft } from "../model/graph";
+export type ReferenceGraph = {
+  nodes: ReadonlyArray<{ id: string; data: { label: string } }>;
+  edges: ReadonlyArray<{
+    source: string;
+    target: string;
+    sourceHandle?: string | null;
+    targetHandle?: string | null;
+  }>;
+};
 
-export function upstreamNodes(
-  id: string,
-  { nodes, edges }: Pick<Draft, "nodes" | "edges">,
-) {
+export function upstreamNodes(id: string, { nodes, edges }: ReferenceGraph) {
   const labels = new Map(nodes.map((n) => [n.id, n.data.label]));
   try {
     const graph = new DirectedGraph(
@@ -31,10 +36,7 @@ export function upstreamNodes(
   }
 }
 
-export function referenceOptions(
-  id: string,
-  graph: Pick<Draft, "nodes" | "edges">,
-) {
+export function referenceOptions(id: string, graph: ReferenceGraph) {
   const upstream = upstreamNodes(id, graph);
   return {
     upstream,
