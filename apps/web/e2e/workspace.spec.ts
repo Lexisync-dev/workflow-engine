@@ -100,3 +100,35 @@ test("a named fixture can be pinned and cleared in the expanded editor", async (
     editor.getByRole("button", { name: "Weekend estimate" }),
   ).toBeVisible();
 });
+
+test("lazy expression editor maps sample fields and commits only on Apply", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Use template" }).first().click();
+  await page.getByText("Copy hours", { exact: true }).first().dblclick();
+  const node = page.getByRole("dialog", { name: "Node editor" });
+  const open = node.getByRole("button", { name: "Expand editor" });
+  await open.click();
+  const studio = page.getByRole("dialog", { name: "Edit expression" });
+  const preview = studio.locator("pre[aria-live]");
+  await expect(preview).toHaveText("16");
+  const code = studio.locator(".cm-content");
+  await code.click();
+  await page.keyboard.press("Control+a");
+  await studio
+    .getByRole("button", { name: "Insert $json.hourlyRate", exact: true })
+    .click();
+  await expect(preview).toHaveText("75");
+  await page.keyboard.press("Escape");
+  await expect(node.locator("#setting-value")).toHaveValue("{{ $json.hours }}");
+  await open.click();
+  await code.click();
+  await page.keyboard.press("Control+a");
+  await studio
+    .getByRole("button", { name: "Insert $json.hourlyRate", exact: true })
+    .click();
+  await studio.getByRole("button", { name: "Apply expression" }).click();
+  await expect(node.locator("#setting-value")).toHaveValue(
+    "{{ $json.hourlyRate }}",
+  );
+});

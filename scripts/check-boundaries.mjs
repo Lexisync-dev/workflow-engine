@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import ts from "typescript";
+import { checkWebImport } from "./web-boundaries.mjs";
 import { dependencies, workspaces } from "./workspaces.mjs";
 
 const browserSafe = new Set(
@@ -127,6 +128,7 @@ for (const [name, pkg] of workspaces) {
       true,
     );
     for (const { fileName: id } of importedFiles) {
+      if (name === "@workflow/web") checkWebImport(pkg.dir, file, id);
       if (
         id.startsWith(".") &&
         !resolve(dirname(file), id).startsWith(resolve(pkg.dir) + sep)
