@@ -1,5 +1,5 @@
 import { WorkspaceShell } from "../../components/WorkspaceShell";
-import { VersionHistory } from "./VersionHistory";
+import { VersionHistory } from "../../features/versions/VersionHistory";
 
 export const metadata = { title: "Version history" };
 export default async function Versions({

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { changes } from "../app/versions/version-diff";
+import { changes } from "../features/versions/version-diff";
 
 test("version comparison reports changed settings without displaying the values", () => {
   const node = { id: "a", label: "Transform", config: { value: "old" } };

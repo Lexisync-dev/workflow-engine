@@ -12,11 +12,11 @@ import {
 } from "@workflow/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { apiMessage } from "../lib/api/query";
-import { useApiMutation, useApiQuery } from "../lib/api/useApi";
-import { listHttpTargets, saveWorkflow } from "./builder/actions";
-import { workflowKeys } from "./builder/query-keys";
-import { listCredentials } from "./credentials/actions";
+import { apiMessage } from "../../lib/api/query";
+import { useApiMutation, useApiQuery } from "../../lib/api/useApi";
+import { listCredentials } from "../credentials/actions";
+import { listHttpTargets, saveWorkflow } from "../workflow-builder/actions";
+import { workflowKeys } from "../workflow-builder/query-keys";
 import { parseTransfer, remap } from "./transfer";
 
 export function ImportWorkflow() {

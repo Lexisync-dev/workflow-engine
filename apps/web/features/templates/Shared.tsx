@@ -12,9 +12,9 @@ import {
   listTemplates,
   removeTemplate,
   templateSnapshot,
-} from "../builder/actions";
-import { Form } from "../ImportWorkflow";
-import { parseTransfer } from "../transfer";
+} from "../workflow-builder/actions";
+import { Form } from "../workflows/ImportWorkflow";
+import { parseTransfer } from "../workflows/transfer";
 export function Shared({ search }: { search: string }) {
   const list = useApiQuery(["templates"], listTemplates);
   const remove = useApiMutation(removeTemplate, [["templates"]]);

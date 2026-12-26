@@ -3,14 +3,14 @@ import { connectionIssue } from "@workflow/contracts";
 import { splitOut } from "@workflow/items";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { AppendPreview } from "../app/builder/AppendPreview";
-import { createBuilderStore } from "../app/builder/builder-store";
+import { AppendPreview } from "../features/workflow-builder/AppendPreview";
+import { createBuilderStore } from "../features/workflow-builder/builder-store";
 import {
   appendPreview,
   collectionInput,
-} from "../app/builder/collection-preview";
-import { serialize, tile, wire } from "../app/builder/graph";
-import { BuilderStoreContext } from "../app/builder/useBuilderStore";
+} from "../features/workflow-builder/collection-preview";
+import { serialize, tile, wire } from "../features/workflow-builder/graph";
+import { BuilderStoreContext } from "../features/workflow-builder/useBuilderStore";
 
 test("Append previews shared upstream branches in the configured order and respects recorded outputs", () => {
   const nodes = ["manual", "splitOut", "limit", "limit", "append", "sort"].map(

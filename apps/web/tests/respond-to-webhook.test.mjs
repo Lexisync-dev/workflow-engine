@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { tile, wire } from "../app/builder/graph";
-import { validateCanvas } from "../app/builder/validation";
+import { tile, wire } from "../features/workflow-builder/graph";
+import { validateCanvas } from "../features/workflow-builder/validation";
 
 test("a single terminal webhook response accepts expression mapping and requires a webhook", () => {
   const hook = tile("webhook", "start", 0, 0);

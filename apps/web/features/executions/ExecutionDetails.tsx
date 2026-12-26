@@ -16,10 +16,10 @@ import {
   rerunWorkflow,
   retryDelivery,
   retryFailedRun,
-} from "../builder/actions";
-import { workflowKeys } from "../builder/query-keys";
-import { RunInspector } from "../builder/RunHistory";
-import { isActiveStatus } from "../builder/run-state";
+} from "../workflow-builder/actions";
+import { workflowKeys } from "../workflow-builder/query-keys";
+import { RunInspector } from "../workflow-builder/RunHistory";
+import { isActiveStatus } from "../workflow-builder/run-state";
 import { Playback } from "./Playback";
 
 export function ExecutionDetails({

@@ -1,5 +1,5 @@
 import type { CredentialMetadata, HttpTarget } from "@workflow/contracts";
-import { tile, toDraft, wire } from "../builder/graph";
+import { tile, toDraft, wire } from "../workflow-builder/graph";
 export function probeDraft(row: CredentialMetadata, target: HttpTarget) {
   if (
     row.revokedAt ||

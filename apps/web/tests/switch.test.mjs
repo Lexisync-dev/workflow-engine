@@ -2,20 +2,20 @@ import { expect, test } from "bun:test";
 import { switchRules } from "@workflow/node-definitions";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { tileHeight } from "../app/builder/alignment";
-import { layoutWorkflow } from "../app/builder/auto-layout";
-import { createBuilderStore } from "../app/builder/builder-store";
+import { tileHeight } from "../features/workflow-builder/alignment";
+import { layoutWorkflow } from "../features/workflow-builder/auto-layout";
+import { createBuilderStore } from "../features/workflow-builder/builder-store";
 import {
   duplicateGroup,
   fromDraft,
   tile,
   toDraft,
   wire,
-} from "../app/builder/graph";
-import { planDrop } from "../app/builder/palette-drop";
-import { SwitchRules } from "../app/builder/SwitchRules";
-import { BuilderStoreContext } from "../app/builder/useBuilderStore";
-import { validateCanvas } from "../app/builder/validation";
+} from "../features/workflow-builder/graph";
+import { planDrop } from "../features/workflow-builder/palette-drop";
+import { SwitchRules } from "../features/workflow-builder/SwitchRules";
+import { BuilderStoreContext } from "../features/workflow-builder/useBuilderStore";
+import { validateCanvas } from "../features/workflow-builder/validation";
 
 function fixture() {
   const start = tile("manual", "start", 0, 0);

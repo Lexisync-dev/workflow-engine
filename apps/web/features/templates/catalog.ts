@@ -1,5 +1,5 @@
-import { example, tile, wire } from "../builder/graph";
-import { orderStarter } from "../builder/order-starter";
+import { example, tile, wire } from "../workflow-builder/graph";
+import { orderStarter } from "../workflow-builder/order-starter";
 
 function estimate() {
   const start = tile("manual", "estimate", 0, 0, "Project estimate");

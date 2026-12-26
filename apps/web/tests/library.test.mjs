@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { libraryRows } from "../app/library";
+import { libraryRows } from "../features/workflows/library";
 
 test("active publications remain visible while a newer draft exists", () => {
   const entries = [
@@ -16,7 +16,7 @@ test("active publications remain visible while a newer draft exists", () => {
 });
 
 test("organizes folders and tags separately and sorts recent opens", async () => {
-  const { personalRows, tags } = await import("../app/library");
+  const { personalRows, tags } = await import("../features/workflows/library");
   const rows = [{ id: "a" }, { id: "b" }];
   const prefs = {
     a: { opened: 1, tags: tags("ops, ops, "), favorite: true },

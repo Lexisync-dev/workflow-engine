@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { EdgeChangeset, NodeChangeset } from "@xyflow/react";
-import { createBuilderStore } from "../app/builder/builder-store";
-import { cleanDraft, example, tile } from "../app/builder/graph";
-import { shortcut } from "../app/builder/shortcuts";
+import { createBuilderStore } from "../features/workflow-builder/builder-store";
+import { cleanDraft, example, tile } from "../features/workflow-builder/graph";
+import { shortcut } from "../features/workflow-builder/shortcuts";
 
 test("undo restores a removed node and all its wires together, retaining panel state", () => {
   const store = createBuilderStore(example());

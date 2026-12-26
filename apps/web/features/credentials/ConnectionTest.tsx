@@ -16,9 +16,9 @@ import {
   publishWorkflow,
   runResult,
   saveWorkflow,
-} from "../builder/actions";
-import { workflowKeys } from "../builder/query-keys";
-import { isActiveStatus } from "../builder/run-state";
+} from "../workflow-builder/actions";
+import { workflowKeys } from "../workflow-builder/query-keys";
+import { isActiveStatus } from "../workflow-builder/run-state";
 import { probeDraft } from "./probe";
 
 async function check(row: CredentialMetadata, target: HttpTarget) {

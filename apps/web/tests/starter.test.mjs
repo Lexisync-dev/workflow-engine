@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import Home from "../app/page";
 import { QueryProvider } from "../components/QueryProvider";
+import Home from "../features/workflows/WorkflowLibrary";
 import { authorization } from "../lib/api/authorization";
 
 test("the root renders independently of the workflow API", () => {

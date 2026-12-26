@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { graphIssues } from "@workflow/contracts";
-import { serialize } from "../app/builder/graph";
-import { templates } from "../app/templates/catalog";
+import { templates } from "../features/templates/catalog";
+import { serialize } from "../features/workflow-builder/graph";
 
 for (const t of templates)
   test(`${t.create().name} creates independent valid manual graphs`, () => {

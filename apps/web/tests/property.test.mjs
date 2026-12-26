@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { definitions } from "@workflow/node-definitions";
-import { visibleProperty } from "../app/builder/PropertyField";
+import { visibleProperty } from "../features/workflow-builder/PropertyField";
 
 test("schema visibility keeps hidden values and follows HTTP methods and wait mode", () => {
   const keys = (kind, config) =>

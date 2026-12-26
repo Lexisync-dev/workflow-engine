@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { RerunForm } from "../app/builder/RerunForm";
-import { RunInspector, RunRow } from "../app/builder/RunHistory";
-import { rerunRequest } from "../app/builder/rerun-input";
+import { RerunForm } from "../features/workflow-builder/RerunForm";
+import { RunInspector, RunRow } from "../features/workflow-builder/RunHistory";
+import { rerunRequest } from "../features/workflow-builder/rerun-input";
 import { renderResults } from "./render-results";
 
 const time = "2026-12-18T10:00:00Z";
@@ -268,8 +268,8 @@ test("Logs opens on the current worker run and offers the run list", () => {
 });
 
 test("saved events remain inspectable without logging infrastructure or after retention", async () => {
-  const { readRunLogs } = await import("../app/builder/run-logs");
-  const { LogEntries } = await import("../app/builder/RunLogs");
+  const { readRunLogs } = await import("../features/workflow-builder/run-logs");
+  const { LogEntries } = await import("../features/workflow-builder/RunLogs");
   const original = globalThis.fetch;
   const old = process.env.LOKI_URL;
   process.env.LOKI_URL = "http://loki:3100";
@@ -313,7 +313,7 @@ test("Traces opens on the current run and renders expandable span details", asyn
   expect(html).toContain('aria-label="Workflow runs"');
   expect(html).toContain('aria-label="Refresh traces"');
   expect(html).toContain("Run selected");
-  const { TraceList } = await import("../app/builder/RunTraces");
+  const { TraceList } = await import("../features/workflow-builder/RunTraces");
   const trace = {
     id: "a".repeat(32),
     duration: 10,
@@ -352,8 +352,10 @@ test("Traces opens on the current run and renders expandable span details", asyn
 });
 
 test("empty trace searches are distinct from unavailable Tempo", async () => {
-  const { readRunTraces } = await import("../app/builder/run-traces");
-  const { TraceList } = await import("../app/builder/RunTraces");
+  const { readRunTraces } = await import(
+    "../features/workflow-builder/run-traces"
+  );
+  const { TraceList } = await import("../features/workflow-builder/RunTraces");
   const original = globalThis.fetch;
   const old = process.env.TEMPO_URL;
   process.env.TEMPO_URL = "http://tempo:3200";

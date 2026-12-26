@@ -9,10 +9,10 @@ import {
   restore,
   serialize,
   toDraft,
-} from "../app/builder/graph";
-import { Inspector } from "../app/builder/Nodes";
-import { orderStarter } from "../app/builder/order-starter";
-import { Palette } from "../app/builder/Palette";
+} from "../features/workflow-builder/graph";
+import { Inspector } from "../features/workflow-builder/Nodes";
+import { orderStarter } from "../features/workflow-builder/order-starter";
+import { Palette } from "../features/workflow-builder/Palette";
 import { renderResults } from "./render-results";
 
 test("palette, inspector and execution panel render with the example", () => {
@@ -140,7 +140,7 @@ test("the palette shows each operation's custom symbol in its catalog color", as
 });
 
 test("node captions identify expressions and fields without displaying values or trigger payloads", async () => {
-  const { NodeCaption } = await import("../app/builder/Canvas");
+  const { NodeCaption } = await import("../features/workflow-builder/Canvas");
   const caption = (data) =>
     renderToStaticMarkup(createElement(NodeCaption, { data }));
   const data = {

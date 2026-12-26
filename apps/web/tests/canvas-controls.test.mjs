@@ -2,11 +2,11 @@ import { expect, test } from "bun:test";
 import { ReactFlowProvider } from "@xyflow/react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createBuilderStore } from "../app/builder/builder-store";
-import { Canvas } from "../app/builder/Canvas";
-import { example } from "../app/builder/graph";
-import { BuilderStoreContext } from "../app/builder/useBuilderStore";
-import { validateCanvas } from "../app/builder/validation";
+import { createBuilderStore } from "../features/workflow-builder/builder-store";
+import { Canvas } from "../features/workflow-builder/Canvas";
+import { example } from "../features/workflow-builder/graph";
+import { BuilderStoreContext } from "../features/workflow-builder/useBuilderStore";
+import { validateCanvas } from "../features/workflow-builder/validation";
 
 test("canvas zoom offers named controls and reports the current scale", () => {
   const draft = example();

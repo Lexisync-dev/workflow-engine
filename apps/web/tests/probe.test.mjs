@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { probeDraft } from "../app/credentials/probe";
+import { probeDraft } from "../features/credentials/probe";
 
 test("connection checks only use bound GET targets", () => {
   const row = { id: "test", kind: "bearer", name: "Test" };

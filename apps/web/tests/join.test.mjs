@@ -3,16 +3,16 @@ import { splitOut } from "@workflow/items";
 import { inputPorts } from "@workflow/node-definitions";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createBuilderStore } from "../app/builder/builder-store";
+import { createBuilderStore } from "../features/workflow-builder/builder-store";
 import {
   collectionInput,
   joinPreviewInputs,
-} from "../app/builder/collection-preview";
-import { splitEdge } from "../app/builder/edge-insertion";
+} from "../features/workflow-builder/collection-preview";
+import { splitEdge } from "../features/workflow-builder/edge-insertion";
 import {
   historySnapshot,
   testSnapshot,
-} from "../app/builder/expression-preview";
+} from "../features/workflow-builder/expression-preview";
 import {
   cleanDraft,
   duplicateGroup,
@@ -22,10 +22,13 @@ import {
   tile,
   toDraft,
   wire,
-} from "../app/builder/graph";
-import { JoinSettings } from "../app/builder/JoinSettings";
-import { BuilderStoreContext } from "../app/builder/useBuilderStore";
-import { handleIssue, validateCanvas } from "../app/builder/validation";
+} from "../features/workflow-builder/graph";
+import { JoinSettings } from "../features/workflow-builder/JoinSettings";
+import { BuilderStoreContext } from "../features/workflow-builder/useBuilderStore";
+import {
+  handleIssue,
+  validateCanvas,
+} from "../features/workflow-builder/validation";
 
 function fixture() {
   const nodes = ["manual", "splitOut", "splitOut", "join", "sort"].map(

@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createBuilderStore } from "../app/builder/builder-store";
-import { collectionInput } from "../app/builder/collection-preview";
-import { tile, wire } from "../app/builder/graph";
-import { LimitPreview } from "../app/builder/LimitPreview";
-import { BuilderStoreContext } from "../app/builder/useBuilderStore";
+import { createBuilderStore } from "../features/workflow-builder/builder-store";
+import { collectionInput } from "../features/workflow-builder/collection-preview";
+import { tile, wire } from "../features/workflow-builder/graph";
+import { LimitPreview } from "../features/workflow-builder/LimitPreview";
+import { BuilderStoreContext } from "../features/workflow-builder/useBuilderStore";
 
 test("Limit previews a sorted sample, including an empty result for downstream filters", () => {
   const nodes = ["manual", "splitOut", "sort", "limit", "filter"].map(

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { dateRange, statistics } from "../app/executions/feed";
+import { dateRange, statistics } from "../features/executions/feed";
 
 test("execution day uses consecutive local midnights", () => {
   const range = dateRange("2026-03-08");

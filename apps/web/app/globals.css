@@ -3,6 +3,7 @@
 @import "@workflow/ui/styles.css";
 @source "./";
 @source "../components";
+@source "../features";
 
 @layer base {
   body {

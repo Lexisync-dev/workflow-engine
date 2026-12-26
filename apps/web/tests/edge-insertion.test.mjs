@@ -2,9 +2,12 @@ import { expect, test } from "bun:test";
 import { ReactFlowProvider } from "@xyflow/react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createBuilderStore } from "../app/builder/builder-store";
-import { ExecutionEdge } from "../app/builder/ExecutionEdge";
-import { insertChoices, splitEdge } from "../app/builder/edge-insertion";
+import { createBuilderStore } from "../features/workflow-builder/builder-store";
+import { ExecutionEdge } from "../features/workflow-builder/ExecutionEdge";
+import {
+  insertChoices,
+  splitEdge,
+} from "../features/workflow-builder/edge-insertion";
 import {
   cleanDraft,
   example,
@@ -13,9 +16,9 @@ import {
   tile,
   toDraft,
   wire,
-} from "../app/builder/graph";
-import { orderStarter } from "../app/builder/order-starter";
-import { validateCanvas } from "../app/builder/validation";
+} from "../features/workflow-builder/graph";
+import { orderStarter } from "../features/workflow-builder/order-starter";
+import { validateCanvas } from "../features/workflow-builder/validation";
 
 test("splitting a branch preserves both ports and opens space in a single undoable edit", () => {
   const draft = example();

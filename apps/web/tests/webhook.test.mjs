@@ -2,12 +2,12 @@ import { expect, test } from "bun:test";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createBuilderStore } from "../app/builder/builder-store";
-import { insertChoices } from "../app/builder/edge-insertion";
-import { insertionIssue, tile, wire } from "../app/builder/graph";
-import { Inspector } from "../app/builder/Nodes";
-import { planDrop } from "../app/builder/palette-drop";
-import { validateCanvas } from "../app/builder/validation";
+import { createBuilderStore } from "../features/workflow-builder/builder-store";
+import { insertChoices } from "../features/workflow-builder/edge-insertion";
+import { insertionIssue, tile, wire } from "../features/workflow-builder/graph";
+import { Inspector } from "../features/workflow-builder/Nodes";
+import { planDrop } from "../features/workflow-builder/palette-drop";
+import { validateCanvas } from "../features/workflow-builder/validation";
 import { createQueryClient } from "../lib/api/query";
 
 test("switching trigger kind keeps edges, validates one root and supports undo", () => {

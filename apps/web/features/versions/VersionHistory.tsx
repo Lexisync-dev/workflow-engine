@@ -9,7 +9,7 @@ import {
   saveWorkflow,
   versionHistory,
   versionSnapshot,
-} from "../builder/actions";
+} from "../workflow-builder/actions";
 import { Changes } from "./Changes";
 import { restoreDraft } from "./restore";
 

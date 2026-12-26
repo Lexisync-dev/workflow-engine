@@ -1,9 +1,14 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { cleanDraft, example, tile, wire } from "../app/builder/graph";
-import { NodeStatusBadge } from "../app/builder/NodeStatusBadge";
-import { nodeStatuses } from "../app/builder/node-status";
+import {
+  cleanDraft,
+  example,
+  tile,
+  wire,
+} from "../features/workflow-builder/graph";
+import { NodeStatusBadge } from "../features/workflow-builder/NodeStatusBadge";
+import { nodeStatuses } from "../features/workflow-builder/node-status";
 
 const attempt = (nodeKey, status, output = null) => ({
   nodeKey,

@@ -3,8 +3,8 @@ import { readdirSync } from "node:fs";
 import * as UI from "@workflow/ui";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { examples, filterExamples } from "../app/design-system/examples";
-import { Gallery } from "../app/design-system/Gallery";
+import { examples, filterExamples } from "../features/design-system/examples";
+import { Gallery } from "../features/design-system/Gallery";
 
 test("all shared components have a unique live example and public import", () => {
   const dir = new URL(

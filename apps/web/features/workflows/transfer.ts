@@ -2,7 +2,7 @@ import {
   CreateWorkflowSchema,
   type PlaygroundDraft,
 } from "@workflow/contracts";
-import { fromDraft, restore, toDraft } from "./builder/graph";
+import { fromDraft, restore, toDraft } from "../workflow-builder/graph";
 
 export { portable } from "@workflow/contracts";
 export function parseTransfer(text: string) {

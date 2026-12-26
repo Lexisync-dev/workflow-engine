@@ -11,12 +11,12 @@ import {
 } from "@workflow/ui";
 import { Radio } from "lucide-react";
 import Link from "next/link";
-import { useApiQuery } from "../lib/api/useApi";
-import { deliveries, loadWorkflow } from "./builder/actions";
-import { ErrorTriggerPanel } from "./builder/ErrorTriggerPanel";
-import { workflowKeys } from "./builder/query-keys";
-import { SchedulePanel, Upcoming } from "./builder/SchedulePanel";
-import { WebhookPanel } from "./builder/WebhookPanel";
+import { useApiQuery } from "../../lib/api/useApi";
+import { deliveries, loadWorkflow } from "../workflow-builder/actions";
+import { ErrorTriggerPanel } from "../workflow-builder/ErrorTriggerPanel";
+import { workflowKeys } from "../workflow-builder/query-keys";
+import { SchedulePanel, Upcoming } from "../workflow-builder/SchedulePanel";
+import { WebhookPanel } from "../workflow-builder/WebhookPanel";
 export function Activation({ entry }: { entry: PlaygroundEntry }) {
   const client = useQueryClient();
   if (!entry.activeVersionNo && (!entry.trigger || entry.trigger === "manual"))

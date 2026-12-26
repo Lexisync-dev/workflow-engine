@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { frame } from "../app/executions/run-timeline";
+import { frame } from "../features/executions/run-timeline";
 
 test("historical frames preserve retries and follow only emitted ports including falsy data", () => {
   const attempt = (t, status, output) => ({

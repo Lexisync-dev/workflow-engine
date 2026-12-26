@@ -10,9 +10,9 @@ import {
 } from "@xyflow/react";
 import { useEffect, useState } from "react";
 import { useApiQuery } from "../../lib/api/useApi";
-import { versionSnapshot } from "../builder/actions";
-import { JsonBlock } from "../builder/JsonBlock";
-import { Glyph } from "../builder/NodeGlyph";
+import { versionSnapshot } from "../workflow-builder/actions";
+import { JsonBlock } from "../workflow-builder/JsonBlock";
+import { Glyph } from "../workflow-builder/NodeGlyph";
 import { frame, timeline } from "./run-timeline";
 
 export function Playback({

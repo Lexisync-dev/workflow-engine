@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { createBuilderStore } from "../app/builder/builder-store";
-import { example, tile } from "../app/builder/graph";
-import { createPalettePreferences } from "../app/builder/palette-preferences";
+import { createBuilderStore } from "../features/workflow-builder/builder-store";
+import { example, tile } from "../features/workflow-builder/graph";
+import { createPalettePreferences } from "../features/workflow-builder/palette-preferences";
 
 test("palette persists only known, unique kinds and the last three distinct additions", () => {
   let value = JSON.stringify({

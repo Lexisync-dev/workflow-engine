@@ -15,8 +15,8 @@ import {
 } from "@workflow/ui";
 import { ArrowUpRight, Search, Workflow } from "lucide-react";
 import { useEffect, useState } from "react";
-import { listWorkflows } from "../app/builder/actions";
-import { workflowKeys } from "../app/builder/query-keys";
+import { listWorkflows } from "../features/workflow-builder/actions";
+import { workflowKeys } from "../features/workflow-builder/query-keys";
 import { useApiQuery } from "../lib/api/useApi";
 import { usePreferences } from "../lib/preferences";
 import { opensCommands } from "./command-shortcut";

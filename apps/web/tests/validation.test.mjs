@@ -3,12 +3,20 @@ import { connectionIssue } from "@workflow/contracts";
 import { ReactFlowProvider } from "@xyflow/react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createBuilderStore } from "../app/builder/builder-store";
-import { GraphValidation } from "../app/builder/GraphValidation";
-import { example, serialize, tile, wire } from "../app/builder/graph";
-import { Inspector } from "../app/builder/Nodes";
-import { orderStarter } from "../app/builder/order-starter";
-import { handleIssue, validateCanvas } from "../app/builder/validation";
+import { createBuilderStore } from "../features/workflow-builder/builder-store";
+import { GraphValidation } from "../features/workflow-builder/GraphValidation";
+import {
+  example,
+  serialize,
+  tile,
+  wire,
+} from "../features/workflow-builder/graph";
+import { Inspector } from "../features/workflow-builder/Nodes";
+import { orderStarter } from "../features/workflow-builder/order-starter";
+import {
+  handleIssue,
+  validateCanvas,
+} from "../features/workflow-builder/validation";
 
 test("both starter graphs pass, including merge branches and upstream expressions", () => {
   for (const { nodes, edges } of [example(), orderStarter()])
@@ -111,7 +119,7 @@ test("canvas status and inspector present the same live validation results", () 
 
 test("connection preview marks pending, allowed and blocked drops without intercepting pointer events", async () => {
   const { ConnectionPreview } = await import(
-    "../app/builder/ConnectionPreview"
+    "../features/workflow-builder/ConnectionPreview"
   );
   for (const connectionStatus of [null, "valid", "invalid"]) {
     const html = renderToStaticMarkup(
@@ -136,7 +144,7 @@ test("connection preview marks pending, allowed and blocked drops without interc
   }
 });
 
-import { diagnostics } from "../app/builder/diagnostics";
+import { diagnostics } from "../features/workflow-builder/diagnostics";
 
 test("diagnostics distinguish disconnected branches, revoked credentials and HTTP policy", () => {
   const graph = {

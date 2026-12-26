@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { compareNodes, differences } from "../app/executions/compare";
+import { compareNodes, differences } from "../features/executions/compare";
 
 test("compares nested outputs independent of field order", () => {
   expect(differences({ x: 1, y: 2 }, { y: 2, x: 1 })).toEqual([]);

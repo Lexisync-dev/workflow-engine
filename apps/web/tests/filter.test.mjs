@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createBuilderStore } from "../app/builder/builder-store";
-import { FilterRules } from "../app/builder/FilterRules";
-import { tile, wire } from "../app/builder/graph";
-import { BuilderStoreContext } from "../app/builder/useBuilderStore";
+import { createBuilderStore } from "../features/workflow-builder/builder-store";
+import { FilterRules } from "../features/workflow-builder/FilterRules";
+import { tile, wire } from "../features/workflow-builder/graph";
+import { BuilderStoreContext } from "../features/workflow-builder/useBuilderStore";
 
 test("Filter suggests nested fields and previews kept and excluded items from Split Out", () => {
   const start = tile("manual", "start", 0, 0);

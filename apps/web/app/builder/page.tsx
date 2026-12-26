@@ -2,8 +2,8 @@ import "@xyflow/react/dist/style.css";
 import { Button } from "@workflow/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { loadWorkflow } from "./actions";
-import { Builder } from "./Builder";
+import { loadWorkflow } from "../../features/workflow-builder/actions";
+import { Builder } from "../../features/workflow-builder/Builder";
 
 export const metadata: Metadata = { title: "Workflow builder" };
 export default async function BuilderPage({
