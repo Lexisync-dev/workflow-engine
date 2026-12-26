@@ -58,7 +58,7 @@
   grid-template-columns: 92px 42px minmax(0, 1fr) minmax(80px, auto);
   gap: 8px;
   align-items: baseline;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border-subtle);
   padding: 7px 2px;
 }
 .entries li:hover {

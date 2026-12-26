@@ -89,7 +89,7 @@
 .row:hover,
 .row:focus-within,
 .back:hover {
-  background: var(--accent);
+  background: var(--ui-accent);
 }
 .field:focus-visible,
 .back:focus-visible {

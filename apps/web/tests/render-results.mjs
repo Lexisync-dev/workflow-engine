@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { QueryProvider } from "../components/QueryProvider";
+import { QueryProvider } from "../components/providers/QueryProvider";
 import { Results } from "../features/workflow-builder/execution-panel/Results";
 import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
 import { BuilderStoreContext } from "../features/workflow-builder/stores/useBuilderStore";

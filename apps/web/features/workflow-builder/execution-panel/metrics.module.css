@@ -8,11 +8,11 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 8px 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border-subtle);
   margin-top: 5px;
 }
 .times :where(div + div) {
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--border-subtle);
   padding-left: 14px;
 }
 .times dd,
@@ -62,7 +62,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border-subtle);
   padding-top: 9px;
 }
 .heading h4 {
@@ -76,7 +76,7 @@
   font-size: 12px;
 }
 .node {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border-subtle);
 }
 .node summary {
   display: grid;

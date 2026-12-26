@@ -15,8 +15,8 @@ import {
 } from "@workflow/ui";
 import { ArrowUpRight, Search, Workflow } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useWorkflowList } from "../lib/query/resources";
-import { usePreferences } from "../lib/stores/preferences";
+import { useWorkflowList } from "../../lib/query/resources";
+import { usePreferences } from "../../lib/stores/preferences";
 import { opensCommands } from "./command-shortcut";
 
 const destinations = [

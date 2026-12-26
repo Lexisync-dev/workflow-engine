@@ -1,10 +1,10 @@
 "use client";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { WorkspaceRun } from "@workflow/contracts";
-import { Button, toast } from "@workflow/ui";
+import { Button, PageHeader, toast } from "@workflow/ui";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { WorkspaceShell } from "../../components/WorkspaceShell";
+import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
 import { workspaceRuns } from "../../lib/api/actions";
 import { unwrap } from "../../lib/query/client";
 import { useCredentials, useDependencies } from "../../lib/query/resources";
@@ -65,8 +65,7 @@ export default function Notifications() {
   const loading = feed.isPending || refs.isPending || credentials.isPending;
   return (
     <WorkspaceShell page="Notifications">
-      <header className="flex flex-wrap items-center gap-3 border-b pb-5">
-        <h1 className="mr-auto text-3xl font-medium">Notifications</h1>
+      <PageHeader title="Notifications" className="mb-0 border-b pb-5">
         <label className="text-sm">
           <input
             type="checkbox"
@@ -83,7 +82,7 @@ export default function Notifications() {
         >
           Mark loaded as read
         </Button>
-      </header>
+      </PageHeader>
       <p className="py-3 text-xs text-muted-foreground">
         Run history and current reminders · read status saved in this browser
       </p>

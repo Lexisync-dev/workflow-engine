@@ -1,9 +1,9 @@
 "use client";
 import { JsonBlock } from "@workflow/data-viewer";
-import { Button, Input } from "@workflow/ui";
+import { Button, Input, PageHeader } from "@workflow/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { WorkspaceShell } from "../../components/WorkspaceShell";
+import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
 import { saveWorkflow, testWorkflow } from "../../lib/api/actions";
 import { apiMessage } from "../../lib/query/client";
 import { workflowKeys } from "../../lib/query/keys";
@@ -28,10 +28,7 @@ export default function Gallery() {
   });
   return (
     <WorkspaceShell page="Templates">
-      <header className="flex flex-wrap items-center gap-4 border-b pb-5">
-        <h1 className="mr-auto text-3xl font-medium tracking-tight">
-          Templates
-        </h1>
+      <PageHeader title="Templates" className="mb-0 gap-4 border-b pb-5">
         <Input
           className="max-w-xs"
           type="search"
@@ -40,7 +37,7 @@ export default function Gallery() {
           value={search}
           onChange={(e) => set(e.target.value)}
         />
-      </header>
+      </PageHeader>
       <Shared search={search} />
       {!matches.length && (
         <p className="py-6">

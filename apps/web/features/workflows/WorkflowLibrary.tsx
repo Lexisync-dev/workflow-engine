@@ -1,7 +1,13 @@
 "use client";
 
 import { definitions } from "@workflow/node-definitions";
-import { Button, Input, NativeSelect, NativeSelectOption } from "@workflow/ui";
+import {
+  Button,
+  Input,
+  NativeSelect,
+  NativeSelectOption,
+  PageHeader,
+} from "@workflow/ui";
 import {
   ArrowUpRight,
   LayoutGrid,
@@ -13,7 +19,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { WorkspaceShell } from "../../components/WorkspaceShell";
+import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
 import { apiMessage } from "../../lib/query/client";
 import { useWorkflowList } from "../../lib/query/resources";
 import { Glyph } from "../workflow-builder/nodes/NodeGlyph";
@@ -46,10 +52,7 @@ export default function Home() {
     personalRows(libraryRows(library.data, search, status, sort), items, group);
   return (
     <WorkspaceShell page="Workflows">
-      <section className="mb-7 flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-3xl font-medium tracking-tight">
-          Workflows
-        </h1>
+      <PageHeader title="Workflows" className="mb-7">
         <ImportWorkflow />
         <Button asChild variant="outline">
           <Link href="/builder">Resume local draft</Link>
@@ -60,7 +63,7 @@ export default function Home() {
             New workflow
           </Link>
         </Button>
-      </section>
+      </PageHeader>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="relative mr-auto w-full max-w-sm">
           <Search

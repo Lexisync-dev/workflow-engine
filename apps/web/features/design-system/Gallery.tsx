@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ThemeToggle } from "../../components/ThemeToggle";
+import { ThemeToggle } from "../../components/layout/ThemeToggle";
 import { type Category, examples, filterExamples } from "./examples";
 import s from "./gallery.module.css";
 

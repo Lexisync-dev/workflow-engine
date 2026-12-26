@@ -4,7 +4,7 @@ import { Toaster } from "@workflow/ui";
 import type { Metadata } from "next";
 import { ThemeProvider } from "next-themes";
 import type { ReactNode } from "react";
-import { QueryProvider } from "../components/QueryProvider";
+import { QueryProvider } from "../components/providers/QueryProvider";
 
 export const metadata: Metadata = {
   title: { default: "Workflow Engine", template: "%s · Workflow Engine" },

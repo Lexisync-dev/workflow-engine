@@ -2,7 +2,7 @@
 import { Button, NativeSelect, NativeSelectOption, toast } from "@workflow/ui";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
-import { WorkspaceShell } from "../../components/WorkspaceShell";
+import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
 import {
   defaults,
   type Preferences,

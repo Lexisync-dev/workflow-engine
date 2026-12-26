@@ -451,7 +451,7 @@ export function Canvas({
                     : status === "succeeded"
                       ? "var(--success)"
                       : status === "running" || status === "pending"
-                        ? "var(--live)"
+                        ? "var(--execution-active)"
                         : undefined;
                 const color = validation.invalidEdges.has(edge.id)
                   ? "var(--destructive)"

@@ -27,7 +27,7 @@
   background: var(--muted);
 }
 .item[aria-selected="true"] {
-  background: var(--accent);
+  background: var(--ui-accent);
   color: var(--accent-foreground);
   box-shadow: inset 2px 0 var(--primary);
 }

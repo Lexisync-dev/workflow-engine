@@ -152,7 +152,7 @@
 }
 
 .tile[data-status="running"] {
-  --state: var(--live);
+  --state: var(--execution-active);
   border-color: var(--state);
   outline: 2px solid var(--state);
   outline-offset: 2px;
@@ -303,7 +303,7 @@
     position: absolute;
     inset: -4px;
     border-radius: inherit;
-    border: 2px solid var(--live);
+    border: 2px solid var(--execution-active);
     pointer-events: none;
     animation: wave 1.25s ease-out infinite;
   }
@@ -324,7 +324,7 @@
   }
   [data-restored="false"] .signal {
     display: block;
-    stroke: var(--live);
+    stroke: var(--execution-active);
     stroke-linecap: round;
     stroke-width: 4px;
     stroke-dasharray: 15 105;

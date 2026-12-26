@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
-import { WorkflowIllustration } from "../../components/WorkflowIllustration";
+import { WorkflowIllustration } from "../../components/shared/WorkflowIllustration";
 
 export type Category =
   | "All"
@@ -593,6 +593,20 @@ export const examples = [
         <WorkflowIllustration />
       </UI.AspectRatio>
     </div>,
+  ),
+  demo(
+    "Layout",
+    "PageHeader",
+    <UI.PageHeader
+      heading="h2"
+      title="Reports"
+      className="mb-0 w-full"
+      headingClassName="text-xl"
+    >
+      <UI.Button size="sm" onClick={notify("Report created")}>
+        New report
+      </UI.Button>
+    </UI.PageHeader>,
   ),
   demo(
     "Layout",

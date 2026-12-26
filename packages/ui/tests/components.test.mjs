@@ -7,6 +7,7 @@ import {
   FieldError,
   Input,
   Label,
+  PageHeader,
   Progress,
   SidebarMenuSkeleton,
   StatusBadge,
@@ -67,4 +68,16 @@ test("sidebar placeholders render consistently and existing status badges still 
   expect(render(h(StatusBadge, { status: "running" }))).toContain(
     'data-state="running"',
   );
+});
+test("page headers preserve heading levels and action labels", () => {
+  const html = render(
+    h(
+      PageHeader,
+      { title: "Daily reports", heading: "h2" },
+      h(Button, null, "Refresh"),
+    ),
+  );
+  expect(html).toContain("<h2");
+  expect(html).toContain("Daily reports");
+  expect(html).toContain("Refresh");
 });

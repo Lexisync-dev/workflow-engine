@@ -1,4 +1,4 @@
-import { WorkspaceShell } from "../../components/WorkspaceShell";
+import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
 import { VersionHistory } from "../../features/versions/VersionHistory";
 
 export const metadata = { title: "Version history" };

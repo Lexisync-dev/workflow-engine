@@ -1,8 +1,8 @@
 "use client";
-import { Button, Input } from "@workflow/ui";
+import { Button, Input, PageHeader } from "@workflow/ui";
 import Link from "next/link";
 import { useState } from "react";
-import { WorkspaceShell } from "../../components/WorkspaceShell";
+import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
 import { useDependencies } from "../../lib/query/resources";
 export default function Dependencies() {
   const q = useDependencies({
@@ -29,8 +29,7 @@ export default function Dependencies() {
   }
   return (
     <WorkspaceShell page="Dependencies">
-      <header className="mb-6 flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-3xl font-medium">Dependencies</h1>
+      <PageHeader title="Dependencies">
         <Button
           variant="outline"
           disabled={q.isFetching}
@@ -38,7 +37,7 @@ export default function Dependencies() {
         >
           Refresh
         </Button>
-      </header>
+      </PageHeader>
       <p className="mb-4 text-sm text-muted-foreground">
         Latest and active versions. Select a workflow or credential to see what
         a change could affect.

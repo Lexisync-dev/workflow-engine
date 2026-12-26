@@ -37,7 +37,7 @@
 .trace > .row {
   color: var(--muted-foreground);
   font-size: 11px;
-  border-block: 1px solid var(--line);
+  border-block: 1px solid var(--border-subtle);
 }
 .axis {
   display: flex;
@@ -50,7 +50,7 @@
   transform: translateX(-50%);
 }
 .span {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border-subtle);
   --bar: var(--primary);
 }
 .span[data-operation="node.execute"] {
@@ -101,7 +101,7 @@
   align-self: stretch;
   align-items: center;
   min-height: 16px;
-  border-inline: 1px solid var(--line);
+  border-inline: 1px solid var(--border-subtle);
   overflow: hidden;
 }
 .track::before {
@@ -109,7 +109,7 @@
   position: absolute;
   inset-block: 0;
   width: 1px;
-  background: var(--line);
+  background: var(--border-subtle);
   left: 50%;
 }
 .track span {

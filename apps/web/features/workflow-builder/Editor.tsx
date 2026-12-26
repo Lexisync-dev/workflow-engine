@@ -37,8 +37,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { Commands } from "../../components/Commands";
-import { ThemeToggle } from "../../components/ThemeToggle";
+import { Commands } from "../../components/layout/Commands";
+import { ThemeToggle } from "../../components/layout/ThemeToggle";
 import { apiMessage } from "../../lib/query/client";
 import { useCredentials, useHttpTargets } from "../../lib/query/resources";
 import { usePreferences } from "../../lib/stores/preferences";

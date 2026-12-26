@@ -1,4 +1,4 @@
-import { WorkspaceShell } from "../../components/WorkspaceShell";
+import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
 import { CredentialManager } from "../../features/credentials/CredentialManager";
 
 export const metadata = { title: "Credentials" };

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { QueryProvider } from "../components/QueryProvider";
+import { QueryProvider } from "../components/providers/QueryProvider";
 import Home from "../features/workflows/WorkflowLibrary";
 import { authorization } from "../lib/api/authorization";
 

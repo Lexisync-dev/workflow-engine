@@ -20,7 +20,7 @@
   display: flex;
   flex-direction: column;
   background: var(--card);
-  border-right: 1px solid var(--line);
+  border-right: 1px solid var(--border-subtle);
   @supports not selector(::-webkit-scrollbar) {
     scrollbar-width: thin;
   }
@@ -31,7 +31,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   padding: 7px 12px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border-subtle);
   cursor: pointer;
   text-align: left;
   font-size: 12px;
@@ -137,7 +137,7 @@
   font-size: 14px;
 }
 .trigger {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border-subtle);
   padding: 9px 2px;
 }
 .trigger:where([open]) summary {
@@ -149,7 +149,7 @@
   cursor: pointer;
 }
 .node {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border-subtle);
 }
 .node > button {
   text-align: left;
@@ -233,11 +233,11 @@
     flex-direction: row;
     align-items: center;
     border-right: 0;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--border-subtle);
   }
   .row {
     width: 198px;
-    border-right: 1px solid var(--line);
+    border-right: 1px solid var(--border-subtle);
     border-bottom: 0;
     padding: 6px 10px;
   }
@@ -279,7 +279,7 @@
 }
 .rerun {
   margin: 12px 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
   padding: 14px;
 }

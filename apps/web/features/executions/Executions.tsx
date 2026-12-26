@@ -6,12 +6,13 @@ import {
   Input,
   NativeSelect,
   NativeSelectOption,
+  PageHeader,
   StatusBadge,
 } from "@workflow/ui";
 import { RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { WorkspaceShell } from "../../components/WorkspaceShell";
+import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
 import { workspaceRuns } from "../../lib/api/actions";
 import { isActiveStatus } from "../../lib/executions/run-state";
 import { apiMessage, unwrap } from "../../lib/query/client";
@@ -55,10 +56,7 @@ export default function Executions() {
   const stats = statistics(rows);
   return (
     <WorkspaceShell page="Executions">
-      <header className="mb-6 flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-3xl font-medium tracking-tight">
-          Executions
-        </h1>
+      <PageHeader title="Executions">
         <Button
           variant="outline"
           size="sm"
@@ -76,7 +74,7 @@ export default function Executions() {
         >
           <RefreshCw />
         </Button>
-      </header>
+      </PageHeader>
       <div className="flex flex-wrap gap-2">
         <NativeSelect
           className="max-w-60"

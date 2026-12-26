@@ -1,8 +1,8 @@
 "use client";
-import { Button, Input } from "@workflow/ui";
+import { Button, Input, PageHeader } from "@workflow/ui";
 import Link from "next/link";
 import { useState } from "react";
-import { WorkspaceShell } from "../../components/WorkspaceShell";
+import { WorkspaceShell } from "../../components/layout/WorkspaceShell";
 import { analytics } from "../../lib/api/actions";
 import { useApiQuery } from "../../lib/query/useApi";
 import { date, interval, outcomes } from "./report";
@@ -21,8 +21,7 @@ export default function Analytics() {
     slow = Math.max(1, ...days.map((d) => d.duration ?? 0));
   return (
     <WorkspaceShell page="Analytics">
-      <header className="mb-6 flex flex-wrap items-end gap-3">
-        <h1 className="mr-auto text-3xl font-medium">Analytics</h1>
+      <PageHeader title="Analytics" className="items-end">
         <label htmlFor="from">
           From · UTC
           <Input
@@ -48,7 +47,7 @@ export default function Analytics() {
         >
           Refresh
         </Button>
-      </header>
+      </PageHeader>
       {!range ? (
         <p role="alert">Choose 1–93 consecutive days.</p>
       ) : q.error ? (
