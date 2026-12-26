@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import ts from "typescript";
+import { checkWebImport } from "./web-boundaries.mjs";
 import { dependencies, workspaces } from "./workspaces.mjs";
 
 const browserSafe = new Set(
@@ -13,6 +14,8 @@ const browserSafe = new Set(
     "items",
     "conditions",
     "errors",
+    "data-viewer",
+    "expression-editor",
     "expressions",
   ].map((name) => `@workflow/${name}`),
 );
@@ -68,7 +71,11 @@ const allowed = {
   ],
   queue: ["logger", "observability", "types", "config"],
   ui: ["types"],
+  "data-viewer": ["expressions", "ui"],
+  "expression-editor": ["expressions", "graph", "node-definitions", "ui"],
   web: [
+    "expression-editor",
+    "data-viewer",
     "types",
     "contracts",
     "graph",
@@ -121,6 +128,7 @@ for (const [name, pkg] of workspaces) {
       true,
     );
     for (const { fileName: id } of importedFiles) {
+      if (name === "@workflow/web") checkWebImport(pkg.dir, file, id);
       if (
         id.startsWith(".") &&
         !resolve(dirname(file), id).startsWith(resolve(pkg.dir) + sep)

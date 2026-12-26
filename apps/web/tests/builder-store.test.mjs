@@ -1,7 +1,11 @@
 import { expect, test } from "bun:test";
 import { EdgeChangeset, NodeChangeset } from "@xyflow/react";
-import { createBuilderStore } from "../app/builder/builder-store";
-import { cleanDraft, example, tile } from "../app/builder/graph";
+import {
+  cleanDraft,
+  example,
+  tile,
+} from "../features/workflow-builder/model/graph";
+import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
 
 test("workspaces isolate selection, views, drawers and edits without persisting UI state", () => {
   const draft = example();

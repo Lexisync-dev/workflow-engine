@@ -190,3 +190,7 @@ Pinned data stays in editor memory. Preview can start after a pinned default out
 - Evaluate debug conditions at scheduling time. Hold only unhandled failures after retries. A distinct failure acknowledgement protects a hold from an earlier Continue request for the same node. Apply the database migration before updating the worker, API and web together.
 - Build the inbox from stored run history and current dependency and credential metadata. Keep at most 1,000 read identifiers in this browser. This avoids persisting payloads or inventing a shared user identity.
 - Keep the 40-node contract. Larger synthetic graphs measure React Flow rendering separately from API validation and worker execution.
+
+## 2026-12-26 · Frontend ownership
+
+Keep URL handling in Next.js and feature state close to its screen. This lets the builder evolve while preserving links to saved workflows and executions. Shared inspection and expression editing take caller-supplied data so they can be reused without depending on the builder store or authenticated HTTP client. Keep graph-specific node forms in the builder. [Import checks](../scripts/web-boundaries.mjs) guard these boundaries alongside workspace rules.

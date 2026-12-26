@@ -1,0 +1,98 @@
+.actions,
+.heading,
+.field,
+.row,
+.back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.actions {
+  flex-wrap: wrap;
+}
+.actions button {
+  font-size: 12px;
+  padding-inline: 9px;
+  gap: 5px;
+}
+.target[data-mapping] {
+  outline: 2px dashed var(--primary);
+  outline-offset: 3px;
+  background: color-mix(in srgb, var(--primary) 9%, transparent);
+}
+.mapper,
+.empty {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  background: var(--background);
+}
+.mapper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  font-size: 13px;
+}
+.mapper small,
+.empty {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+.heading {
+  justify-content: space-between;
+  font-weight: 500;
+  flex-wrap: wrap;
+}
+.mapper input[type="search"] {
+  height: 32px;
+  font-size: 13px;
+}
+.rows {
+  overflow-y: auto;
+  max-height: 180px;
+  overscroll-behavior: contain;
+}
+.field,
+.back {
+  font: 13px var(--font-mono, monospace);
+  padding: 7px 4px;
+  flex: 1;
+  min-width: 0;
+  cursor: grab;
+  user-select: none;
+}
+.back {
+  cursor: pointer;
+}
+.field:active {
+  cursor: grabbing;
+}
+.field span,
+.back span {
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+}
+.field small {
+  margin-left: auto;
+}
+.field svg,
+.back svg {
+  flex: none;
+  color: var(--muted-foreground);
+}
+.row,
+.back {
+  border-radius: 6px;
+}
+.row:hover,
+.row:focus-within,
+.back:hover {
+  background: var(--ui-accent);
+}
+.field:focus-visible,
+.back:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}

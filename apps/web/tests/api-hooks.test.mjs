@@ -2,9 +2,9 @@ import { expect, test } from "bun:test";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { workflowKeys } from "../app/builder/query-keys";
-import { apiMessage, createQueryClient } from "../lib/api/query";
-import { useApiMutation, useApiQuery } from "../lib/api/useApi";
+import { apiMessage, createQueryClient } from "../lib/query/client";
+import { workflowKeys } from "../lib/query/keys";
+import { useApiMutation, useApiQuery } from "../lib/query/useApi";
 
 function Consumer({ read, write, capture }) {
   const query = useApiQuery(workflowKeys.list, read, { enabled: false });

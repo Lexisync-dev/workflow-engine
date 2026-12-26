@@ -1,15 +1,15 @@
 import { expect, test } from "bun:test";
 import { NodeChangeset } from "@xyflow/react";
-import { createBuilderStore } from "../app/builder/builder-store";
 import {
   cleanDraft,
   example,
   selectedGroup,
   tile,
   wire,
-} from "../app/builder/graph";
-import { shortcut } from "../app/builder/shortcuts";
-import { validateCanvas } from "../app/builder/validation";
+} from "../features/workflow-builder/model/graph";
+import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
+import { shortcut } from "../features/workflow-builder/toolbar/shortcuts";
+import { validateCanvas } from "../features/workflow-builder/validation/validation";
 
 function workspace(draft = example()) {
   const { getState } = createBuilderStore(draft);

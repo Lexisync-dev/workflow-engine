@@ -1,0 +1,120 @@
+.tools,
+.meta,
+.event {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tools {
+  margin-block: 6px;
+}
+.tools select,
+.search input {
+  height: 30px;
+  font-size: 12px;
+  border-radius: 6px;
+  box-shadow: none;
+}
+.search {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+}
+.search input {
+  padding-inline: 29px;
+}
+.search svg {
+  flex: none;
+}
+.search > svg,
+.search button {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted-foreground);
+}
+.search > svg {
+  left: 9px;
+  pointer-events: none;
+}
+.search button {
+  width: 24px;
+  height: 24px;
+  right: 3px;
+}
+.meta {
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  flex-wrap: wrap;
+  margin-block: 9px;
+}
+.entries {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.entries li {
+  display: grid;
+  grid-template-columns: 92px 42px minmax(0, 1fr) minmax(80px, auto);
+  gap: 8px;
+  align-items: baseline;
+  border-top: 1px solid var(--border-subtle);
+  padding: 7px 2px;
+}
+.entries li:hover {
+  background: var(--muted);
+}
+.entries time,
+.entries strong {
+  font: 11px var(--font-mono, monospace);
+}
+.entries time,
+.source,
+.event {
+  color: var(--muted-foreground);
+}
+.entries strong {
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.entries [data-level="error"] {
+  color: var(--destructive);
+}
+.entries [data-level="warn"] {
+  color: var(--warning);
+}
+.entries [data-level="debug"] {
+  color: var(--muted-foreground);
+}
+.event {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.event span:first-child {
+  font-weight: 500;
+  color: var(--foreground);
+}
+.source {
+  text-align: right;
+  font-size: 11px;
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  padding: 16px;
+  color: var(--muted-foreground);
+}
+@container (width < 490px) {
+  .entries li {
+    grid-template-columns: 90px 44px 1fr;
+    row-gap: 3px;
+  }
+  .event {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .source {
+    grid-row: 1;
+    grid-column: 3;
+  }
+}

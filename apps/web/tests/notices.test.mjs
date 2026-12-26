@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { notices, readIds } from "../app/notifications/notices";
+import { notices, readIds } from "../features/notifications/notices";
 
 test("paused and finished notices remain distinct and exclude revoked reminders", () => {
   const run = { id: "run", workflowName: "Demo" };

@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createBuilderStore } from "../app/builder/builder-store";
-import { tile, wire } from "../app/builder/graph";
-import { SplitOutPreview } from "../app/builder/SplitOutPreview";
-import { BuilderStoreContext } from "../app/builder/useBuilderStore";
+import { SplitOutPreview } from "../features/workflow-builder/inspector/SplitOutPreview";
+import { tile, wire } from "../features/workflow-builder/model/graph";
+import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
+import { BuilderStoreContext } from "../features/workflow-builder/stores/useBuilderStore";
 
 test("Split Out previews fields, empty collections and nested expression results", () => {
   const start = tile("manual", "start", 0, 0);

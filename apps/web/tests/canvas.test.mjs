@@ -1,9 +1,17 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { duplicateGroup, example, tile, wire } from "../app/builder/graph";
-import { ActionButtons } from "../app/builder/NodeActions";
-import { edgeStatuses, nodeStatuses } from "../app/builder/node-status";
+import {
+  duplicateGroup,
+  example,
+  tile,
+  wire,
+} from "../features/workflow-builder/model/graph";
+import { ActionButtons } from "../features/workflow-builder/nodes/NodeActions";
+import {
+  edgeStatuses,
+  nodeStatuses,
+} from "../features/workflow-builder/nodes/node-status";
 
 test("edges into the same merge follow emitted ports, even for falsy outputs", () => {
   const edges = [wire("check", "merge", "yes"), wire("check", "merge", "no")];

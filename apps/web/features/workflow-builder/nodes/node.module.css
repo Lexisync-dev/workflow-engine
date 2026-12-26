@@ -1,0 +1,494 @@
+.mark {
+  display: block;
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+.tile {
+  --tone: color-mix(in srgb, var(--ink) 50%, var(--foreground));
+  position: relative;
+  width: 204px;
+  height: 88px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 15px;
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--border) 86%, var(--foreground));
+  background: var(--card);
+  box-shadow:
+    inset 0 1px 0 light-dark(#ffffffab, #ffffff09),
+    0 1px 2px #0000000d,
+    0 4px 10px #0000000a;
+}
+.tile[data-kind="condition"] {
+  padding-right: 34px;
+  gap: 8px;
+}
+.tile:hover {
+  border-color: var(--tone);
+}
+.tile[data-active="true"] {
+  border-color: var(--tone);
+  box-shadow:
+    0 0 0 1px var(--tone),
+    0 0 0 6px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+:global(.dark) .tile {
+  --tone: color-mix(in srgb, var(--ink) 44%, white);
+}
+.tile .mark {
+  width: 39px;
+  height: 39px;
+}
+.caption {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.caption > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.caption span {
+  color: var(--tone);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  line-height: 14px;
+}
+.caption strong {
+  font-size: 15.5px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+.caption small {
+  color: var(--muted-foreground);
+  font:
+    12px / 16px ui-monospace,
+    monospace;
+}
+.caption i {
+  color: var(--tone);
+  margin-right: 5px;
+  font-weight: 700;
+}
+.tile :global(.react-flow__handle) {
+  width: 14px;
+  height: 14px;
+  background: var(--card);
+  border: 2px solid var(--tone);
+  border-radius: 50%;
+  cursor: crosshair;
+}
+.tile :global(.react-flow__handle-right) {
+  background: var(--tone);
+  border-color: var(--card);
+  box-shadow: 0 0 0 1px var(--tone);
+}
+.tile :global(.react-flow__handle)::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+}
+.tile :global(.react-flow__handle):hover,
+.tile :global(.react-flow__handle.valid) {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--tone) 27%, transparent);
+  background: var(--tone);
+}
+.portLabel {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  right: 17px;
+  pointer-events: none;
+  color: var(--tone);
+  font-size: 11px;
+  font-weight: 650;
+}
+.tile[data-kind="switch"] {
+  padding: 0 88px 0 10px;
+  gap: 6px;
+}
+.tile[data-kind="switch"] .mark {
+  width: 30px;
+  height: 30px;
+}
+.tile[data-kind="switch"] .portLabel {
+  color: var(--foreground);
+  max-width: 71px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tile[data-kind="switch"][data-overview="true"] .portLabel {
+  display: none;
+}
+.tile[data-kind="switch"][data-overview="true"] {
+  padding-right: 15px;
+}
+.tile[data-overview="true"] .mark {
+  width: 50px;
+  height: 50px;
+}
+.tile[data-overview="true"] .caption span,
+.tile[data-overview="true"] .caption small {
+  display: none;
+}
+.tile[data-overview="true"] .caption strong {
+  font-size: 18px;
+  line-height: 21px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.tile[data-status="running"] {
+  --state: var(--execution-active);
+  border-color: var(--state);
+  outline: 2px solid var(--state);
+  outline-offset: 2px;
+}
+.tile[data-status="handled"],
+.tile[data-status="waiting"] {
+  --state: var(--warning);
+  border-color: var(--state);
+}
+.tile[data-status="succeeded"] {
+  --state: var(--success);
+  border-color: color-mix(in srgb, var(--success) 68%, var(--border));
+}
+.tile[data-status="failed"] {
+  --state: var(--destructive);
+  border-color: var(--state);
+  outline: 2px solid var(--state);
+  outline-offset: 2px;
+}
+.tile[data-status="skipped"],
+.tile[data-status="cancelled"] {
+  border-style: dashed;
+}
+.tile[data-status="skipped"] .mark {
+  filter: grayscale(1);
+  opacity: 0.65;
+}
+.badge {
+  position: absolute;
+  right: 15px;
+  top: 0;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  color: var(--state, var(--muted-foreground));
+  border: 1px solid color-mix(in srgb, currentColor 48%, var(--card));
+  background: color-mix(in srgb, currentColor 7%, var(--card));
+  border-radius: 14px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  text-transform: capitalize;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tile[data-overview="true"] .badge {
+  padding: 4px;
+  background: var(--state, var(--muted-foreground));
+  color: var(--card);
+  border-color: var(--card);
+  right: 8px;
+  border-radius: 50%;
+  border-width: 2px;
+}
+.tile[data-overview="true"] .badge svg {
+  width: 21px;
+  height: 21px;
+}
+.tile[data-overview="true"] .badge span {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .badge[data-state="running"] svg {
+    animation: spin 1s linear infinite;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Keep the hover controls at screen size even when the graph is zoomed out. */
+.tools {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  padding-bottom: 14px;
+  transform: translateX(-50%) scale(var(--tool-scale, 1))
+    translateX(var(--tool-shift, 0px));
+  transform-origin: bottom center;
+  visibility: hidden;
+  cursor: default;
+}
+:global([data-tools-below]) .tools {
+  top: 100%;
+  bottom: auto;
+  transform-origin: top center;
+  padding: 8px 0 0;
+}
+.buttons {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow:
+    0 2px 4px #0001,
+    0 6px 18px #0002;
+}
+.buttons button {
+  width: 32px;
+  height: 30px;
+  border-radius: 8px;
+}
+.buttons button[data-action="delete"]:hover {
+  color: var(--destructive);
+  background: color-mix(in srgb, var(--destructive) 12%, var(--popover));
+}
+.tile:hover .tools,
+.tile:has(:focus-visible) .tools,
+:global(.react-flow__node:focus-visible) .tools {
+  visibility: visible;
+}
+:global(.react-flow__node):has(.tile:hover),
+:global(.react-flow__node):has(.tile:focus-within) {
+  /* biome-ignore lint/complexity/noImportantStyles: React Flow sets node stacking inline. */
+  z-index: 2000 !important;
+}
+@media (hover: none) {
+  .tile[data-active="true"] .tools {
+    visibility: visible;
+  }
+  .buttons button {
+    width: 40px;
+    height: 40px;
+  }
+}
+.signal {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tile {
+    transition:
+      border-color 150ms,
+      box-shadow 150ms;
+  }
+  .tile[data-status="running"]::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: inherit;
+    border: 2px solid var(--execution-active);
+    pointer-events: none;
+    animation: wave 1.25s ease-out infinite;
+  }
+  [data-restored="false"]
+    .tile:is([data-status="succeeded"], [data-status="failed"])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    animation: resolve 620ms ease-out both;
+  }
+  [data-restored="false"]
+    .tile:is([data-status="succeeded"], [data-status="failed"])
+    .badge
+    svg {
+    animation: arrive 360ms ease-out;
+  }
+  [data-restored="false"] .signal {
+    display: block;
+    stroke: var(--execution-active);
+    stroke-linecap: round;
+    stroke-width: 4px;
+    stroke-dasharray: 15 105;
+    animation: travel 880ms linear infinite;
+  }
+  .signal:is([data-route="succeeded"], [data-route="failed"]) {
+    stroke: light-dark(#18a378, #c0ffe0);
+    animation: travel 600ms ease-out both;
+  }
+  .signal[data-route="failed"] {
+    stroke: var(--destructive);
+  }
+}
+@keyframes travel {
+  from {
+    stroke-dashoffset: 16;
+    opacity: 0;
+  }
+  15%,
+  75% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: -101;
+    opacity: 0;
+  }
+}
+@keyframes wave {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.09, 1.2);
+    opacity: 0;
+  }
+}
+@keyframes resolve {
+  from {
+    box-shadow:
+      inset 0 0 0 2px var(--state),
+      0 0 0 4px color-mix(in srgb, var(--state) 28%, transparent);
+  }
+  to {
+    box-shadow:
+      inset 0 0 0 0 transparent,
+      0 0 0 9px transparent;
+  }
+}
+@keyframes arrive {
+  0% {
+    transform: scale(0.5);
+  }
+  65% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.tile[data-invalid="true"] {
+  border-color: var(--destructive);
+}
+.invalid {
+  position: absolute;
+  top: 0;
+  right: 14px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  color: var(--destructive);
+  background: var(--card);
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+}
+.tile[data-overview="true"] .invalid {
+  width: 36px;
+  height: 36px;
+}
+.tile[data-overview="true"] .invalid svg {
+  width: 22px;
+  height: 22px;
+}
+.tile :global(.react-flow__handle.connectingto) {
+  --tone: var(--destructive);
+  background: var(--tone);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--tone) 24%, transparent);
+}
+.tile :global(.react-flow__handle.connectingto.valid) {
+  --tone: var(--success);
+}
+
+.tile :global(.react-flow__handle.connectingfrom) {
+  background: var(--primary);
+  border-color: var(--card);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 25%, transparent);
+}
+:global(.react-flow__edge:hover) .wire {
+  filter: drop-shadow(0 0 2px var(--edge));
+}
+.insert {
+  display: none;
+  overflow: visible;
+}
+:global(.react-flow__edge:hover) .insert,
+:global(.react-flow__edge:focus-within) .insert,
+:global(.react-flow__edge.selected) .insert {
+  display: block;
+}
+.insert button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 1px 4px #0002;
+  cursor: pointer;
+  pointer-events: all;
+}
+.insert button:hover,
+.insert button:focus-visible {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.tile[data-named-inputs="true"] {
+  padding-left: 48px;
+  gap: 7px;
+}
+.tile[data-named-inputs="true"] :global(.react-flow__handle-left) .portLabel {
+  left: 15px;
+  right: auto;
+  color: var(--foreground);
+}
+.tile[data-paused="true"] {
+  outline: 3px solid #d99023;
+  outline-offset: 4px;
+}
+.stop {
+  position: absolute;
+  left: 9px;
+  top: -7px;
+  height: 14px;
+  width: 14px;
+  background: var(--background);
+  border: 2px solid #d04853;
+  border-radius: 50%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 4;
+}
+:where(.tile):hover .stop,
+.stop:focus-visible,
+.stop[aria-pressed="true"] {
+  opacity: 1;
+}
+.stop[aria-pressed="true"] {
+  background: #d04853;
+  box-shadow: 0 0 0 2px var(--background);
+}

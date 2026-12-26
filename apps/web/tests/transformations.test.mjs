@@ -2,15 +2,15 @@ import { expect, test } from "bun:test";
 import { splitOut } from "@workflow/items";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createBuilderStore } from "../app/builder/builder-store";
 import {
   collectionInput,
   transformInput,
-} from "../app/builder/collection-preview";
-import { tile, wire } from "../app/builder/graph";
-import { SplitOutPreview } from "../app/builder/SplitOutPreview";
-import { TransformSettings } from "../app/builder/TransformSettings";
-import { BuilderStoreContext } from "../app/builder/useBuilderStore";
+} from "../features/workflow-builder/inspector/collection-preview";
+import { SplitOutPreview } from "../features/workflow-builder/inspector/SplitOutPreview";
+import { TransformSettings } from "../features/workflow-builder/inspector/TransformSettings";
+import { tile, wire } from "../features/workflow-builder/model/graph";
+import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
+import { BuilderStoreContext } from "../features/workflow-builder/stores/useBuilderStore";
 
 function fixture(kinds, sample) {
   const nodes = kinds.map((kind, i) => tile(kind, kind, i * 300, 0));

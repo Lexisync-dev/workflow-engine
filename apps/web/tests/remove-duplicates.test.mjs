@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createBuilderStore } from "../app/builder/builder-store";
-import { collectionInput } from "../app/builder/collection-preview";
-import { DuplicatePreview } from "../app/builder/DuplicatePreview";
-import { tile, wire } from "../app/builder/graph";
-import { BuilderStoreContext } from "../app/builder/useBuilderStore";
+import { collectionInput } from "../features/workflow-builder/inspector/collection-preview";
+import { DuplicatePreview } from "../features/workflow-builder/inspector/DuplicatePreview";
+import { tile, wire } from "../features/workflow-builder/model/graph";
+import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
+import { BuilderStoreContext } from "../features/workflow-builder/stores/useBuilderStore";
 
 test("Remove Duplicates previews a sorted sample, field choices, retained and missing rows", () => {
   const nodes = ["manual", "splitOut", "sort", "removeDuplicates", "limit"].map(

@@ -1,11 +1,16 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createBuilderStore } from "../app/builder/builder-store";
-import { ErrorSettings } from "../app/builder/ErrorSettings";
-import { fromDraft, tile, toDraft, wire } from "../app/builder/graph";
-import { nodeStatuses } from "../app/builder/node-status";
-import { validateCanvas } from "../app/builder/validation";
+import { ErrorSettings } from "../features/workflow-builder/integrations/ErrorSettings";
+import {
+  fromDraft,
+  tile,
+  toDraft,
+  wire,
+} from "../features/workflow-builder/model/graph";
+import { nodeStatuses } from "../features/workflow-builder/nodes/node-status";
+import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
+import { validateCanvas } from "../features/workflow-builder/validation/validation";
 
 test("error wiring validates, round trips and undoes with the policy", () => {
   const math = tile("math", "calc", 300, 0);

@@ -1,7 +1,12 @@
 import { expect, test } from "bun:test";
 import { inputPorts } from "@workflow/node-definitions";
-import { fromDraft, tile, toDraft, wire } from "../app/builder/graph";
-import { validateCanvas } from "../app/builder/validation";
+import {
+  fromDraft,
+  tile,
+  toDraft,
+  wire,
+} from "../features/workflow-builder/model/graph";
+import { validateCanvas } from "../features/workflow-builder/validation/validation";
 
 test("Error Trigger is a root and requires a selected source before publishing", () => {
   const trigger = tile("errorTrigger", "failure", 0, 0);

@@ -1,6 +1,14 @@
 # Implementation progress
 
-Last reviewed 2026-12-26 through `a506d35`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-26 through `bc5dbc2`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Frontend architecture · Phase 36.5 · 2026-12-26
+
+- Audited dependencies (0eeefe1), separated route entry points from screens (f857414) and split the builder by responsibility (edc8250).
+- Separated server actions, query resources and editor stores (9610816). Extracted the data viewer (83463c4) and expression editor (ef78bc0).
+- Consolidated page headers and design tokens (1c23188). Added import rules and browser coverage for mapping, discarding and applying expression edits (bc5dbc2).
+
+See [frontend ownership](FRONTEND_ARCHITECTURE.md) for current paths.
 
 ## Workspace phases 27–36 · 2026-12-26
 
@@ -42,17 +50,17 @@ Last reviewed 2026-12-26 through `a506d35`. [Handoff](HANDOFF.md) gives the exac
 
 ## Workspace phases 8–11 · 2026-12-22
 
-- **Workflow management** — [shared navigation](../apps/web/components/WorkspaceShell.tsx), searchable list and grid, draft and active trigger versions, revision-checked rename, duplication as an unpublished draft and browser-local organization.
-- **Execution center** — [/executions](../apps/web/app/executions/page.tsx) polls every five seconds, filters by workflow, status and local date, and shows statistics for loaded rows. Inspect runs and use existing cancel, retry and rerun flows.
-- **Debugging** — [playback](../apps/web/app/executions/Playback.tsx) follows recorded attempts in start order on the published graph. Navigate attempts and failures and inspect data without running handlers.
-- **Lifecycle** — [version comparison](../apps/web/app/versions/version-diff.ts) identifies changed fields without printing configuration values. Review publication against the last published version. Opt into tab recovery from the builder workflow menu. Recovered edits enter undo history.
+- **Workflow management** — [shared navigation](../apps/web/components/layout/WorkspaceShell.tsx), searchable list and grid, draft and active trigger versions, revision-checked rename, duplication as an unpublished draft and browser-local organization.
+- **Execution center** — [/executions](../apps/web/features/executions/Executions.tsx) polls every five seconds, filters by workflow, status and local date, and shows statistics for loaded rows. Inspect runs and use existing cancel, retry and rerun flows.
+- **Debugging** — [playback](../apps/web/features/executions/Playback.tsx) follows recorded attempts in start order on the published graph. Navigate attempts and failures and inspect data without running handlers.
+- **Lifecycle** — [version comparison](../apps/web/features/versions/version-diff.ts) identifies changed fields without printing configuration values. Review publication against the last published version. Opt into tab recovery from the builder workflow menu. Recovered edits enter undo history.
 - **Editor baseline** — `c1e8246` adds preview through a selected node for supported manual-trigger paths, plus isolated node output pinning.
 
 ## Node editor, library and versions · 2026-12-22
 
-Double-click a node or expand the inspector to open [Input, Parameters and Output](../apps/web/app/builder/NodeEditor.tsx). Desktop panels resize and compact screens use tabs. Edits update the same draft. Inspect samples, upstream outputs and recorded ports in Schema, Table or JSON. Choose a test or use a history run for previews. Map fields into expressions and pin output in editor memory. Isolated tests use the [local node allowlist](../apps/web/app/builder/node-test.ts) and the existing rollback preview. Full workflow context and external actions remain outside isolated tests.
+Double-click a node or expand the inspector to open [Input, Parameters and Output](../apps/web/features/workflow-builder/inspector/NodeEditor.tsx). Desktop panels resize and compact screens use tabs. Edits update the same draft. Inspect samples, upstream outputs and recorded ports in Schema, Table or JSON. Choose a test or use a history run for previews. Map fields into expressions and pin output in editor memory. Isolated tests use the [local node allowlist](../apps/web/features/workflow-builder/inspector/node-test.ts) and the existing rollback preview. Full workflow context and external actions remain outside isolated tests.
 
-The [library](../apps/web/app/page.tsx) searches saved workflows and links to the local draft, new workflow, starter, credentials and version history. Versions lists the current draft and publications. Restore as draft copies a published graph and annotations with confirmation and a revision check. History tracks publications and one mutable draft. Individual draft saves have no separate snapshots.
+The [library](../apps/web/features/workflows/WorkflowLibrary.tsx) searches saved workflows and links to the local draft, new workflow, starter, credentials and version history. Versions lists the current draft and publications. Restore as draft copies a published graph and annotations with confirmation and a revision check. History tracks publications and one mutable draft. Individual draft saves have no separate snapshots.
 
 ## Canvas interactions · 2026-12-22
 
@@ -148,19 +156,19 @@ The [credentials page](../apps/web/app/credentials/page.tsx) manages API keys an
 
 ## Drag-and-drop field mapping · 2026-12-20
 
-[Map fields](../apps/web/app/builder/FieldMapper.tsx) browses connected upstream outputs from Test or History. Filter fields, navigate nested objects and array indexes, and drag or activate a field to map it into the expression editor. [Usage and insertion behavior](../packages/expressions/README.md#map-fields-from-previous-outputs).
+[Map fields](../packages/expression-editor/src/FieldMapper.tsx) browses connected upstream outputs from Test or History. Filter fields, navigate nested objects and array indexes, and drag or activate a field to map it into the expression editor. [Usage and insertion behavior](../packages/expressions/README.md#map-fields-from-previous-outputs).
 
 ## Expression field autocomplete · 2026-12-20
 
-The [expression editor](../apps/web/app/builder/ExpressionField.tsx) suggests field names and types from sample input or recorded data. Keyboard and pointer selection preserve adjacent template text. Nested objects, array indexes and representable quoted keys use the shared path evaluator. See [controls and examples](../packages/expressions/README.md#field-autocomplete).
+The [expression editor](../apps/web/features/workflow-builder/expressions/ExpressionField.tsx) suggests field names and types from sample input or recorded data. Keyboard and pointer selection preserve adjacent template text. Nested objects, array indexes and representable quoted keys use the shared path evaluator. See [controls and examples](../packages/expressions/README.md#field-autocomplete).
 
 ## Live expression previews · 2026-12-20
 
-The [inspector](../apps/web/app/builder/ExpressionPreview.tsx) shows typed values and errors as expressions or sample JSON change. Test captures routed outputs. History can pin one completed run for the workspace. Override current input independently of the recorded outputs and execution ID. See the [preview guide](../packages/expressions/README.md#live-preview).
+The [inspector](../apps/web/features/workflow-builder/expressions/ExpressionPreview.tsx) shows typed values and errors as expressions or sample JSON change. Test captures routed outputs. History can pin one completed run for the workspace. Override current input independently of the recorded outputs and execution ID. See the [preview guide](../packages/expressions/README.md#live-preview).
 
 ## Expression editing · 2026-12-20
 
-The [inspector](../apps/web/app/builder/ExpressionField.tsx) offers current input, execution ID and connected ancestors for Set field, Math and Condition in Expression mode. Insertion preserves surrounding text and positions the caret for a field path. The shared parser now accepts closing braces in quoted keys. [Integration coverage](../tests/integration/expressions.test.ts) verifies preview, reopen, worker processing, rerun with changed input, checkpoint retry and legacy fixed values.
+The [inspector](../apps/web/features/workflow-builder/expressions/ExpressionField.tsx) offers current input, execution ID and connected ancestors for Set field, Math and Condition in Expression mode. Insertion preserves surrounding text and positions the caret for a field path. The shared parser now accepts closing braces in quoted keys. [Integration coverage](../tests/integration/expressions.test.ts) verifies preview, reopen, worker processing, rerun with changed input, checkpoint retry and legacy fixed values.
 
 ## Sticky notes and groups · 2026-12-20
 
@@ -212,7 +220,7 @@ The builder shows pending, running, succeeded, failed, skipped and cancelled sta
 
 ## Shared frontend foundation · 2026-12-18
 
-[The UI workspace](../packages/ui/README.md) at `ff5e1d5` provides 51 shadcn modules. Commit `ddd9834` replaces the previous workflow screens with a Next.js starter. Commit `abcae39` adds a [gallery](../apps/web/app/design-system) for every UI module and StatusBadge. The [builder](../apps/web/app/builder) uses nested shadcn resizable panels, mobile sheets, a React Flow canvas, six node definitions, local draft storage and temporary execution results. Earlier editor milestones and test counts below are historical.
+[The UI workspace](../packages/ui/README.md) at `ff5e1d5` provides 51 shadcn modules. Commit `ddd9834` replaces the previous workflow screens with a Next.js starter. Commit `abcae39` adds a [gallery](../apps/web/features/design-system) for every UI module and StatusBadge. The [builder](../apps/web/features/workflow-builder) uses nested shadcn resizable panels, mobile sheets, a React Flow canvas, six node definitions, local draft storage and temporary execution results. Earlier editor milestones and test counts below are historical.
 
 ## Delivered milestones
 
@@ -229,7 +237,7 @@ The builder shows pending, running, succeeded, failed, skipped and cancelled sta
 
 ## What works today
 
-- **Web.** Root starter page with shared components, a theme switcher, notification preview and production authentication. The builder supports opening saved workflows, revision-checked saves, publishing immutable versions, testing drafts, queuing worker runs, retrying uncertain delivery and viewing the latest result for the loaded version. The history tab pages through worker runs across versions and shows the selected run’s node inputs, outputs, errors and attempt durations. Eligible failures offer a retry from the failed node. History selects the returned run and identifies the parent, restart node and reused outputs. The main toolbar can cancel its tracked worker run even while the canvas is being edited. History can cancel queued and running executions, then refreshes the authoritative status and attempts, including when the worker finishes first. History also starts a full rerun using the selected version’s effective input or a replacement JSON object. The new run links back to its source. The folder menu offers a reusable 17-node [order fulfillment starter](../apps/web/app/builder/order-starter.ts) using all six node types. A dedicated library remains pending.
+- **Web.** Root starter page with shared components, a theme switcher, notification preview and production authentication. The builder supports opening saved workflows, revision-checked saves, publishing immutable versions, testing drafts, queuing worker runs, retrying uncertain delivery and viewing the latest result for the loaded version. The history tab pages through worker runs across versions and shows the selected run’s node inputs, outputs, errors and attempt durations. Eligible failures offer a retry from the failed node. History selects the returned run and identifies the parent, restart node and reused outputs. The main toolbar can cancel its tracked worker run even while the canvas is being edited. History can cancel queued and running executions, then refreshes the authoritative status and attempts, including when the worker finishes first. History also starts a full rerun using the selected version’s effective input or a replacement JSON object. The new run links back to its source. The folder menu offers a reusable 17-node [order fulfillment starter](../apps/web/features/workflow-builder/model/order-starter.ts) using all six node types. A dedicated library remains pending.
 - **Lifecycle.** Revision-checked saves, distinct draft and published versions, preview rollback, published worker runs and immediate in-process alternative. Ten built-ins cover multi-way routing, schedules, manual input, webhook events, object field updates, numeric transforms, branching, merging, HTTP requests and output. [Node registry](../packages/nodes/src/registry.ts).
 - **Execution.** Deterministic input ordering, inactive branches, skip propagation, JSON isolation, per-node attempt records, run status transitions, bounded execution options, duplicate delivery handling, heartbeat and recovery. Graceful worker lifecycle. [Engine guide](../packages/engine/README.md).
 - **Inspection.** API endpoints provide paginated run history, node inputs and outputs, attempt times/errors, retry provenance, reruns, cancellation and delivery retry. The builder Logs tab shares run selection with History and displays scoped API and worker events with a saved timeline fallback. Traces shares the same selection and shows expandable Tempo span timelines. Metrics compares run, queue and execution time and ranks nodes by combined attempt duration. Operators can use Grafana.

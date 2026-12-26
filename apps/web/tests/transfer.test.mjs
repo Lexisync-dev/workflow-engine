@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
-import { example, tile, toDraft } from "../app/builder/graph";
-import { parseTransfer, portable, remap } from "../app/transfer";
+import {
+  example,
+  tile,
+  toDraft,
+} from "../features/workflow-builder/model/graph";
+import { parseTransfer, portable, remap } from "../features/workflows/transfer";
 
 test("portable graphs keep wiring without workspace IDs or credentials", () => {
   const draft = toDraft(example());

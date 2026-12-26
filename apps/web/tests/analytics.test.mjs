@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { interval, outcomes } from "../app/analytics/report";
+import { interval, outcomes } from "../features/analytics/report";
 
 test("UTC report includes the last date and limits ranges", () => {
   expect(interval("2024-02-29", "2024-02-29").until).toBe(

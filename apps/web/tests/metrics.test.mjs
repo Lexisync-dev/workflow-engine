@@ -1,8 +1,11 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MetricSummary, sortTimings } from "../app/builder/RunMetrics";
-import { measureRun } from "../app/builder/run-metrics";
+import {
+  MetricSummary,
+  sortTimings,
+} from "../features/workflow-builder/execution-panel/RunMetrics";
+import { measureRun } from "../lib/executions/run-metrics";
 import { renderResults } from "./render-results";
 
 const time = (ms) => new Date(ms).toISOString();

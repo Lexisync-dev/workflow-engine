@@ -59,6 +59,15 @@
   --input: color-mix(in srgb, var(--muted-foreground) 60%, var(--border));
 }
 
+:root,
+.dark {
+  --border-subtle: color-mix(in srgb, var(--border) 65%, var(--card));
+  --execution-active: light-dark(#245fa9, #80bfff);
+  --scrollbar-thumb: color-mix(in srgb, var(--foreground) 38%, transparent);
+  --scrollbar-hover: color-mix(in srgb, var(--foreground) 58%, transparent);
+  --scrollbar-active: color-mix(in srgb, var(--foreground) 75%, transparent);
+}
+
 @theme {
   --spacing: 4px;
   --text-xs: 12px;
@@ -88,6 +97,8 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-destructive: var(--destructive);
+  --color-border-subtle: var(--border-subtle);
+  --color-execution-active: var(--execution-active);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

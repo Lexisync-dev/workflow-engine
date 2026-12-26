@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { AggregateSettings } from "../app/builder/AggregateSettings";
-import { createBuilderStore } from "../app/builder/builder-store";
-import { collectionInput } from "../app/builder/collection-preview";
-import { tile, wire } from "../app/builder/graph";
-import { BuilderStoreContext } from "../app/builder/useBuilderStore";
+import { AggregateSettings } from "../features/workflow-builder/inspector/AggregateSettings";
+import { collectionInput } from "../features/workflow-builder/inspector/collection-preview";
+import { tile, wire } from "../features/workflow-builder/model/graph";
+import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
+import { BuilderStoreContext } from "../features/workflow-builder/stores/useBuilderStore";
 
 test("Aggregate shows grouped metrics and supplies summary fields to downstream previews", () => {
   const nodes = ["manual", "splitOut", "filter", "aggregate", "sort"].map(

@@ -1,11 +1,16 @@
 import { expect, test } from "bun:test";
-import { createBuilderStore } from "../app/builder/builder-store";
 import {
   historySnapshot,
   previewExpression,
   testSnapshot,
-} from "../app/builder/expression-preview";
-import { cleanDraft, example, serialize, toDraft } from "../app/builder/graph";
+} from "../features/workflow-builder/expressions/expression-preview";
+import {
+  cleanDraft,
+  example,
+  serialize,
+  toDraft,
+} from "../features/workflow-builder/model/graph";
+import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
 
 const sample = JSON.stringify({
   total: 0,
@@ -167,7 +172,9 @@ test("multi-port data is inspectable without making ambiguous references availab
 });
 
 test("pinning survives newer tests without changing the recorded snapshot", async () => {
-  const { togglePin } = await import("../app/builder/expression-preview");
+  const { togglePin } = await import(
+    "../features/workflow-builder/expressions/expression-preview"
+  );
   const test = testSnapshot(
     { edges: [] },
     {
@@ -189,7 +196,9 @@ test("pinning survives newer tests without changing the recorded snapshot", asyn
 });
 
 test("pin the isolated result and its input instead of a previous workflow output", async () => {
-  const { togglePin } = await import("../app/builder/expression-preview");
+  const { togglePin } = await import(
+    "../features/workflow-builder/expressions/expression-preview"
+  );
   const isolated = testSnapshot(
     { edges: [{ source: "sample", sourcePort: "out", target: "math" }] },
     {

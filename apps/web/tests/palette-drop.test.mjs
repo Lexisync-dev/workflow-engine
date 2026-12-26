@@ -1,10 +1,17 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createBuilderStore } from "../app/builder/builder-store";
-import { cleanDraft, example, wire } from "../app/builder/graph";
-import { centeredPosition, planDrop } from "../app/builder/palette-drop";
-import { usePaletteDrag } from "../app/builder/usePaletteDrag";
+import {
+  centeredPosition,
+  planDrop,
+} from "../features/workflow-builder/canvas/palette-drop";
+import { usePaletteDrag } from "../features/workflow-builder/canvas/usePaletteDrag";
+import {
+  cleanDraft,
+  example,
+  wire,
+} from "../features/workflow-builder/model/graph";
+import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
 
 function PaletteHarness({ host, graph, kind, calls, capture }) {
   const drag = usePaletteDrag(

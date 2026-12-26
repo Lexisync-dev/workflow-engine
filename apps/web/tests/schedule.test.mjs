@@ -2,10 +2,10 @@ import { expect, test } from "bun:test";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { tile, wire } from "../app/builder/graph";
-import { Inspector } from "../app/builder/Nodes";
-import { validateCanvas } from "../app/builder/validation";
-import { createQueryClient } from "../lib/api/query";
+import { Inspector } from "../features/workflow-builder/inspector/Nodes";
+import { tile, wire } from "../features/workflow-builder/model/graph";
+import { validateCanvas } from "../features/workflow-builder/validation/validation";
+import { createQueryClient } from "../lib/query/client";
 
 test("schedule inspector distinguishes an active version from the edited preview", () => {
   const client = createQueryClient();

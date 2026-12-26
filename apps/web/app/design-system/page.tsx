@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Gallery } from "./Gallery";
+import { Gallery } from "../../features/design-system/Gallery";
 
 export const metadata: Metadata = {
   title: "Design system",

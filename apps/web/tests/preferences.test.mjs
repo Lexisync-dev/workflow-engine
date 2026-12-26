@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { opensCommands } from "../components/command-shortcut";
-import { defaults, parsePreferences } from "../lib/preferences";
+import { opensCommands } from "../components/layout/command-shortcut";
+import { defaults, parsePreferences } from "../lib/stores/preferences";
 
 test("malformed preferences cannot enable autosave or an unsupported shortcut", () => {
   expect(parsePreferences("broken")).toEqual(defaults);

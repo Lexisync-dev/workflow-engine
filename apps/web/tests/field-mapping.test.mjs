@@ -1,23 +1,23 @@
 import { expect, test } from "bun:test";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { createBuilderStore } from "../app/builder/builder-store";
-import { referenceOptions } from "../app/builder/expression-editor";
-import {
-  historySnapshot,
-  previewExpression,
-  testSnapshot,
-} from "../app/builder/expression-preview";
-import { FieldMapper } from "../app/builder/FieldMapper";
 import {
   createFieldDrag,
+  FieldMapper,
   mapField,
   mappingSources,
   outputFields,
   pageSize,
-} from "../app/builder/field-mapping";
-import { serialize, toDraft } from "../app/builder/graph";
-import { orderStarter } from "../app/builder/order-starter";
+  referenceOptions,
+} from "@workflow/expression-editor";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+  historySnapshot,
+  previewExpression,
+  testSnapshot,
+} from "../features/workflow-builder/expressions/expression-preview";
+import { serialize, toDraft } from "../features/workflow-builder/model/graph";
+import { orderStarter } from "../features/workflow-builder/model/order-starter";
+import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
 
 const draft = orderStarter();
 const { upstream, ancestors } = referenceOptions("price", draft);
@@ -199,7 +199,7 @@ test("mapper renders draggable buttons and nested navigation without output valu
   expect(html).not.toContain("private marker");
 });
 
-import { mappingSnapshot } from "../app/builder/field-mapping";
+import { mappingSnapshot } from "@workflow/expression-editor";
 
 test("map nested sample or overridden input without changing recorded outputs", () => {
   const sample = mappingSnapshot("x", '{"items":[{"price":12}]}');
@@ -215,4 +215,16 @@ test("map nested sample or overridden input without changing recorded outputs", 
   expect(mapped.inputs.get("")).toEqual({ n: 2 });
   expect(original.inputs.has("")).toBe(false);
   expect(mapped.outputs).toBe(original.outputs);
+});
+
+test("preview actions isolate editor sessions and clear sample overrides on source changes", () => {
+  const first = createBuilderStore(orderStarter());
+  const second = createBuilderStore(orderStarter());
+  const { setPreview, clearPreview } = first.getState().actions;
+  setPreview({ overrideInput: true, sample: '{"hours":42}' });
+  setPreview({ source: "history" });
+  expect(first.getState().preview.overrideInput).toBe(false);
+  expect(second.getState().preview).toEqual({ source: "sample" });
+  clearPreview();
+  expect(first.getState().preview).toEqual({ source: "sample" });
 });

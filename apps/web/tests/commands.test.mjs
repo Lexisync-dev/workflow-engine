@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { opensCommands } from "../components/command-shortcut";
+import { opensCommands } from "../components/layout/command-shortcut";
 
 test("command shortcut respects composition and keyboard ownership", () => {
   for (const modifier of ["ctrlKey", "metaKey"]) {

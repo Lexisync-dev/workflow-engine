@@ -1,9 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createBuilderStore } from "../app/builder/builder-store";
-import { Results } from "../app/builder/Results";
-import { BuilderStoreContext } from "../app/builder/useBuilderStore";
-import { QueryProvider } from "../components/QueryProvider";
+import { QueryProvider } from "../components/providers/QueryProvider";
+import { Results } from "../features/workflow-builder/execution-panel/Results";
+import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
+import { BuilderStoreContext } from "../features/workflow-builder/stores/useBuilderStore";
 
 export function renderResults({ nodes = [], view = "results", ...props }) {
   const store = createBuilderStore({ name: "Test", nodes, edges: [] }, view);
