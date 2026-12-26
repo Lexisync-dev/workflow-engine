@@ -4,6 +4,7 @@
 @source "./";
 @source "../components";
 @source "../features";
+@source "../../../packages/data-viewer/src";
 
 @layer base {
   body {

@@ -1,4 +1,5 @@
 "use client";
+import { JsonBlock } from "@workflow/data-viewer";
 import { Button, Input } from "@workflow/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -7,7 +8,6 @@ import { saveWorkflow, testWorkflow } from "../../lib/api/actions";
 import { apiMessage } from "../../lib/query/client";
 import { workflowKeys } from "../../lib/query/keys";
 import { useApiMutation } from "../../lib/query/useApi";
-import { JsonBlock } from "../workflow-builder/data-viewer/JsonBlock";
 import {
   type Draft,
   serialize,

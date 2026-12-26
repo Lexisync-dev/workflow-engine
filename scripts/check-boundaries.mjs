@@ -13,6 +13,7 @@ const browserSafe = new Set(
     "items",
     "conditions",
     "errors",
+    "data-viewer",
     "expressions",
   ].map((name) => `@workflow/${name}`),
 );
@@ -68,7 +69,9 @@ const allowed = {
   ],
   queue: ["logger", "observability", "types", "config"],
   ui: ["types"],
+  "data-viewer": ["expressions", "ui"],
   web: [
+    "data-viewer",
     "types",
     "contracts",
     "graph",

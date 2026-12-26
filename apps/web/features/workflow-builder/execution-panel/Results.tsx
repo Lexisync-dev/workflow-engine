@@ -1,4 +1,5 @@
 import type { PlaygroundResult } from "@workflow/contracts";
+import { DataViewer } from "@workflow/data-viewer";
 import {
   Button,
   Spinner,
@@ -21,7 +22,6 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import s from "../builder.module.css";
-import { DataViewer } from "../data-viewer/DataViewer";
 import { ContinueRun } from "../debugger/Breakpoints";
 import { DebugWatch } from "../debugger/DebugWatch";
 import { Glyph } from "../nodes/NodeGlyph";

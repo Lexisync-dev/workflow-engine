@@ -5,6 +5,7 @@ import {
 } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { RunDetail, RunPage, RunSummary } from "@workflow/contracts";
+import { DataViewer } from "@workflow/data-viewer";
 import { Button, Spinner, StatusBadge, toast } from "@workflow/ui";
 import {
   Ban,
@@ -31,7 +32,6 @@ import { apiMessage, unwrap } from "../../../lib/query/client";
 import { workflowKeys } from "../../../lib/query/keys";
 import { useApiMutation, useApiQuery } from "../../../lib/query/useApi";
 import { usePreferences } from "../../../lib/stores/preferences";
-import { DataViewer } from "../data-viewer/DataViewer";
 import { ContinueRun } from "../debugger/Breakpoints";
 import { historySnapshot } from "../expressions/expression-preview";
 import { Glyph } from "../nodes/NodeGlyph";

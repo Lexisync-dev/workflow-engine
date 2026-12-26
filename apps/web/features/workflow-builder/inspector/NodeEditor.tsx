@@ -1,3 +1,4 @@
+import { DataViewer } from "@workflow/data-viewer";
 import {
   Button,
   Dialog,
@@ -13,7 +14,6 @@ import {
 } from "@workflow/ui";
 import { Pin, PinOff } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { DataViewer } from "../data-viewer/DataViewer";
 import { PreviewSourceSelect } from "../expressions/ExpressionPreview";
 import { togglePin } from "../expressions/expression-preview";
 import { MappingTarget } from "../expressions/MappingTarget";

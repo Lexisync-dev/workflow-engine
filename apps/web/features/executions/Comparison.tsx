@@ -1,4 +1,5 @@
 import type { RunDetail, WorkspaceRun } from "@workflow/contracts";
+import { JsonBlock } from "@workflow/data-viewer";
 import {
   Button,
   Sheet,
@@ -11,7 +12,6 @@ import { inspectRun, versionSnapshot } from "../../lib/api/actions";
 import { workflowKeys } from "../../lib/query/keys";
 import { useApiQuery } from "../../lib/query/useApi";
 import { Changes } from "../versions/Changes";
-import { JsonBlock } from "../workflow-builder/data-viewer/JsonBlock";
 import { compareNodes, recorded } from "./compare";
 import { Playback } from "./Playback";
 

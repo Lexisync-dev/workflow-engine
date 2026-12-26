@@ -57,6 +57,7 @@
         "@tanstack/react-query": "^5.108.9",
         "@tanstack/react-virtual": "^3.15.4",
         "@workflow/contracts": "workspace:*",
+        "@workflow/data-viewer": "workspace:*",
         "@workflow/expressions": "workspace:*",
         "@workflow/graph": "workspace:*",
         "@workflow/items": "workspace:*",
@@ -130,6 +131,27 @@
       "devDependencies": {
         "@types/bun": "^1",
         "@types/node": "^24",
+      },
+    },
+    "packages/data-viewer": {
+      "name": "@workflow/data-viewer",
+      "dependencies": {
+        "@tanstack/react-virtual": "^3.15.4",
+        "@workflow/expressions": "workspace:*",
+        "@workflow/ui": "workspace:*",
+        "lucide-react": "^1.93.0",
+      },
+      "devDependencies": {
+        "@types/react": "^19",
+        "@types/react-dom": "^19",
+        "react": "^19",
+        "react-dom": "^19",
+        "tailwindcss": "^4",
+      },
+      "peerDependencies": {
+        "react": "^19",
+        "react-dom": "^19",
+        "tailwindcss": "^4",
       },
     },
     "packages/database": {
@@ -832,6 +854,8 @@
     "@workflow/contracts": ["@workflow/contracts@workspace:packages/contracts"],
 
     "@workflow/credentials": ["@workflow/credentials@workspace:packages/credentials"],
+
+    "@workflow/data-viewer": ["@workflow/data-viewer@workspace:packages/data-viewer"],
 
     "@workflow/database": ["@workflow/database@workspace:packages/database"],
 

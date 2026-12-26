@@ -1,6 +1,6 @@
+import { DataViewer } from "@workflow/data-viewer";
 import { NativeSelect, NativeSelectOption } from "@workflow/ui";
 import { useState } from "react";
-import { DataViewer } from "../data-viewer/DataViewer";
 import { PreviewInput } from "../expressions/ExpressionPreview";
 import { referenceOptions } from "../expressions/expression-editor";
 import { previewSource } from "../expressions/expression-preview";

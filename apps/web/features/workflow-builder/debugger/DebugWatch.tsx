@@ -1,3 +1,4 @@
+import { DataViewer } from "@workflow/data-viewer";
 import { Button, Input } from "@workflow/ui";
 import { useReactFlow } from "@xyflow/react";
 import { useState } from "react";
@@ -5,7 +6,6 @@ import { inspectRun } from "../../../lib/api/actions";
 import { workflowKeys } from "../../../lib/query/keys";
 import { useApiQuery } from "../../../lib/query/useApi";
 import { timeline } from "../../executions/run-timeline";
-import { DataViewer } from "../data-viewer/DataViewer";
 import {
   historySnapshot,
   previewExpression,

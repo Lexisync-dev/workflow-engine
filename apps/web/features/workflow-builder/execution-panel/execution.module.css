@@ -101,29 +101,6 @@
   margin-left: auto;
 }
 .step .muted,
-:where(.step) .json {
+:where(.step) [data-json-block] {
   margin-bottom: 8px;
-}
-.json {
-  position: relative;
-  background: var(--background);
-  border: 1px solid var(--line);
-  border-radius: 7px;
-}
-.json pre {
-  font-size: 12px;
-  line-height: 1.6;
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  padding: 9px 38px 9px 12px;
-}
-.json button {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  color: var(--muted-foreground);
-  border-radius: 5px;
-  width: 27px;
-  height: 27px;
 }

@@ -18,6 +18,7 @@
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-virtual": "^3.15.4",
     "@workflow/contracts": "workspace:*",
+    "@workflow/data-viewer": "workspace:*",
     "@workflow/expressions": "workspace:*",
     "@workflow/graph": "workspace:*",
     "@workflow/items": "workspace:*",

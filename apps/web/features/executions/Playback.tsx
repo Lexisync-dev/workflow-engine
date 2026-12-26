@@ -1,5 +1,6 @@
 import "@xyflow/react/dist/style.css";
 import type { RunDetail, WorkspaceRun } from "@workflow/contracts";
+import { JsonBlock } from "@workflow/data-viewer";
 import { Button } from "@workflow/ui";
 import {
   Background,
@@ -11,7 +12,6 @@ import {
 import { useEffect, useState } from "react";
 import { versionSnapshot } from "../../lib/api/actions";
 import { useApiQuery } from "../../lib/query/useApi";
-import { JsonBlock } from "../workflow-builder/data-viewer/JsonBlock";
 import { Glyph } from "../workflow-builder/nodes/NodeGlyph";
 import { frame, timeline } from "./run-timeline";
 

@@ -1,6 +1,6 @@
 import { Button, toast } from "@workflow/ui";
 import { Copy } from "lucide-react";
-import s from "../execution-panel/execution.module.css";
+import s from "./json-block.module.css";
 
 export function JsonBlock({ value, label }: { value: unknown; label: string }) {
   const text = JSON.stringify(value, null, 2);
@@ -15,7 +15,7 @@ export function JsonBlock({ value, label }: { value: unknown; label: string }) {
     }
   }
   return (
-    <div className={s.json}>
+    <div data-json-block="" className={s.json}>
       <pre>{text}</pre>
       <Button
         variant="ghost"
