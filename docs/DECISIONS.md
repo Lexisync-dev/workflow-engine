@@ -182,3 +182,11 @@ Pinned data stays in editor memory. Preview can start after a pinned default out
 - Keep credential checks explicit. A real GET can cause external effects and creates a published workflow and run. Reuse the worker and configured target restrictions. A rotation reminder cannot establish actual provider expiry.
 - Share portable templates within the workspace. Strip credential bindings and workflow-specific error references, and require replacement bindings. Literal fields still require review.
 - Keep UI preferences in this browser. The history window filters the view. It grants no permission to delete execution data.
+
+## 2026-12-23 · Inspection, conditional suspension and notifications
+
+- Keep node form metadata in the public node definitions. Use a shared web renderer for common properties and retain dedicated editors for complex collections. Runtime validation remains authoritative.
+- Store test fixtures and pins in editor memory. Loading and editing data never changes a published graph. Worker runs use real inputs and credentials. Named views, bookmarks and collapsed groups stay local to the canvas.
+- Evaluate debug conditions at scheduling time. Hold only unhandled failures after retries. A distinct failure acknowledgement protects a hold from an earlier Continue request for the same node. Apply the database migration before updating the worker, API and web together.
+- Build the inbox from stored run history and current dependency and credential metadata. Keep at most 1,000 read identifiers in this browser. This avoids persisting payloads or inventing a shared user identity.
+- Keep the 40-node contract. Larger synthetic graphs measure React Flow rendering separately from API validation and worker execution.

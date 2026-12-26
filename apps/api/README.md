@@ -71,3 +71,9 @@ All routes below are under `/playground` and use existing workspace access contr
 - `GET credentials/usage` returns version references for credential management. It does not resolve secret values.
 - `GET analytics?from=...&until=...` uses a UTC interval of at most 93 days with an exclusive upper bound.
 - `POST workflows/:id/templates` accepts `{revision,name,category}`. List with `GET templates`, inspect with `GET templates/:id` and remove with `POST templates/:id/remove`. Review literal configuration and sample data before sharing. Reconnect credentials when importing.
+
+### Conditional debugging and dependency inspection
+
+- `POST /playground/versions/:id/debug` accepts `breakpoints` (unique node keys, up to 40), optional `field` and `equals` strings together, and optional `onFailure` boolean. Empty breakpoints require onFailure. Wait nodes keep timer semantics. One condition applies to all selected nodes. It compares the text of an own top-level scalar on any arriving input, with no expression evaluation. Use unconditional stops for triggers. Avoid credentials or sensitive literals because the condition is persisted.
+- A held terminal failure returns `wait.breakpoint` and `wait.failure` as true. Send `{nodeKey, failure: true}` to `POST /playground/runs/:id/continue` to acknowledge it. The leased worker finalizes failure and the normal error handler can then run. A stale regular continuation cannot acknowledge a failure. Cancel instead to cancel the run.
+- `GET /playground/dependencies` lists trigger and HTTP bindings for the latest and active workflow versions in this workspace. Rows include workflow, node and version identifiers, source workflow or credential metadata when available, and active and broken flags. A broken reference can be missing, revoked or incompatible. No secret values, request bodies or full node configurations are returned.

@@ -1,6 +1,6 @@
 # Session handoff
 
-**Snapshot taken 2026-12-23.** Local branch `frontend-execution-debugger` starts at `39cf430` on main. Verified code through `94f7eae`. No push or running stack replacement. Preserve unrelated future.md, .agents/ and .codex/ changes.
+**Snapshot taken 2026-12-26.** Local branch `frontend-data-inspector` starts at `1feff6e` on main. Verified code through `a506d35`. No push or running stack replacement. Preserve unrelated future.md, packages/database/src/options.ts, .agents/, .codex/ and .minimalistic/ changes.
 
 ## Resume in five minutes
 
@@ -18,7 +18,9 @@ git log --oneline e0f3215..HEAD
 
 ## Exact stopping point
 
-[Workspace phases 19–26](PROGRESS.md) are committed individually. API startup applies 1797590000000 (pending step) and 1797600000000 (shared templates). Deploy API before matching workers, scheduler and web. Drain active debug runs before any downgrade. Reverting templates drops shared snapshots. See [API operations](../apps/api/README.md#debugger-and-workspace-operations).
+[Workspace phases 27–36](PROGRESS.md) have separate local commits. API startup applies migration 1797610000000. Upgrade the API, worker, scheduler and web together. Drain unfinished debug runs before downgrading. See [debug and dependency contracts](../apps/api/README.md#conditional-debugging-and-dependency-inspection).
+
+To try this in a matching development stack, open Project cost from Templates and double-click Copy hours. In Output, create a named fixture with an object keyed by the out port. Pin it, inspect it and clear the pins. Publish and run with a breakpoint on Copy hours, then step, add watches and continue. Search the workflow output for cost. Open Dependencies and Notifications for the workspace views.
 
 ## Earlier milestones
 
@@ -94,7 +96,9 @@ The builder uses the marble and charcoal themes. [Node symbols](../apps/web/app/
 
 ## Verification
 
-On 2026-12-23 the production web build passed with Webpack. All 24 workspace typechecks passed (23 cached on final pass), boundaries passed, 206 web tests and 57 isolated PostgreSQL/Redis integration tests passed. Four Chrome scenarios passed twice, including a repeat against the Linux mobile screenshot. They cover conflicting autosaves, credential replacement on webhook import, worker stepping with watch and comparison, and keyboard commands with settings persistence. No external credential check was run.
+The production Next.js Webpack build passed. On 2026-12-26 all 24 workspace typechecks passed (16 cached), as did boundary checks and 212 web tests. The branch also passed 57 isolated integration tests and 36 non-integration Turbo tasks including dependencies (20 cached). The six Chromium scenarios passed against disposable services with the real worker and scheduler. They cover autosave conflicts, webhook credential replacement, rendering, worker stepping and inspection, dependency and notification navigation, mobile settings and named fixtures.
+
+A single local Chrome run measured synthetic React Flow mounts of 163, 280 and 494 ms and pans of 30, 31 and 33 ms for 100, 500 and 1,000 nodes respectively. These are observations with simple nodes, not timing budgets for production graphs. Actual workflows retain the 40-node and 80-edge limits. Hosted CI and assistive technology checks remain unverified.
 
 To repeat from the repository root with a working Podman socket, local Chrome, Bun, Node and ports 26301/26302 free, use a development environment without production credentials. The harness starts its own disposable database and Redis, API, worker, scheduler and Next server.
 
@@ -119,7 +123,7 @@ On `bc7b30a` plus Respond to Webhook, 39/39 Turbo tasks passed uncached at concu
 
 ## First next action
 
-Exercise a synthetic history with more than 60 runs and a graph with more than 24 nodes. Check keyboard access, selection and scroll position across mobile and desktop widths and profile rendering. The browser suite does not benchmark these cases. Continue with [workspace follow-up](ROADMAP.md#workspace-follow-up).
+After publication, verify the Docker-backed browser step and Linux screenshot baseline on the hosted runner. Then check real 40-node graphs and long histories with mobile and keyboard navigation. See [workspace follow-up](ROADMAP.md#workspace-follow-up).
 
 ## Refresh this file at the next stopping point
 

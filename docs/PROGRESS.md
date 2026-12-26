@@ -1,6 +1,21 @@
 # Implementation progress
 
-Last reviewed 2026-12-23 through `94f7eae`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+Last reviewed 2026-12-26 through `a506d35`. [Handoff](HANDOFF.md) gives the exact stopping point. [Roadmap](ROADMAP.md) tracks future work. Commit IDs below are local Git evidence. Use `git show --stat <id>` to follow a milestone.
+
+## Workspace phases 27–36 · 2026-12-26
+
+| Phase | Revision | Implemented scope                                                                                                                                                         |
+| ----- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 27    | 7d274a6  | Reusable data inspector with item navigation, path and value search, virtual fields, raw view, copy actions and input/output differences                                  |
+| 28    | f505730  | Drag or insert nested sample, recorded input and upstream output references in expression fields                                                                          |
+| 29    | 446d217  | Shared scalar breakpoint condition, durable terminal failure holds, canvas follow, multiple watches and variable-speed playback. Legacy migration test updated in e5aa4c9 |
+| 30    | 8af4ee3  | Named input and output fixtures, pin indicators, clearing all pins and HTTP worker run confirmation                                                                       |
+| 31    | 9d3fb03  | Problems grouped by node, navigation, reachability and credential warnings, publication review                                                                            |
+| 32    | 2cfc71a  | Search, minimap, local bookmarks, collapsible groups, neighbor focus, partial selection, right-angle routing and fullscreen                                               |
+| 33    | 3c2679f  | Node property metadata and reusable renderer with visibility rules, expressions, numeric fields and custom editor slots                                                   |
+| 34    | 07d95f1  | Workspace dependency view with latest and active workflow references, broken bindings and impact filters                                                                  |
+| 35    | 01314fc  | Run notifications with execution inspection, rotation reminders, broken references and browser-local read status                                                          |
+| 36    | a506d35  | Deferred field filtering, focused store subscriptions, accessible controls, settings hydration fix, isolated Chromium tests and CI wiring                                 |
 
 ## Workspace phases 19–26 · 2026-12-23
 
