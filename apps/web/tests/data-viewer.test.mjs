@@ -1,7 +1,10 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { DataViewer, dataRows } from "../features/workflow-builder/DataViewer";
+import {
+  DataViewer,
+  dataRows,
+} from "../features/workflow-builder/data-viewer/DataViewer";
 
 test("viewer preserves null and scalar rows and escapes field text", () => {
   expect(dataRows([null, false, 42, { ok: true }])).toEqual([
@@ -34,7 +37,7 @@ test("collapsed schema branches defer rendering their descendants", () => {
 import {
   fieldExpression,
   inspectRows,
-} from "../features/workflow-builder/inspect-data";
+} from "../features/workflow-builder/data-viewer/inspect-data";
 
 test("nested inspector finds fields, preserves null and reports removed keys", () => {
   expect(inspectRows([{ name: "Sam" }], "$json", "sam")[0].path).toBe(

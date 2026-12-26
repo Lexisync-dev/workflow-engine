@@ -17,9 +17,9 @@ import {
   retryDelivery,
   retryFailedRun,
 } from "../workflow-builder/actions";
+import { RunInspector } from "../workflow-builder/execution-panel/RunHistory";
+import { isActiveStatus } from "../workflow-builder/execution-panel/run-state";
 import { workflowKeys } from "../workflow-builder/query-keys";
-import { RunInspector } from "../workflow-builder/RunHistory";
-import { isActiveStatus } from "../workflow-builder/run-state";
 import { Playback } from "./Playback";
 
 export function ExecutionDetails({

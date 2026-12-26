@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { createBuilderStore } from "../features/workflow-builder/builder-store";
-import { example } from "../features/workflow-builder/graph";
-import { recoveryKey } from "../features/workflow-builder/useDraftRecovery";
+import { recoveryKey } from "../features/workflow-builder/hooks/useDraftRecovery";
+import { example } from "../features/workflow-builder/model/graph";
+import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
 
 test("tab recovery is isolated by starter, saved workflow and revision", () => {
   const keys = [

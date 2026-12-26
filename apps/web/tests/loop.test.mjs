@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createBuilderStore } from "../features/workflow-builder/builder-store";
-import { collectionInput } from "../features/workflow-builder/collection-preview";
-import { tile, wire } from "../features/workflow-builder/graph";
-import { LoopSettings } from "../features/workflow-builder/LoopSettings";
-import { BuilderStoreContext } from "../features/workflow-builder/useBuilderStore";
+import { collectionInput } from "../features/workflow-builder/inspector/collection-preview";
+import { LoopSettings } from "../features/workflow-builder/inspector/LoopSettings";
+import { tile, wire } from "../features/workflow-builder/model/graph";
+import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
+import { BuilderStoreContext } from "../features/workflow-builder/stores/useBuilderStore";
 
 test("Loop previews filtered batches and supplies transformed values downstream", () => {
   const nodes = ["manual", "splitOut", "filter", "loopOverItems", "sort"].map(

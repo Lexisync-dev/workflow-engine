@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { filterLogs } from "../features/workflow-builder/RunLogs";
+import { filterLogs } from "../features/workflow-builder/execution-panel/RunLogs";
 import { renderResults } from "./render-results";
 
 test("result preview distinguishes a missing output from JSON and exposes copy for recorded output", () => {

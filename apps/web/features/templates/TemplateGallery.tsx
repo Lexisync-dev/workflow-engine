@@ -6,9 +6,13 @@ import { WorkspaceShell } from "../../components/WorkspaceShell";
 import { apiMessage } from "../../lib/api/query";
 import { useApiMutation } from "../../lib/api/useApi";
 import { saveWorkflow, testWorkflow } from "../workflow-builder/actions";
-import { type Draft, serialize, toDraft } from "../workflow-builder/graph";
-import { JsonBlock } from "../workflow-builder/JsonBlock";
-import { Glyph } from "../workflow-builder/NodeGlyph";
+import { JsonBlock } from "../workflow-builder/data-viewer/JsonBlock";
+import {
+  type Draft,
+  serialize,
+  toDraft,
+} from "../workflow-builder/model/graph";
+import { Glyph } from "../workflow-builder/nodes/NodeGlyph";
 import { workflowKeys } from "../workflow-builder/query-keys";
 import { templates } from "./catalog";
 import { Shared } from "./Shared";

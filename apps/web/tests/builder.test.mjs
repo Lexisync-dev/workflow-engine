@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { definitions, validateNode } from "@workflow/node-definitions";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { Inspector } from "../features/workflow-builder/inspector/Nodes";
 import {
   cleanDraft,
   example,
@@ -9,10 +10,9 @@ import {
   restore,
   serialize,
   toDraft,
-} from "../features/workflow-builder/graph";
-import { Inspector } from "../features/workflow-builder/Nodes";
-import { orderStarter } from "../features/workflow-builder/order-starter";
-import { Palette } from "../features/workflow-builder/Palette";
+} from "../features/workflow-builder/model/graph";
+import { orderStarter } from "../features/workflow-builder/model/order-starter";
+import { Palette } from "../features/workflow-builder/nodes/Palette";
 import { renderResults } from "./render-results";
 
 test("palette, inspector and execution panel render with the example", () => {
@@ -140,7 +140,9 @@ test("the palette shows each operation's custom symbol in its catalog color", as
 });
 
 test("node captions identify expressions and fields without displaying values or trigger payloads", async () => {
-  const { NodeCaption } = await import("../features/workflow-builder/Canvas");
+  const { NodeCaption } = await import(
+    "../features/workflow-builder/canvas/Canvas"
+  );
   const caption = (data) =>
     renderToStaticMarkup(createElement(NodeCaption, { data }));
   const data = {

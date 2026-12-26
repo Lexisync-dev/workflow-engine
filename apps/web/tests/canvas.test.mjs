@@ -6,12 +6,12 @@ import {
   example,
   tile,
   wire,
-} from "../features/workflow-builder/graph";
-import { ActionButtons } from "../features/workflow-builder/NodeActions";
+} from "../features/workflow-builder/model/graph";
+import { ActionButtons } from "../features/workflow-builder/nodes/NodeActions";
 import {
   edgeStatuses,
   nodeStatuses,
-} from "../features/workflow-builder/node-status";
+} from "../features/workflow-builder/nodes/node-status";
 
 test("edges into the same merge follow emitted ports, even for falsy outputs", () => {
   const edges = [wire("check", "merge", "yes"), wire("check", "merge", "no")];

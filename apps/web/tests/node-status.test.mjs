@@ -6,9 +6,9 @@ import {
   example,
   tile,
   wire,
-} from "../features/workflow-builder/graph";
-import { NodeStatusBadge } from "../features/workflow-builder/NodeStatusBadge";
-import { nodeStatuses } from "../features/workflow-builder/node-status";
+} from "../features/workflow-builder/model/graph";
+import { NodeStatusBadge } from "../features/workflow-builder/nodes/NodeStatusBadge";
+import { nodeStatuses } from "../features/workflow-builder/nodes/node-status";
 
 const attempt = (nodeKey, status, output = null) => ({
   nodeKey,

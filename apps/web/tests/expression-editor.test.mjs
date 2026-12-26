@@ -1,14 +1,14 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createBuilderStore } from "../features/workflow-builder/builder-store";
 import {
   insertReference,
   referenceOptions,
-} from "../features/workflow-builder/expression-editor";
-import { tile } from "../features/workflow-builder/graph";
-import { Inspector } from "../features/workflow-builder/Nodes";
-import { BuilderStoreContext } from "../features/workflow-builder/useBuilderStore";
+} from "../features/workflow-builder/expressions/expression-editor";
+import { Inspector } from "../features/workflow-builder/inspector/Nodes";
+import { tile } from "../features/workflow-builder/model/graph";
+import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
+import { BuilderStoreContext } from "../features/workflow-builder/stores/useBuilderStore";
 
 test("reference menu includes only connected upstream nodes with stable IDs", () => {
   const nodes = ["a", "b", "c", "d", "other"].map((id) =>

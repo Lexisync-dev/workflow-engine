@@ -11,8 +11,8 @@ import {
 import { useEffect, useState } from "react";
 import { useApiQuery } from "../../lib/api/useApi";
 import { versionSnapshot } from "../workflow-builder/actions";
-import { JsonBlock } from "../workflow-builder/JsonBlock";
-import { Glyph } from "../workflow-builder/NodeGlyph";
+import { JsonBlock } from "../workflow-builder/data-viewer/JsonBlock";
+import { Glyph } from "../workflow-builder/nodes/NodeGlyph";
 import { frame, timeline } from "./run-timeline";
 
 export function Playback({

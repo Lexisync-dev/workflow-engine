@@ -10,7 +10,7 @@ import { useState } from "react";
 import { useApiQuery } from "../../lib/api/useApi";
 import { Changes } from "../versions/Changes";
 import { inspectRun, versionSnapshot } from "../workflow-builder/actions";
-import { JsonBlock } from "../workflow-builder/JsonBlock";
+import { JsonBlock } from "../workflow-builder/data-viewer/JsonBlock";
 import { workflowKeys } from "../workflow-builder/query-keys";
 import { compareNodes, recorded } from "./compare";
 import { Playback } from "./Playback";

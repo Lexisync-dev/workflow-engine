@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { tile } from "../features/workflow-builder/graph";
-import { Inspector } from "../features/workflow-builder/Nodes";
+import { Inspector } from "../features/workflow-builder/inspector/Nodes";
+import { tile } from "../features/workflow-builder/model/graph";
 
 const render = (props) => renderToStaticMarkup(createElement(Inspector, props));
 

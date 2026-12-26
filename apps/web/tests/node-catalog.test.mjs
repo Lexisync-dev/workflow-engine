@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { definitions, isTrigger } from "@workflow/node-definitions";
-import { insertChoices } from "../features/workflow-builder/edge-insertion";
-import { catalog } from "../features/workflow-builder/node-catalog";
+import { insertChoices } from "../features/workflow-builder/canvas/edge-insertion";
+import { catalog } from "../features/workflow-builder/nodes/node-catalog";
 
 test("palette and canvas categories cover each available node and edge branch exactly once", () => {
   const kinds = catalog.flatMap((group) => group.kinds);

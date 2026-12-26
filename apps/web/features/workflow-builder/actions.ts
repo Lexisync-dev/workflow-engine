@@ -27,10 +27,10 @@ import type {
   WorkspaceRunPage,
 } from "@workflow/contracts";
 import { request } from "../../lib/api/client";
-import { rerunRequest } from "./rerun-input";
-import { readRunLogs } from "./run-logs";
-import { measureRun } from "./run-metrics";
-import { readRunTraces } from "./run-traces";
+import { rerunRequest } from "./execution-panel/rerun-input";
+import { readRunLogs } from "./execution-panel/run-logs";
+import { measureRun } from "./execution-panel/run-metrics";
+import { readRunTraces } from "./execution-panel/run-traces";
 
 // Server actions receive untrusted arguments. Keep the endpoint and method fixed
 // per action, and never interpolate an arbitrary path supplied by the browser.

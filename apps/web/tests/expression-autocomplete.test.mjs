@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import { completeFields } from "@workflow/expressions";
-import { applyCompletion } from "../features/workflow-builder/expression-editor";
+import { applyCompletion } from "../features/workflow-builder/expressions/expression-editor";
 import {
   previewContext,
   previewSource,
-} from "../features/workflow-builder/expression-preview";
+} from "../features/workflow-builder/expressions/expression-preview";
 
 function complete(marked, state = { source: "sample" }) {
   const data = previewSource(state, '{"order":{"total":5},"unit price":10}');

@@ -3,20 +3,20 @@ import { connectionIssue } from "@workflow/contracts";
 import { ReactFlowProvider } from "@xyflow/react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createBuilderStore } from "../features/workflow-builder/builder-store";
-import { GraphValidation } from "../features/workflow-builder/GraphValidation";
+import { Inspector } from "../features/workflow-builder/inspector/Nodes";
 import {
   example,
   serialize,
   tile,
   wire,
-} from "../features/workflow-builder/graph";
-import { Inspector } from "../features/workflow-builder/Nodes";
-import { orderStarter } from "../features/workflow-builder/order-starter";
+} from "../features/workflow-builder/model/graph";
+import { orderStarter } from "../features/workflow-builder/model/order-starter";
+import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
+import { GraphValidation } from "../features/workflow-builder/validation/GraphValidation";
 import {
   handleIssue,
   validateCanvas,
-} from "../features/workflow-builder/validation";
+} from "../features/workflow-builder/validation/validation";
 
 test("both starter graphs pass, including merge branches and upstream expressions", () => {
   for (const { nodes, edges } of [example(), orderStarter()])
@@ -119,7 +119,7 @@ test("canvas status and inspector present the same live validation results", () 
 
 test("connection preview marks pending, allowed and blocked drops without intercepting pointer events", async () => {
   const { ConnectionPreview } = await import(
-    "../features/workflow-builder/ConnectionPreview"
+    "../features/workflow-builder/canvas/ConnectionPreview"
   );
   for (const connectionStatus of [null, "valid", "invalid"]) {
     const html = renderToStaticMarkup(
@@ -144,7 +144,7 @@ test("connection preview marks pending, allowed and blocked drops without interc
   }
 });
 
-import { diagnostics } from "../features/workflow-builder/diagnostics";
+import { diagnostics } from "../features/workflow-builder/validation/diagnostics";
 
 test("diagnostics distinguish disconnected branches, revoked credentials and HTTP policy", () => {
   const graph = {

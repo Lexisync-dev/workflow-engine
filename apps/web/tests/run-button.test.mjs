@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { RunButton } from "../features/workflow-builder/RunButton";
-import { cancellableRunId } from "../features/workflow-builder/useRun";
+import { cancellableRunId } from "../features/workflow-builder/hooks/useRun";
+import { RunButton } from "../features/workflow-builder/toolbar/RunButton";
 
 const id = "worker-run";
 function render(activeRunId, props = {}) {

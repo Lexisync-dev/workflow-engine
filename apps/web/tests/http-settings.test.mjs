@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { tile } from "../features/workflow-builder/graph";
-import { Inspector } from "../features/workflow-builder/Nodes";
+import { Inspector } from "../features/workflow-builder/inspector/Nodes";
+import { tile } from "../features/workflow-builder/model/graph";
 import { createQueryClient } from "../lib/api/query";
 
 test("the HTTP inspector offers only approved active credentials and shows POST body settings", () => {

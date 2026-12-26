@@ -1,5 +1,5 @@
 import { expect, mock, test } from "bun:test";
-import { example, toDraft } from "../features/workflow-builder/graph";
+import { example, toDraft } from "../features/workflow-builder/model/graph";
 
 // Axios passes a Request to its fetch adapter. Telemetry uses fetch(URL, init).
 async function requestParts(input, options) {

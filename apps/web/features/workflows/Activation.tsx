@@ -13,10 +13,13 @@ import { Radio } from "lucide-react";
 import Link from "next/link";
 import { useApiQuery } from "../../lib/api/useApi";
 import { deliveries, loadWorkflow } from "../workflow-builder/actions";
-import { ErrorTriggerPanel } from "../workflow-builder/ErrorTriggerPanel";
+import { ErrorTriggerPanel } from "../workflow-builder/integrations/ErrorTriggerPanel";
+import {
+  SchedulePanel,
+  Upcoming,
+} from "../workflow-builder/integrations/SchedulePanel";
+import { WebhookPanel } from "../workflow-builder/integrations/WebhookPanel";
 import { workflowKeys } from "../workflow-builder/query-keys";
-import { SchedulePanel, Upcoming } from "../workflow-builder/SchedulePanel";
-import { WebhookPanel } from "../workflow-builder/WebhookPanel";
 export function Activation({ entry }: { entry: PlaygroundEntry }) {
   const client = useQueryClient();
   if (!entry.activeVersionNo && (!entry.trigger || entry.trigger === "manual"))

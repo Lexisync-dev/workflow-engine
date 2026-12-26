@@ -4,8 +4,7 @@ import {
   annotationRect,
   canvasBounds,
   placeNote,
-} from "../features/workflow-builder/annotations";
-import { createBuilderStore } from "../features/workflow-builder/builder-store";
+} from "../features/workflow-builder/canvas/annotations";
 import {
   cleanDraft,
   example,
@@ -13,7 +12,8 @@ import {
   restore,
   serialize,
   toDraft,
-} from "../features/workflow-builder/graph";
+} from "../features/workflow-builder/model/graph";
+import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
 
 test("notes keep plain text, color and geometry across browser and server drafts but stay out of execution", () => {
   const { getState } = createBuilderStore(example());

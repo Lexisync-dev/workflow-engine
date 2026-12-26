@@ -17,7 +17,7 @@ import { WorkspaceShell } from "../../components/WorkspaceShell";
 import { apiMessage } from "../../lib/api/query";
 import { useApiQuery } from "../../lib/api/useApi";
 import { listWorkflows } from "../workflow-builder/actions";
-import { Glyph } from "../workflow-builder/NodeGlyph";
+import { Glyph } from "../workflow-builder/nodes/NodeGlyph";
 import { workflowKeys } from "../workflow-builder/query-keys";
 import { Activation } from "./Activation";
 import { ImportWorkflow } from "./ImportWorkflow";

@@ -4,8 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   MetricSummary,
   sortTimings,
-} from "../features/workflow-builder/RunMetrics";
-import { measureRun } from "../features/workflow-builder/run-metrics";
+} from "../features/workflow-builder/execution-panel/RunMetrics";
+import { measureRun } from "../features/workflow-builder/execution-panel/run-metrics";
 import { renderResults } from "./render-results";
 
 const time = (ms) => new Date(ms).toISOString();

@@ -5,8 +5,8 @@ import {
   tile,
   toDraft,
   wire,
-} from "../features/workflow-builder/graph";
-import { validateCanvas } from "../features/workflow-builder/validation";
+} from "../features/workflow-builder/model/graph";
+import { validateCanvas } from "../features/workflow-builder/validation/validation";
 
 test("Error Trigger is a root and requires a selected source before publishing", () => {
   const trigger = tile("errorTrigger", "failure", 0, 0);

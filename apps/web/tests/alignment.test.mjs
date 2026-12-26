@@ -2,16 +2,20 @@ import { expect, test } from "bun:test";
 import { NodeChangeset, ReactFlowProvider } from "@xyflow/react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { AlignmentGuides } from "../features/workflow-builder/AlignmentControls";
+import { AlignmentGuides } from "../features/workflow-builder/canvas/AlignmentControls";
 import {
   arrangeSelection,
   snapDrag,
   snapNodes,
-} from "../features/workflow-builder/alignment";
-import { createBuilderStore } from "../features/workflow-builder/builder-store";
-import { cleanDraft, example, tile } from "../features/workflow-builder/graph";
-import { palettePlacement } from "../features/workflow-builder/palette-drop";
-import { BuilderStoreContext } from "../features/workflow-builder/useBuilderStore";
+} from "../features/workflow-builder/canvas/alignment";
+import { palettePlacement } from "../features/workflow-builder/canvas/palette-drop";
+import {
+  cleanDraft,
+  example,
+  tile,
+} from "../features/workflow-builder/model/graph";
+import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
+import { BuilderStoreContext } from "../features/workflow-builder/stores/useBuilderStore";
 
 const node = (id, x, y) => ({ ...tile("set", id, x, y), selected: true });
 const positions = (nodes) => nodes.map((n) => n.position);

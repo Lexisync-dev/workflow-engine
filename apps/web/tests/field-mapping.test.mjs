@@ -1,23 +1,23 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createBuilderStore } from "../features/workflow-builder/builder-store";
-import { referenceOptions } from "../features/workflow-builder/expression-editor";
+import { referenceOptions } from "../features/workflow-builder/expressions/expression-editor";
 import {
   historySnapshot,
   previewExpression,
   testSnapshot,
-} from "../features/workflow-builder/expression-preview";
-import { FieldMapper } from "../features/workflow-builder/FieldMapper";
+} from "../features/workflow-builder/expressions/expression-preview";
+import { FieldMapper } from "../features/workflow-builder/expressions/FieldMapper";
 import {
   createFieldDrag,
   mapField,
   mappingSources,
   outputFields,
   pageSize,
-} from "../features/workflow-builder/field-mapping";
-import { serialize, toDraft } from "../features/workflow-builder/graph";
-import { orderStarter } from "../features/workflow-builder/order-starter";
+} from "../features/workflow-builder/expressions/field-mapping";
+import { serialize, toDraft } from "../features/workflow-builder/model/graph";
+import { orderStarter } from "../features/workflow-builder/model/order-starter";
+import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
 
 const draft = orderStarter();
 const { upstream, ancestors } = referenceOptions("price", draft);
@@ -199,7 +199,7 @@ test("mapper renders draggable buttons and nested navigation without output valu
   expect(html).not.toContain("private marker");
 });
 
-import { mappingSnapshot } from "../features/workflow-builder/field-mapping";
+import { mappingSnapshot } from "../features/workflow-builder/expressions/field-mapping";
 
 test("map nested sample or overridden input without changing recorded outputs", () => {
   const sample = mappingSnapshot("x", '{"items":[{"price":12}]}');

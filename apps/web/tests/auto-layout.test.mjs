@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
-import { layoutWorkflow } from "../features/workflow-builder/auto-layout";
-import { createBuilderStore } from "../features/workflow-builder/builder-store";
+import { layoutWorkflow } from "../features/workflow-builder/canvas/auto-layout";
 import {
   cleanDraft,
   fromDraft,
@@ -8,9 +7,10 @@ import {
   tile,
   toDraft,
   wire,
-} from "../features/workflow-builder/graph";
-import { orderStarter } from "../features/workflow-builder/order-starter";
-import { shortcut } from "../features/workflow-builder/shortcuts";
+} from "../features/workflow-builder/model/graph";
+import { orderStarter } from "../features/workflow-builder/model/order-starter";
+import { createBuilderStore } from "../features/workflow-builder/stores/builder-store";
+import { shortcut } from "../features/workflow-builder/toolbar/shortcuts";
 
 const positionMap = (nodes) =>
   Object.fromEntries(nodes.map((n) => [n.id, n.position]));

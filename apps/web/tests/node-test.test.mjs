@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import { tile } from "../features/workflow-builder/graph";
 import {
   nodeTestGraph,
   testThroughGraph,
-} from "../features/workflow-builder/node-test";
-import { orderStarter } from "../features/workflow-builder/order-starter";
+} from "../features/workflow-builder/inspector/node-test";
+import { tile } from "../features/workflow-builder/model/graph";
+import { orderStarter } from "../features/workflow-builder/model/order-starter";
 
 test("isolated tests contain only the selected node and a synthetic input", () => {
   const node = tile("math", "sample", 0, 0);
@@ -54,8 +54,12 @@ test("testing previous steps cannot execute HTTP or waiting nodes", () => {
   }
 });
 test("pinned path excludes upstream HTTP side effects and rejects joins", async () => {
-  const { pinnedPath } = await import("../features/workflow-builder/node-test");
-  const { tile, wire } = await import("../features/workflow-builder/graph");
+  const { pinnedPath } = await import(
+    "../features/workflow-builder/inspector/node-test"
+  );
+  const { tile, wire } = await import(
+    "../features/workflow-builder/model/graph"
+  );
   const nodes = [
     tile("httpRequest", "fetch", 0, 0),
     tile("set", "update", 1, 0),
@@ -75,7 +79,7 @@ test("pinned path excludes upstream HTTP side effects and rejects joins", async 
   ).toThrow();
 });
 
-import { applyFixture } from "../features/workflow-builder/expression-preview";
+import { applyFixture } from "../features/workflow-builder/expressions/expression-preview";
 
 test("mock output replaces only the chosen pin and rejects stale ports", () => {
   const a = applyFixture({ source: "sample" }, "n", "{}", '{"out":{"x":1}}', [
