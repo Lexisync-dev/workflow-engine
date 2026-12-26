@@ -24,7 +24,7 @@ Individual imports such as `@workflow/ui/components/button` also work. Use a cli
 
 ## Component inventory
 
-Open `/design-system` in the web app to search the examples, filter by category, change the theme or copy an import. When adding a component, register its example in [examples.tsx](../../apps/web/app/design-system/examples.tsx). The [coverage test](../../apps/web/tests/design-system.test.mjs) checks the catalog against the component files.
+Open `/design-system` in the web app to search the examples, filter by category, change the theme or copy an import. When adding a component, register its example in [examples.tsx](../../apps/web/features/design-system/examples.tsx). The [coverage test](../../apps/web/tests/design-system.test.mjs) checks the catalog against the component files.
 
 | Purpose               | Modules                                                                                                 |
 | --------------------- | ------------------------------------------------------------------------------------------------------- |
